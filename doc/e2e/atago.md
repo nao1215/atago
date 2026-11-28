@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-86 suites · 726 scenarios
+86 suites · 727 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -667,8 +667,9 @@
   - [an empty tag is a load-time error](#scenario-an-empty-tag-is-a-load-time-error)
   - [a ready.store that shadows a built-in is a load-time error](#scenario-a-readystore-that-shadows-a-built-in-is-a-load-time-error)
   - [a scenario service that shadows a suite service is a load-time error](#scenario-a-scenario-service-that-shadows-a-suite-service-is-a-load-time-error)
-- [atago self-hosting / background services](#atago-self-hosting--background-services) — 8 scenarios
+- [atago self-hosting / background services](#atago-self-hosting--background-services) — 9 scenarios
   - [file readiness captures a dynamic value into a variable](#scenario-file-readiness-captures-a-dynamic-value-into-a-variable)
+  - [a leading fixture expands a value the service stores when ready](#scenario-a-leading-fixture-expands-a-value-the-service-stores-when-ready)
   - [log readiness waits for a line on the service output](#scenario-log-readiness-waits-for-a-line-on-the-service-output)
   - [delay readiness waits a fixed duration](#scenario-delay-readiness-waits-a-fixed-duration)
   - [multiple services start and capture independently](#scenario-multiple-services-start-and-capture-independently)
@@ -15047,6 +15048,24 @@ echo ${addr}
 ```
 #### Then
 - stdout equals an exact value
+
+### Scenario: a leading fixture expands a value the service stores when ready
+#### Given
+- Background service `publisher` is started: `printf "127.0.0.1:5555" > ready.txt; sleep 30`.
+- Fixture file `server.conf` is created.
+- Fixture file `client.conf` is created.
+
+#### Inputs
+_Fixture `server.conf`:_
+```text
+listen=0
+```
+_Fixture `client.conf`:_
+```text
+server=${addr}
+```
+#### Then
+- file `client.conf` equals exact bytes
 
 ### Scenario: log readiness waits for a line on the service output
 #### Given

@@ -26,6 +26,30 @@ scenarios:
           stdout:
             equals: "127.0.0.1:5555"
 
+  # A leading fixture is written before the services start, except from the
+  # first one that references a ready.store value: that one waits until the
+  # services are ready, so the client config names the captured address.
+  - name: a leading fixture expands a value the service stores when ready
+    services:
+      - name: publisher
+        shell: true
+        command: 'printf "127.0.0.1:5555" > ready.txt; sleep 30'
+        ready:
+          file: ready.txt
+          store: addr
+          timeout: 5s
+    steps:
+      - fixture:
+          file: server.conf
+          content: "listen=0"
+      - fixture:
+          file: client.conf
+          content: "server=${addr}"
+      - assert:
+          file:
+            path: client.conf
+            equals: "server=127.0.0.1:5555"
+
   - name: log readiness waits for a line on the service output
     services:
       - name: logger

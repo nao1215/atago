@@ -138,6 +138,45 @@ scenarios:
 	}
 }
 
+// TestEngine_LeadingFixtureReferencingReadyStoreWaitsForTheService: a leading
+// fixture that references a value a service's ready.store captures is written
+// after that service is ready, so the value is expanded instead of left as the
+// literal ${name}. The fixture before it still lands before the service starts.
+func TestEngine_LeadingFixtureReferencingReadyStoreWaitsForTheService(t *testing.T) {
+	t.Parallel()
+	res := runSpec(t, `
+version: "1"
+suite:
+  name: s
+scenarios:
+  - name: fixture uses the service's stored value
+    services:
+      - name: configured
+        shell: true
+        command: '`+copyThenIdle("app.conf", "seen.conf", 5)+`'
+        ready:
+          file: seen.conf
+          store: conf
+          timeout: 5s
+    steps:
+      - fixture:
+          file: app.conf
+          content: "listen=127.0.0.1:0"
+      - fixture:
+          file: client.conf
+          content: "server=${conf}"
+      - run:
+          shell: true
+          command: `+catCmd()+` client.conf
+      - assert:
+          stdout:
+            contains: server=listen=127.0.0.1:0
+`)
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios)
+	}
+}
+
 // TestEngine_SuiteOnlyKindInScenarioStepNamesTheRule covers the backstop for a
 // spec built through the API rather than parsed. `service:` and `mock_server:`
 // are suite.setup-only kinds; the loader turns them away with ATG-2106, so this

@@ -991,6 +991,8 @@ publishes a file containing only the address: it captures that file's trimmed
 content directly. See [suite-wide service addresses](#hand-a-suite-wide-services-address-to-every-scenario)
 for that pattern. Neither approach requires a new runner option or a fixed port.
 
+A fixture's content can reference a `ready.store` value as well, for a client config that names the server's address. The fixtures at the top of `steps:` are written before the services start, so a service can read its own config at startup; from the first of them that references a value a service stores, they are written once the services are ready.
+
 ## Test graceful shutdown
 
 ```yaml
