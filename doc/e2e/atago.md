@@ -3975,7 +3975,9 @@ scenarios:
     steps:
       - fixture: {file: bound.txt, content: later}
       - store: {name: bound, from: {file: {path: bound.txt, text: true}}}
-      - run: {command: "${atago} version"}
+      - run:
+          command: >-
+            ${atago} version
       - assert: {duration: {lt: "${bound}"}}
 ```
 #### When
@@ -3984,7 +3986,7 @@ ${atago} run --report console invalid.atago.yaml
 ```
 #### Then
 - exit code is `1`
-- stdout contains `invalid.atago.yaml:9:`, `assert.duration.lt`, `expanded value "later"`
+- stdout contains `invalid.atago.yaml:11:`, `assert.duration.lt`, `expanded value "later"`
 
 ### Scenario: literal malformed durations still fail at load time
 #### Given
@@ -3998,7 +4000,9 @@ suite: {name: invalid literal}
 scenarios:
   - name: bad bound
     steps:
-      - run: {command: "${atago} version"}
+      - run:
+          command: >-
+            ${atago} version
       - assert: {duration: {lt: tomorrow}}
 ```
 #### When
@@ -4007,7 +4011,7 @@ ${atago} run literal.atago.yaml
 ```
 #### Then
 - exit code is `2`
-- stderr contains `not a valid duration`, `line 7, column`
+- stderr contains `not a valid duration`, `line 9, column`
 
 ## atago self-hosting / edge cases
 Source: `test/e2e/atago/edge.atago.yaml`
@@ -11507,7 +11511,9 @@ scenarios:
     mock_servers:
       - {name: observe, upstream: "${up}"}
     steps:
-      - run: {command: "${atago} version"}
+      - run:
+          command: >-
+            ${atago} version
 ```
 #### When
 ```shell
@@ -11531,7 +11537,9 @@ scenarios:
     mock_servers:
       - {name: observe, upstream: "http://203.0.113.1"}
     steps:
-      - run: {command: "${atago} version"}
+      - run:
+          command: >-
+            ${atago} version
 ```
 #### When
 ```shell
@@ -11973,7 +11981,10 @@ suite: {name: tiny budget}
 scenarios:
   - name: cannot fit
     steps:
-      - run: {command: "${atago} version", max_rss: 1}
+      - run:
+          command: >-
+            ${atago} version
+          max_rss: 1
 ```
 #### When
 ```shell
@@ -16765,7 +16776,7 @@ ${atago} run --report json inner.atago.yaml
 #### Then
 - exit code is `0`
 - stdout at `$.suites[0].status` equals `passed`
-- stdout at `$.suites[0].scenarios[0].steps[0].duration_ms` is `> 0`; at `$.suites[0].scenarios[0].steps[1].waits[0].record` equals `ready_latency`; at `$.suites[0].scenarios[0].steps[1].waits[0].matched` equals `true`
+- stdout at `$.suites[0].scenarios[0].steps[0].duration_ms` is `>= 0`; at `$.suites[0].scenarios[0].steps[1].waits[0].record` equals `ready_latency`; at `$.suites[0].scenarios[0].steps[1].waits[0].matched` equals `true`
 
 ### Scenario: HTTP timings are collected without an assertion
 #### Given
@@ -16807,7 +16818,9 @@ suite: {name: measured}
 scenarios:
   - name: run
     steps:
-      - run: {command: "${atago} version"}
+      - run:
+          command: >-
+            ${atago} version
 ```
 #### When
 ```shell

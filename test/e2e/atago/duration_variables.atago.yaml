@@ -41,13 +41,15 @@ scenarios:
                 steps:
                   - fixture: {file: bound.txt, content: later}
                   - store: {name: bound, from: {file: {path: bound.txt, text: true}}}
-                  - run: {command: "${atago} version"}
+                  - run:
+                      command: >-
+                        ${atago} version
                   - assert: {duration: {lt: "${bound}"}}
       - run: {command: "${atago} run --report console invalid.atago.yaml"}
       - assert:
           exit_code: 1
           stdout:
-            contains: ["invalid.atago.yaml:9:", "assert.duration.lt", 'expanded value "later"']
+            contains: ["invalid.atago.yaml:11:", "assert.duration.lt", 'expanded value "later"']
 
   - name: literal malformed durations still fail at load time
     steps:
@@ -59,9 +61,11 @@ scenarios:
             scenarios:
               - name: bad bound
                 steps:
-                  - run: {command: "${atago} version"}
+                  - run:
+                      command: >-
+                        ${atago} version
                   - assert: {duration: {lt: tomorrow}}
       - run: {command: "${atago} run literal.atago.yaml"}
       - assert:
           exit_code: 2
-          stderr: {contains: ["not a valid duration", "line 7, column"]}
+          stderr: {contains: ["not a valid duration", "line 9, column"]}

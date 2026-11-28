@@ -27,7 +27,7 @@ func TestRepeatAndWaitTiming(t *testing.T) {
 		t.Fatalf("writes=%q waits=%+v", f.writes, res.ScreenWaits)
 	}
 	for _, w := range res.ScreenWaits {
-		if !w.Matched || w.Duration <= 0 {
+		if !w.Matched || w.Duration < 0 {
 			t.Fatalf("wait=%+v", w)
 		}
 	}

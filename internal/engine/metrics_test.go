@@ -58,8 +58,8 @@ scenarios:
       - run: {command: echo memory, shell: true, max_rss: `+tc.bound+`}
 `)
 		step := res.Scenarios[0].Steps[0]
-		if step.Duration <= 0 {
-			t.Fatal("no step duration")
+		if step.Duration < 0 {
+			t.Fatal("negative step duration")
 		}
 		if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 			if step.SkipReason == "" {

@@ -44,7 +44,10 @@ scenarios:
             scenarios:
               - name: cannot fit
                 steps:
-                  - run: {command: "${atago} version", max_rss: 1}
+                  - run:
+                      command: >-
+                        ${atago} version
+                      max_rss: 1
       - run: {command: "${atago} run --report console check.atago.yaml"}
       - assert:
           exit_code: 1

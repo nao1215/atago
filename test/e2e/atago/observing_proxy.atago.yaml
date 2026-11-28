@@ -71,7 +71,9 @@ scenarios:
                 mock_servers:
                   - {name: observe, upstream: "${up}"}
                 steps:
-                  - run: {command: "${atago} version"}
+                  - run:
+                      command: >-
+                        ${atago} version
       - run: {command: "${atago} run --report console remote.atago.yaml"}
       - assert:
           exit_code: 4
@@ -89,7 +91,9 @@ scenarios:
                 mock_servers:
                   - {name: observe, upstream: "http://203.0.113.1"}
                 steps:
-                  - run: {command: "${atago} version"}
+                  - run:
+                      command: >-
+                        ${atago} version
       - run: {command: "${atago} run remote.atago.yaml"}
       - assert:
           exit_code: 2
