@@ -111,6 +111,54 @@ scenarios:
 	}
 }
 
+// TestEngine_LeadingFixtureTakesTheServiceValueOverASuiteBinding: when suite
+// setup already binds the name a scenario service stores, the leading fixture
+// still waits for the service and gets its value, as the later steps do,
+// instead of the suite value it would see before the service starts.
+func TestEngine_LeadingFixtureTakesTheServiceValueOverASuiteBinding(t *testing.T) {
+	t.Parallel()
+	res := runSpec(t, `
+version: "1"
+suite:
+  name: s
+  setup:
+    - run:
+        shell: true
+        command: echo suite-value
+    - store:
+        name: conf
+        from:
+          stdout:
+            matches: "suite-value"
+scenarios:
+  - name: fixture uses the scenario service's value
+    services:
+      - name: configured
+        shell: true
+        command: '`+copyThenIdle("app.conf", "seen.conf", 5)+`'
+        ready:
+          file: seen.conf
+          store: conf
+          timeout: 5s
+    steps:
+      - fixture:
+          file: app.conf
+          content: "listen=127.0.0.1:0"
+      - fixture:
+          file: client.conf
+          content: "server=${conf}"
+      - run:
+          shell: true
+          command: `+catCmd()+` client.conf
+      - assert:
+          stdout:
+            equals: "server=listen=127.0.0.1:0"
+`)
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios)
+	}
+}
+
 // TestEngine_ServiceWorkdirVarExpansion confirms a service command can reference
 // ${workdir} (seeded before services start).
 func TestEngine_ServiceWorkdirVarExpansion(t *testing.T) {
@@ -135,6 +183,45 @@ scenarios:
 `)
 	if res.Status != StatusPassed {
 		t.Fatalf("status = %s, want passed", res.Status)
+	}
+}
+
+// TestEngine_LeadingFixtureReferencingReadyStoreWaitsForTheService: a leading
+// fixture that references a value a service's ready.store captures is written
+// after that service is ready, so the value is expanded instead of left as the
+// literal ${name}. The fixture before it still lands before the service starts.
+func TestEngine_LeadingFixtureReferencingReadyStoreWaitsForTheService(t *testing.T) {
+	t.Parallel()
+	res := runSpec(t, `
+version: "1"
+suite:
+  name: s
+scenarios:
+  - name: fixture uses the service's stored value
+    services:
+      - name: configured
+        shell: true
+        command: '`+copyThenIdle("app.conf", "seen.conf", 5)+`'
+        ready:
+          file: seen.conf
+          store: conf
+          timeout: 5s
+    steps:
+      - fixture:
+          file: app.conf
+          content: "listen=127.0.0.1:0"
+      - fixture:
+          file: client.conf
+          content: "server=${conf}"
+      - run:
+          shell: true
+          command: `+catCmd()+` client.conf
+      - assert:
+          stdout:
+            contains: server=listen=127.0.0.1:0
+`)
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios)
 	}
 }
 

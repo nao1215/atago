@@ -99,12 +99,19 @@ func (x *scenarioRun) stopMocks() {
 // services start, so a background server can consume authored input (its config
 // file, seed data) the way a real daemon does. Fixtures after the first
 // non-fixture step keep their in-order, after-services timing, so a scenario can
-// still simulate files appearing while the service runs. It returns the number
-// of leading fixtures applied and false if one failed (already recorded).
+// still simulate files appearing while the service runs. The prefix also ends
+// at the first fixture that references a value a service's ready.store
+// captures: that value does not exist before the services are ready, so the
+// fixture and those after it are written in order once they are. It returns
+// the number of leading fixtures applied and false if one failed (already
+// recorded).
 func (x *scenarioRun) applyLeadingFixtures() (int, bool) {
 	n := 0
 	for n < len(x.sc.Steps) && x.sc.Steps[n].Kind() == spec.StepFixture {
 		fx := x.sc.Steps[n].Fixture
+		if x.needsServiceStore(fx) {
+			break
+		}
 		sr := StepResult{Index: n, Kind: spec.StepFixture}
 		if err := fixture.Write(expandFixture(x.st, fx), x.workdir, x.specDir); err != nil {
 			sr.ErrMsg = err.Error()
@@ -117,6 +124,34 @@ func (x *scenarioRun) applyLeadingFixtures() (int, bool) {
 		n++
 	}
 	return n, true
+}
+
+// needsServiceStore reports whether fx references a name that one of the
+// scenario's services stores from its ready output. A name suite setup already
+// bound counts too: the service's capture replaces it for the later steps, so
+// the fixture waits for the same value they see.
+func (x *scenarioRun) needsServiceStore(fx *spec.Fixture) bool {
+	stored := map[string]bool{}
+	for _, svc := range x.sc.Services {
+		if svc.Ready != nil && svc.Ready.Store != "" {
+			stored[svc.Ready.Store] = true
+		}
+	}
+	if len(stored) == 0 {
+		return false
+	}
+	// An empty store resolves nothing, so Unresolved lists every live reference.
+	refs := store.New()
+	found := false
+	spec.WalkFixtureStrings(fx, func(s string) string {
+		for _, name := range refs.Unresolved(s) {
+			if stored[name] {
+				found = true
+			}
+		}
+		return s
+	})
+	return found
 }
 
 // startServices starts the scenario's background services after the store is
