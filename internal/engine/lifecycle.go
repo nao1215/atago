@@ -126,8 +126,10 @@ func (x *scenarioRun) applyLeadingFixtures() (int, bool) {
 	return n, true
 }
 
-// needsServiceStore reports whether fx references, still unresolved, a name
-// that one of the scenario's services stores from its ready output.
+// needsServiceStore reports whether fx references a name that one of the
+// scenario's services stores from its ready output. A name suite setup already
+// bound counts too: the service's capture replaces it for the later steps, so
+// the fixture waits for the same value they see.
 func (x *scenarioRun) needsServiceStore(fx *spec.Fixture) bool {
 	stored := map[string]bool{}
 	for _, svc := range x.sc.Services {
@@ -138,9 +140,11 @@ func (x *scenarioRun) needsServiceStore(fx *spec.Fixture) bool {
 	if len(stored) == 0 {
 		return false
 	}
+	// An empty store resolves nothing, so Unresolved lists every live reference.
+	refs := store.New()
 	found := false
 	spec.WalkFixtureStrings(fx, func(s string) string {
-		for _, name := range x.st.Unresolved(s) {
+		for _, name := range refs.Unresolved(s) {
 			if stored[name] {
 				found = true
 			}
