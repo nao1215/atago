@@ -1,0 +1,14 @@
+version: "1"
+suite:
+  name: collect timings without timing assertions
+scenarios:
+  - name: run and terminal waits appear in JSON and JUnit reports
+    skip: {os: windows}
+    steps:
+      - run: {command: echo measured}
+      - pty:
+          command: sh -c 'printf ready; read -r answer'
+          session:
+            - expect_screen: {contains: ready, record: ready_latency}
+            - send: "done\n"
+      - assert: {exit_code: 0}

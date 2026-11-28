@@ -1,0 +1,72 @@
+version: "1"
+suite: {name: "atago self-hosting / json_lines"}
+scenarios:
+  - name: json_lines succeeds through the CLI
+    steps:
+      - fixture:
+          file: inner.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: JSON Lines contracts
+            scenarios:
+              - name: compare an export with inline file and stored reference sets
+                steps:
+                  - fixture:
+                      file: events.jsonl
+                      content: |
+                        {"id":1,"at":"2026-01-01T00:00:00Z"}
+                        {"id":2,"at":"2026-01-01T00:00:01Z"}
+                  - fixture: {file: ids.json, content: '[2,1]'}
+                  - store: {name: ids, from: {file: {path: ids.json, text: true}}}
+                  - assert:
+                      file:
+                        path: events.jsonl
+                        json_lines:
+                          path: $.id
+                          unique: true
+                          ordered: {direction: ascending, type: number}
+                          set: {relation: equals, values: [1,2]}
+                  - assert:
+                      file:
+                        path: events.jsonl
+                        json_lines: {path: $.id, set: {relation: equals, file: ids.json}}
+                  - assert:
+                      file:
+                        path: events.jsonl
+                        json_lines: {path: $.id, set: {relation: subset_of, from: '${ids}'}}
+                  - assert:
+                      file:
+                        path: events.jsonl
+                        json_lines: {path: $.at, ordered: {direction: ascending, type: time}}
+              - name: inspect command output directly
+                skip: {os: windows}
+                steps:
+                  - run: {command: 'printf ''{"id":1}\n{"id":2}\n'''}
+                  - assert:
+                      stdout:
+                        json_lines: {path: $.id, unique: true, set: {relation: contains, values: [2]}}
+      - run: {command: "${atago} run --report json inner.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            json: {path: "$.suites[0].status", equals: passed}
+
+  - name: duplicate line diagnostics survive the report
+    steps:
+      - fixture:
+          file: check.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: duplicate}
+            scenarios:
+              - name: duplicates
+                steps:
+                  - fixture: {file: events.jsonl, content: "{\"id\":1}\n{\"id\":1}\n"}
+                  - assert: {file: {path: events.jsonl, json_lines: {path: $.id, unique: true}}}
+      - run: {command: "${atago} run --report console check.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "duplicate value 1 at lines 1 and 2"

@@ -54,7 +54,7 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string) (*runne
 	// the Windows Terminal host atago bundles instead. Every other step keeps
 	// the in-box host.
 	start := conpty.Start
-	if p.KittyGraphics() {
+	if p.Graphics != "" {
 		start = conpty.StartOpenConsole
 	}
 	cpty, err := start(cmdLine, dir, env, rows, cols)

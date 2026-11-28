@@ -175,8 +175,9 @@ func loadBytesWithProject(path string, data []byte, proj *Project) (*spec.Spec, 
 	// so validation and the engine only ever see fully-resolved scenarios.
 	applyDefaults(&s)
 	if errs := validate(&s); len(errs) > 0 {
-		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(errs)}
+		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(positionFeatureErrors(errs, doc, &s))}
 	}
+	attachRuntimeSources(path, doc, &s)
 	return &s, doc, nil
 }
 

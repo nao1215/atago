@@ -12,6 +12,9 @@ import (
 // validatePTY checks a pty step (#8): a command, sane duration/size values,
 // and a session whose entries each set exactly one of expect/send/expect_screen.
 func validatePTY(add addFunc, where string, p *spec.PTY) {
+	if p.MaxRSS != nil && *p.MaxRSS <= 0 {
+		add(diag.OutOfRange, "%s.pty.max_rss must be positive bytes", where)
+	}
 	if p.Command == "" {
 		add(diag.RequiredKey, "%s.pty.command is required", where)
 	}
@@ -26,18 +29,25 @@ func validatePTY(add addFunc, where string, p *spec.PTY) {
 	if p.Rows < 0 || p.Cols < 0 || p.Rows > 65535 || p.Cols > 65535 {
 		add(diag.OutOfRange, "%s.pty: rows/cols must be between 0 and 65535", where)
 	}
-	for i, a := range p.Session {
-		aw := fmt.Sprintf("%s.pty.session[%d]", where, i)
+	validatePTYActions(add, where+".pty.session", p.Session, sessionBudget{where: where + ".pty.timeout", value: p.Timeout})
+}
+
+func validatePTYActions(add addFunc, where string, actions []spec.PTYAction, budget sessionBudget) {
+	for i, a := range actions {
+		aw := fmt.Sprintf("%s[%d]", where, i)
 		hasExpect := a.Expect != ""
 		hasSend := a.Send != nil
 		hasExpectScreen := a.ExpectScreen != nil
 		hasResize := a.Resize != nil
 		hasExec := a.Exec != nil
+		hasRepeat := a.Repeat != nil
 		switch {
-		case countBools(hasExpect, hasSend, hasExpectScreen, hasResize, hasExec) > 1:
-			add(diag.ChooseExactlyOne, "%s: set exactly one of expect/send/expect_screen/resize/exec (got more than one)", aw)
-		case !hasExpect && !hasSend && !hasExpectScreen && !hasResize && !hasExec:
-			add(diag.ChooseExactlyOne, "%s: set exactly one of expect/send/expect_screen/resize/exec (an empty send: \"\" transmits EOF)", aw)
+		case countBools(hasExpect, hasSend, hasExpectScreen, hasResize, hasExec, hasRepeat) > 1:
+			add(diag.ChooseExactlyOne, "%s: set exactly one of expect/send/expect_screen/resize/exec/repeat (got more than one)", aw)
+		case !hasExpect && !hasSend && !hasExpectScreen && !hasResize && !hasExec && !hasRepeat:
+			add(diag.ChooseExactlyOne, "%s: set exactly one of expect/send/expect_screen/resize/exec/repeat (an empty send: \"\" transmits EOF)", aw)
+		case hasRepeat:
+			validatePTYRepeat(add, aw+".repeat", a.Repeat, budget)
 		case hasExpect:
 			if _, err := regexp.Compile(a.Expect); err != nil {
 				add(diag.BadRegexp, "%s.expect %q is not a valid regexp: %v", aw, a.Expect, err)
@@ -52,7 +62,7 @@ func validatePTY(add addFunc, where string, p *spec.PTY) {
 				validatePTYMouse(add, aw+".send.mouse", a.Send.Mouse)
 			}
 		case hasExpectScreen:
-			validatePTYExpectScreen(add, aw+".expect_screen", a.ExpectScreen, sessionBudget{where: where + ".pty.timeout", value: p.Timeout})
+			validatePTYExpectScreen(add, aw+".expect_screen", a.ExpectScreen, budget)
 		case hasResize:
 			// Both dimensions are required: a resize that names one side would
 			// have to invent the other, and a terminal has no natural "keep".
@@ -131,6 +141,23 @@ func validatePTYExpectScreen(add addFunc, where string, es *spec.PTYExpectScreen
 			}
 		}
 	}
+	if es.Images != nil && es.Images.Window != "" {
+		window, _ := time.ParseDuration(es.Images.Window)
+		bound := es.Timeout
+		if bound == "" {
+			bound = session.value
+		}
+		if bound == "" {
+			bound = spec.DefaultPTYSessionTimeout.String()
+		}
+		limit, _ := time.ParseDuration(bound)
+		if window > limit {
+			add(diag.EmptyInterval, "%s.images.window must not exceed the wait timeout", where)
+		}
+		if es.StableFor != "" {
+			add(diag.ExclusiveKeys, "%s: images.window cannot combine with stable_for", where)
+		}
+	}
 	positiveDuration(add, where+".timeout", es.Timeout, "", "")
 	positiveDuration(add, where+".stable_for", es.StableFor, "", "")
 	// A stable_for above the budget that bounds the wait can never be satisfied.
@@ -163,4 +190,36 @@ func countBools(xs ...bool) int {
 		}
 	}
 	return n
+}
+
+func validatePTYRepeat(add addFunc, where string, r *spec.PTYRepeat, budget sessionBudget) {
+	if r.Count != nil && *r.Count < 1 {
+		add(diag.OutOfRange, "%s.count must be positive", where)
+	}
+	if r.Count != nil {
+		if r.Until != nil || r.MaxCount != nil {
+			add(diag.ExclusiveKeys, "%s: count cannot combine with until/max_count", where)
+		}
+	} else {
+		if r.Until == nil || r.MaxCount == nil {
+			add(diag.RequiredKey, "%s needs count or both until and max_count", where)
+		}
+		if r.MaxCount != nil && *r.MaxCount < 1 {
+			add(diag.OutOfRange, "%s.max_count must be positive", where)
+		}
+	}
+	if len(r.Steps) == 0 {
+		add(diag.EmptyList, "%s.steps must not be empty", where)
+	}
+	actions := make([]spec.PTYAction, len(r.Steps))
+	for i, a := range r.Steps {
+		actions[i] = spec.PTYAction{Send: a.Send, ExpectScreen: a.ExpectScreen}
+	}
+	validatePTYActions(add, where+".steps", actions, budget)
+	if r.Until != nil {
+		if r.Until.Images != nil && r.Until.Images.Window != "" {
+			add(diag.KeyNotHere, "%s.until.images.window cannot be used in an instantaneous until condition", where)
+		}
+		validatePTYExpectScreen(add, where+".until", &spec.PTYExpectScreen{ScreenAssert: *r.Until}, budget)
+	}
 }

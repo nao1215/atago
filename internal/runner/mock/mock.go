@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httputil"
 	"net/url"
 	"os"
 	"strings"
@@ -42,11 +43,17 @@ type Record struct {
 
 // Server is a running mock server.
 type Server struct {
-	name    string
-	specDir string
-	routes  []spec.MockRoute
-	lis     net.Listener
-	srv     *http.Server
+	allow          []string
+	upstream       string
+	allowRemote    bool
+	upstreamSource string
+	proxy          *httputil.ReverseProxy
+	transport      *http.Transport
+	name           string
+	specDir        string
+	routes         []spec.MockRoute
+	lis            net.Listener
+	srv            *http.Server
 
 	mu      sync.Mutex
 	records []Record
@@ -80,13 +87,25 @@ func (s *Server) ExpandRoutes(expand func(string) string) {
 
 // Start launches the mock server on an ephemeral 127.0.0.1 port. The returned
 // server is ready to accept connections when Start returns (the listener
-// binds synchronously); ctx only scopes the bind itself.
+// binds synchronously); ctx only scopes the bind itself. A variable upstream
+// remains pending until ResolveUpstream activates it after service readiness.
 func Start(ctx context.Context, ms *spec.MockServer, specDir string) (*Server, error) {
+	return StartWithPolicy(ctx, ms, specDir, nil)
+}
+
+// StartWithPolicy also applies the suite network allowlist to the proxy upstream.
+func StartWithPolicy(ctx context.Context, ms *spec.MockServer, specDir string, allow []string) (*Server, error) {
+	s := &Server{allow: allow, name: ms.Name, specDir: specDir, routes: ms.Routes, upstream: ms.Upstream, allowRemote: ms.AllowRemote, upstreamSource: ms.UpstreamSource}
+	if len(spec.VarRefs(ms.Upstream)) == 0 {
+		if err := s.ResolveUpstream(func(v string) string { return v }); err != nil {
+			return nil, err
+		}
+	}
 	lis, err := (&net.ListenConfig{}).Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, diag.MockServerFailed.Errorf("mock server %q: listen: %w", ms.Name, err)
 	}
-	s := &Server{name: ms.Name, specDir: specDir, routes: ms.Routes, lis: lis}
+	s.lis = lis
 	s.srv = &http.Server{Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = s.srv.Serve(lis) }()
 	return s, nil
@@ -110,6 +129,9 @@ func (s *Server) Stop() {
 		return
 	}
 	_ = s.srv.Close()
+	if s.transport != nil {
+		s.transport.CloseIdleConnections()
+	}
 }
 
 // Records returns a snapshot of every request observed so far, in arrival
@@ -119,6 +141,9 @@ func (s *Server) Records() []Record {
 	defer s.mu.Unlock()
 	out := make([]Record, len(s.records))
 	copy(out, s.records)
+	for i := range out {
+		out[i].Body = append([]byte(nil), out[i].Body...)
+	}
 	return out
 }
 
@@ -136,6 +161,10 @@ func (s *Server) RequestLog() string {
 // string excluded), answers the canned response, and records the request —
 // an unmatched request answers 404 and is still recorded.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.upstream != "" {
+		s.serveProxy(w, r)
+		return
+	}
 	body, _ := io.ReadAll(io.LimitReader(r.Body, maxRecordedBody))
 	rec := Record{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: r.Header.Clone(), Body: body}
 

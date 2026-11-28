@@ -321,7 +321,9 @@
             "required": ["name", "routes"],
             "properties": {
               "name": { "type": "string" },
-              "routes": { "type": "integer" }
+              "routes": { "type": "integer" },
+              "upstream": { "type": "string" },
+              "allow_remote": { "type": "boolean" }
             }
           }
         },

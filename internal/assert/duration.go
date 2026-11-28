@@ -10,11 +10,14 @@ import (
 )
 
 // checkDuration bounds the measured wall-clock time of the preceding step
-// (#31). Bounds are duration-validated at load time; a step killed by its own
+// Bounds are checked again after expansion; a step killed by its own
 // timeout still recorded a duration, so the assert evaluates normally against
 // it. The CI-variance warning is always appended to the hint — shared runners
 // are slow, so bounds should be orders of magnitude, not milliseconds.
 func checkDuration(d *spec.DurationAssert, res *runner.Result) *CheckResult {
+	if err := d.ValidateExpanded(); err != nil {
+		return &CheckResult{Desc: "assert duration", Hint: err.Error()}
+	}
 	if res == nil {
 		return &CheckResult{Desc: "assert duration", Hint: "no measurable step has run in this scenario yet"}
 	}

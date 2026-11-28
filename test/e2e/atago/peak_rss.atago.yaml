@@ -1,0 +1,54 @@
+version: "1"
+suite: {name: "atago self-hosting / peak_rss"}
+scenarios:
+  - name: peak_rss succeeds through the CLI
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: inner.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: peak resident memory
+            scenarios:
+              - name: bound a local process without sampling
+                steps:
+                  - run:
+                      command: echo memory
+                      shell: true
+                      max_rss: 1073741824
+                  - assert: {exit_code: 0}
+              - name: bound a terminal process
+                skip: {os: windows}
+                steps:
+                  - pty:
+                      command: cat
+                      max_rss: 1073741824
+                      session:
+                        - send: ""
+                  - assert: {exit_code: 0}
+      - run: {command: "${atago} run --report json inner.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            json: {path: "$.suites[0].status", equals: passed}
+
+  - name: a one-byte budget fails with the measured RSS
+    only: {os: linux}
+    steps:
+      - fixture:
+          file: check.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: tiny budget}
+            scenarios:
+              - name: cannot fit
+                steps:
+                  - run: {command: "${atago} version", max_rss: 1}
+      - run: {command: "${atago} run --report console check.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "assert peak RSS"
+              - "at most 1 bytes"

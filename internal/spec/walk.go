@@ -145,10 +145,7 @@ func CollectStepVars(set map[string]bool, step *Step, runners map[string]Runner)
 	case StepStore:
 		WalkStoreStrings(step.Store, collect)
 	case StepMockServer:
-		// A mock server is started verbatim; nothing in it is expanded, so it has
-		// no references to collect. WalkStepStrings says the same for the same
-		// reason, and the two have to agree: a kind this function forgets is a
-		// kind explain and the security summary under-report.
+		WalkMockServerStrings(step.MockServer, collect)
 	}
 }
 
@@ -192,6 +189,7 @@ func WalkAssertStrings(a *Assert, visit func(string) string) *Assert {
 		return nil
 	}
 	c := *a
+	c.Duration = walkDurationStrings(a.Duration, visit)
 	c.Stdout = walkStream(a.Stdout, visit)
 	c.Stderr = walkStream(a.Stderr, visit)
 	c.Body = walkStream(a.Body, visit)
@@ -211,6 +209,7 @@ func WalkAssertStrings(a *Assert, visit func(string) string) *Assert {
 		// comparison as the literal characters `${...}`.
 		fc.Equals = walkPtr(a.File.Equals, visit)
 		fc.EqualsFile = walkPtr(a.File.EqualsFile, visit)
+		fc.JSONLines = walkJSONLines(a.File.JSONLines, visit)
 		fc.JSON = walkJSONChecks(a.File.JSON, visit)
 		c.File = &fc
 	}
@@ -238,6 +237,8 @@ func WalkAssertStrings(a *Assert, visit func(string) string) *Assert {
 		}
 		if a.Screen.Images != nil {
 			ic := *a.Screen.Images
+			ic.Where = walkImageRegion(ic.Where, visit)
+			ic.Within = walkImageRegion(ic.Within, visit)
 			ic.Contains = make([]ScreenImage, len(a.Screen.Images.Contains))
 			for i, im := range a.Screen.Images.Contains {
 				im.SimilarTo = visit(im.SimilarTo)
@@ -331,6 +332,7 @@ func walkStream(s *StreamAssert, visit func(string) string) *StreamAssert {
 	// reference is almost always a ${name} a store captured (#658).
 	c.PermutationOf = walkPtr(s.PermutationOf, visit)
 	c.SubsetOf = walkPtr(s.SubsetOf, visit)
+	c.JSONLines = walkJSONLines(s.JSONLines, visit)
 	c.JSON = walkJSONChecks(s.JSON, visit)
 	c.YAML = walkJSONChecks(s.YAML, visit)
 	return &c
@@ -441,4 +443,23 @@ func walkPtr(p *string, visit func(string) string) *string {
 	}
 	v := visit(*p)
 	return &v
+}
+
+func walkImageRegion(r *ImageRegion, visit func(string) string) *ImageRegion {
+	if r == nil {
+		return nil
+	}
+	c := *r
+	c.Contains = visit(c.Contains)
+	return &c
+}
+
+// WalkMockServerStrings visits the upstream resolved when the proxy starts.
+func WalkMockServerStrings(ms *MockServer, visit func(string) string) *MockServer {
+	if ms == nil {
+		return nil
+	}
+	c := *ms
+	c.Upstream = visit(ms.Upstream)
+	return &c
 }

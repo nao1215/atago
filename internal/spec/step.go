@@ -192,6 +192,9 @@ func (s *StreamAssert) SetMatchers() []string {
 	if s.SubsetOf != nil {
 		m = append(m, "subset_of")
 	}
+	if s.JSONLines != nil {
+		m = append(m, "json_lines")
+	}
 	if s.JSON != nil {
 		m = append(m, "json")
 	}

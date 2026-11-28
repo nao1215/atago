@@ -28,14 +28,11 @@ var stepSpecimens = map[StepKind]*Step{
 		Stdout: &StreamAssert{Contains: StringList{"${probe}", "${env:PROBE_ENV}"}},
 		File:   &FileAssert{Path: "made.txt", Exists: boolp(true)},
 	}},
-	StepStore:   {Store: &Store{Name: "v", From: &StoreFrom{File: &FileAssert{Path: "${probe}-${env:PROBE_ENV}.json", Text: boolp(true)}}}},
-	StepService: {Service: &Service{Name: "svc", Command: "serve ${probe} ${env:PROBE_ENV}"}},
-	StepPTY:     {PTY: &PTY{Command: "repl ${probe} ${env:PROBE_ENV}"}},
-	StepSignal:  {Signal: &Signal{Service: "${probe}-${env:PROBE_ENV}", Signal: "TERM"}},
-	// A mock server is started verbatim: the engine ${name}-expands none of its
-	// fields, so its specimen carries no live reference on purpose — the Decides
-	// tests document that as the reason it is exempt everywhere.
-	StepMockServer: {MockServer: &MockServer{Name: "stub"}},
+	StepStore:      {Store: &Store{Name: "v", From: &StoreFrom{File: &FileAssert{Path: "${probe}-${env:PROBE_ENV}.json", Text: boolp(true)}}}},
+	StepService:    {Service: &Service{Name: "svc", Command: "serve ${probe} ${env:PROBE_ENV}"}},
+	StepPTY:        {PTY: &PTY{Command: "repl ${probe} ${env:PROBE_ENV}"}},
+	StepSignal:     {Signal: &Signal{Service: "${probe}-${env:PROBE_ENV}", Signal: "TERM"}},
+	StepMockServer: {MockServer: &MockServer{Name: "proxy", Upstream: "http://${probe}.${env:PROBE_ENV}"}},
 }
 
 // specimenRunners backs the runner-carrying specimens, with a remote db so the
@@ -80,9 +77,7 @@ func TestStepSpecimens_CoverEveryKind(t *testing.T) {
 func TestCollectStepVars_DecidesEveryStepKind(t *testing.T) {
 	t.Parallel()
 	// Exempt kinds carry the reason collection would be wrong, not just absent.
-	exempt := map[StepKind]string{
-		StepMockServer: "the engine starts the stub verbatim; no field is ${name}-expanded",
-	}
+	exempt := map[StepKind]string{}
 	for _, kind := range AllStepKinds() {
 		set := map[string]bool{}
 		CollectStepVars(set, stepSpecimens[kind], specimenRunners)
@@ -105,9 +100,7 @@ func TestCollectStepVars_DecidesEveryStepKind(t *testing.T) {
 // the kinds nobody had decided about, and their env reads went unreported.
 func TestSecurityNotes_DecidesEveryStepKind(t *testing.T) {
 	t.Parallel()
-	exempt := map[StepKind]string{
-		StepMockServer: "a local stub: nothing is expanded, no process runs a user command, no egress",
-	}
+	exempt := map[StepKind]string{}
 	for _, kind := range AllStepKinds() {
 		sc := &Scenario{Name: "probe", Steps: []Step{*stepSpecimens[kind]}}
 		notes := SecurityNotes(sc, specimenRunners)

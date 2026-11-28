@@ -5,7 +5,10 @@
   "description": "Machine-readable report emitted by `atago run --report json` (#43). It carries per-suite/per-scenario status plus enough failure context for an agent to act on. `schema_version` gates compatibility: it is a string bumped only on a breaking change to this document shape, so consumers should branch on it before reading the rest of the document. Note: `duration_ms` fields are wall-clock and therefore non-deterministic; the committed example zeroes them.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "suites"],
+  "required": [
+    "schema_version",
+    "suites"
+  ],
   "properties": {
     "schema_version": {
       "description": "Stable top-level version of the report document. Currently \"1\".",
@@ -14,12 +17,16 @@
     "suites": {
       "description": "One entry per suite run, regardless of how many suites were requested.",
       "type": "array",
-      "items": {"$ref": "#/$defs/report"}
+      "items": {
+        "$ref": "#/$defs/report"
+      }
     },
     "load_failures": {
       "description": "Spec files the run could not read (#120). They ran no scenario, so they appear in no suite above; omitted when there are none.",
       "type": "array",
-      "items": {"$ref": "#/$defs/load_failure"}
+      "items": {
+        "$ref": "#/$defs/load_failure"
+      }
     },
     "snapshots_updated": {
       "description": "Number of snapshots this run WROTE (--update-snapshots) instead of comparing against, so a consumer can tell a run that rewrote the committed expected results from one that verified them. Omitted when zero.",
@@ -34,10 +41,21 @@
     "report": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["suite", "spec_path", "status", "duration_ms", "scenarios", "failures"],
+      "required": [
+        "suite",
+        "spec_path",
+        "status",
+        "duration_ms",
+        "scenarios",
+        "failures"
+      ],
       "properties": {
-        "suite": {"type": "string"},
-        "spec_path": {"type": "string"},
+        "suite": {
+          "type": "string"
+        },
+        "spec_path": {
+          "type": "string"
+        },
         "status": {
           "description": "Aggregate suite status.",
           "type": "string"
@@ -48,12 +66,16 @@
         },
         "scenarios": {
           "type": "array",
-          "items": {"$ref": "#/$defs/scenario"}
+          "items": {
+            "$ref": "#/$defs/scenario"
+          }
         },
         "failures": {
           "description": "Flat list of scenario failures and any suite-level security violation; empty on success.",
           "type": "array",
-          "items": {"$ref": "#/$defs/failure"}
+          "items": {
+            "$ref": "#/$defs/failure"
+          }
         },
         "security_violation": {
           "description": "True when a policy breach fails the run, including one raised during teardown after the scenario passed; omitted otherwise.",
@@ -62,22 +84,144 @@
         "setup_failures": {
           "description": "suite.setup steps that failed (#7). A setup failure also errors every scenario; omitted when setup was clean or absent.",
           "type": "array",
-          "items": {"$ref": "#/$defs/failure"}
+          "items": {
+            "$ref": "#/$defs/failure"
+          }
         },
         "teardown_failures": {
           "description": "suite.teardown steps that failed (#7). Teardown outcomes never change the suite status, but incomplete cleanup stays visible; omitted when clean or absent.",
           "type": "array",
-          "items": {"$ref": "#/$defs/failure"}
+          "items": {
+            "$ref": "#/$defs/failure"
+          }
+        },
+        "setup_steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "duration_ms": {
+                "type": "number"
+              },
+              "peak_rss": {
+                "type": "integer"
+              },
+              "skip_reason": {
+                "type": "string"
+              },
+              "waits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "string"
+                    },
+                    "duration_ms": {
+                      "type": "number"
+                    },
+                    "matched": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "duration_ms",
+                    "matched"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "index",
+              "kind",
+              "duration_ms"
+            ]
+          }
+        },
+        "teardown_steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "duration_ms": {
+                "type": "number"
+              },
+              "peak_rss": {
+                "type": "integer"
+              },
+              "skip_reason": {
+                "type": "string"
+              },
+              "waits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "string"
+                    },
+                    "duration_ms": {
+                      "type": "number"
+                    },
+                    "matched": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "duration_ms",
+                    "matched"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "index",
+              "kind",
+              "duration_ms"
+            ]
+          }
         }
       }
     },
     "scenario": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "status", "duration_ms"],
+      "required": [
+        "name",
+        "status",
+        "duration_ms"
+      ],
       "properties": {
-        "name": {"type": "string"},
-        "status": {"type": "string"},
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
         "duration_ms": {
           "description": "Scenario wall-clock duration in milliseconds (non-deterministic).",
           "type": "integer"
@@ -97,77 +241,243 @@
         "iterations": {
           "description": "Per-iteration statuses under --repeat (#29).",
           "type": "array",
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         },
         "teardown_failures": {
           "description": "Teardown steps that failed or errored. Teardown outcomes never change the scenario's status; omitted when clean or absent.",
           "type": "array",
-          "items": {"$ref": "#/$defs/failure"}
+          "items": {
+            "$ref": "#/$defs/failure"
+          }
         },
         "service_logs": {
           "description": "Preserved background-service log artifacts (#51); omitted when none.",
           "type": "array",
-          "items": {"$ref": "#/$defs/service_log"}
+          "items": {
+            "$ref": "#/$defs/service_log"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "duration_ms": {
+                "type": "number"
+              },
+              "peak_rss": {
+                "type": "integer"
+              },
+              "skip_reason": {
+                "type": "string"
+              },
+              "waits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "string"
+                    },
+                    "duration_ms": {
+                      "type": "number"
+                    },
+                    "matched": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "duration_ms",
+                    "matched"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "index",
+              "kind",
+              "duration_ms"
+            ]
+          }
+        },
+        "teardown_steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "duration_ms": {
+                "type": "number"
+              },
+              "peak_rss": {
+                "type": "integer"
+              },
+              "skip_reason": {
+                "type": "string"
+              },
+              "waits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "string"
+                    },
+                    "duration_ms": {
+                      "type": "number"
+                    },
+                    "matched": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "action",
+                    "duration_ms",
+                    "matched"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "index",
+              "kind",
+              "duration_ms"
+            ]
+          }
         }
       }
     },
     "load_failure": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["spec_path", "error"],
+      "required": [
+        "spec_path",
+        "error"
+      ],
       "properties": {
-        "spec_path": {"type": "string"},
-        "error": {"type": "string"}
+        "spec_path": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
       }
     },
     "expect_fail": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["reason"],
+      "required": [
+        "reason"
+      ],
       "properties": {
-        "reason": {"description": "Why the scenario is expected to fail.", "type": "string"},
-        "issue": {"description": "The issue tracking the known bug, when the spec names one.", "type": "string"}
+        "reason": {
+          "description": "Why the scenario is expected to fail.",
+          "type": "string"
+        },
+        "issue": {
+          "description": "The issue tracking the known bug, when the spec names one.",
+          "type": "string"
+        }
       }
     },
     "service_log": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "path"],
+      "required": [
+        "name",
+        "path"
+      ],
       "properties": {
-        "name": {"type": "string"},
-        "path": {"type": "string"}
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
       }
     },
     "failure": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["scenario", "step"],
+      "required": [
+        "scenario",
+        "step"
+      ],
       "properties": {
-        "scenario": {"type": "string"},
-        "step": {"type": "string"},
-        "command": {"type": "string"},
-        "expected": {"type": "string"},
-        "actual": {"type": "string"},
+        "scenario": {
+          "type": "string"
+        },
+        "step": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "expected": {
+          "type": "string"
+        },
+        "actual": {
+          "type": "string"
+        },
         "diff": {
           "description": "Uncolored unified diff for multi-line equals/snapshot failures (#28).",
           "type": "string"
         },
-        "hint": {"type": "string"},
-        "error": {"type": "string"},
-        "code": {"description": "The diagnostic code the error carries (e.g. ATG4201), when it has one. Assertion failures carry none.", "type": "string", "pattern": "^ATG[0-9]{4}$"},
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "code": {
+          "description": "The diagnostic code the error carries (e.g. ATG4201), when it has one. Assertion failures carry none.",
+          "type": "string",
+          "pattern": "^ATG[0-9]{4}$"
+        },
         "artifacts": {
           "description": "Durable sidecar files written for a failed assertion when --artifacts-dir is set (#48); omitted when none.",
           "type": "array",
-          "items": {"$ref": "#/$defs/artifact"}
+          "items": {
+            "$ref": "#/$defs/artifact"
+          }
         }
       }
     },
     "artifact": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["role", "path"],
+      "required": [
+        "role",
+        "path"
+      ],
       "properties": {
-        "role": {"type": "string"},
+        "role": {
+          "type": "string"
+        },
         "path": {
           "description": "Stable path relative to the artifacts-dir root.",
           "type": "string"

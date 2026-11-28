@@ -1,0 +1,20 @@
+version: "1"
+suite:
+  name: peak resident memory
+scenarios:
+  - name: bound a local process without sampling
+    steps:
+      - run:
+          command: echo memory
+          shell: true
+          max_rss: 1073741824
+      - assert: {exit_code: 0}
+  - name: bound a terminal process
+    skip: {os: windows}
+    steps:
+      - pty:
+          command: cat
+          max_rss: 1073741824
+          session:
+            - send: ""
+      - assert: {exit_code: 0}

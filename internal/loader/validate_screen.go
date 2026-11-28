@@ -2,8 +2,10 @@ package loader
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/spec"
@@ -33,9 +35,10 @@ func validateScreen(add addFunc, where string, sa *spec.ScreenAssert) {
 }
 
 func validateScreenImages(add addFunc, where string, si *spec.ScreenImages) {
-	if si.Count == nil && si.MinCount == nil && len(si.Contains) == 0 {
+	if si.Count == nil && si.MinCount == nil && len(si.Contains) == 0 && si.Within == nil && si.Where == nil && si.MinFrames == nil && si.MinFPS == nil {
 		add(diag.ChooseAtLeastOne, "%s needs at least one of count/min_count/contains", where)
 	}
+	validateImageRegion(add, where, si)
 	for _, c := range []struct {
 		name string
 		v    *int
@@ -88,4 +91,53 @@ func validateScreenColor(add addFunc, where, value string) {
 		return
 	}
 	add(diag.BadFormat, "%s %q is not a color (use %s)", where, value, spec.ScreenColorNames())
+}
+
+func validateImageRegion(add addFunc, where string, si *spec.ScreenImages) {
+	if si.Where != nil && si.Within != nil {
+		add(diag.ExclusiveKeys, "%s: set where or within, not both", where)
+	}
+	region := si.Within
+	regionKey := "within"
+	if si.Where != nil {
+		region = si.Where
+		regionKey = "where"
+	}
+	if r := region; r != nil {
+		if r.Contains != "" {
+			if r.Row != 0 || r.Col != 0 || r.Rows != 0 || r.Cols != 0 {
+				add(diag.ExclusiveKeys, "%s.%s: contains cannot combine with row/col/rows/cols", where, regionKey)
+			}
+		} else if r.Row < 1 || r.Col < 1 || r.Rows < 1 || r.Cols < 1 {
+			add(diag.OutOfRange, "%s.%s needs positive row, col, rows, and cols, or contains", where, regionKey)
+		}
+	}
+	temporal := si.MinFrames != nil || si.MinFPS != nil
+	if temporal && si.Window == "" {
+		add(diag.RequiredKey, "%s.window is required with min_frames/min_fps", where)
+	}
+	if si.Window != "" && !temporal {
+		add(diag.RequiredKey, "%s.window needs min_frames or min_fps", where)
+	}
+	if temporal && si.Within == nil && si.Where == nil {
+		add(diag.RequiredKey, "%s.where or within is required with min_frames/min_fps", where)
+	}
+	positiveDuration(add, where+".window", si.Window, "", "")
+	validateFrameBudget(add, where, si)
+	if si.MinFrames != nil && (*si.MinFrames < 1 || *si.MinFrames > 1000000) {
+		add(diag.OutOfRange, "%s.min_frames must be between 1 and 1000000", where)
+	}
+	if si.MinFPS != nil && (*si.MinFPS <= 0 || math.IsNaN(*si.MinFPS) || math.IsInf(*si.MinFPS, 0)) {
+		add(diag.OutOfRange, "%s.min_fps must be positive and finite", where)
+	}
+}
+
+func validateFrameBudget(add addFunc, where string, si *spec.ScreenImages) {
+	if si.MinFPS == nil {
+		return
+	}
+	window, err := time.ParseDuration(si.Window)
+	if err == nil && *si.MinFPS*window.Seconds() > 1000000 {
+		add(diag.OutOfRange, "%s.min_fps times window must not require more than 1000000 distinct frames", where)
+	}
 }

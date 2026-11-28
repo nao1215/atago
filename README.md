@@ -174,6 +174,10 @@ Snapshots normalize ANSI colors, temp paths, UUIDs, timestamps, ports, and CRLF,
 
 Other checks have a runnable example each: [count_and_size](examples/count_and_size.atago.yaml) (how often a match occurs, file sizes), [deterministic](examples/deterministic.atago.yaml) (byte-identical output across runs), [expect_fail](examples/expect_fail.atago.yaml) (a known bug kept in CI as XFAIL), [project_manifest](examples/project_manifest.atago.yaml) (shared settings and building the binary under test), and [forall](examples/forall.atago.yaml) (generated inputs, seeded from the spec so every machine tests the same ones).
 
+Terminal-client suites can use [JSON Lines contracts](examples/json_lines.atago.yaml), [bounded PTY repeats](examples/pty_repeat.atago.yaml), [image regions and distinct frames](examples/terminal_images.atago.yaml), [peak RSS budgets](examples/peak_rss.atago.yaml), and [step and screen-wait timings](examples/step_timing.atago.yaml); the [cookbook](doc/cookbook.md) defines their semantics and platform limits.
+
+Live API suites can [expand duration bounds from captured headers](examples/duration_variables.atago.yaml) and [observe requests forwarded to a live upstream](examples/observing_proxy.atago.yaml) with existing mock assertions.
+
 ### Interactive prompts and TUIs
 
 A `pty` step runs the command in a real pseudo-terminal (a ConPTY on Windows) and drives it with expect/send pairs:

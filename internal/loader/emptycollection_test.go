@@ -38,6 +38,8 @@ func policySpec(step string) string {
 // or map cannot ship without someone deciding what writing it empty means — the
 // question nobody was asked for `compare`, `skip`, and `only`.
 var emptyPolicies = map[string]emptyPolicy{
+	"JSONLinesSet.Values": {meaning: "the reference is the empty set"},
+	"PTYRepeat.Steps":     {refuse: policySpec("pty: {command: cat, session: [{repeat: {count: 1, steps: []}}]}")},
 	// Refused: an empty value here is an authoring mistake, not a claim.
 	"ScreenImages.Contains": {refuse: "version: \"1\"\nsuite:\n  name: s\nscenarios:\n  - name: a\n    steps:\n      - pty: {command: sh, graphics: kitty}\n      - assert: {screen: {images: {contains: []}}}\n"},
 	"Spec.Scenarios":        {refuse: "version: \"1\"\nsuite:\n  name: s\nscenarios: []\n"},

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites tests="2" failures="1" errors="0" skipped="0" time="0.000000">
   <testsuite name="demo" tests="2" failures="1" errors="0" skipped="0" time="0.000000">
-    <testcase name="echo greets the world" time="0.000000"></testcase>
+    <testcase name="echo greets the world" time="0.000000">
+      <system-out>{&#34;steps&#34;:[{&#34;index&#34;:0,&#34;kind&#34;:&#34;run&#34;,&#34;duration_ms&#34;:0}]}</system-out>
+    </testcase>
     <testcase name="detects a wrong greeting" time="0.000000">
+      <system-out>{&#34;steps&#34;:[{&#34;index&#34;:0,&#34;kind&#34;:&#34;run&#34;,&#34;duration_ms&#34;:0}]}</system-out>
       <failure message="assert stdout contains &#34;Alice&#34;">Step: assert stdout contains &#34;Alice&#34;&#xA;Expected: stdout contains &#34;Alice&#34;&#xA;Actual: Bob&#xA;Hint: the substring &#34;Alice&#34; was not present in stdout</failure>
     </testcase>
   </testsuite>

@@ -1703,6 +1703,10 @@
         "deterministic": {
           "$ref": "#/$defs/deterministic",
           "description": "Re-runs the command and requires the declared observables to come back byte-identical (#398) — the same-input-same-output property that catches iteration order leaking into output. Assertions, `store`, snapshots, and `changes:` all still describe the FIRST run. Only meaningful for an effectively read-only command; not combinable with retry."
+        },
+        "max_rss": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -1874,6 +1878,11 @@
               {
                 "required": [
                   "exec"
+                ]
+              },
+              {
+                "required": [
+                  "repeat"
                 ]
               }
             ],
@@ -2247,6 +2256,11 @@
                         }
                       ]
                     }
+                  },
+                  {
+                    "required": [
+                      "json_lines"
+                    ]
                   }
                 ],
                 "properties": {
@@ -2484,14 +2498,941 @@
                             }
                           }
                         }
+                      },
+                      "within": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "row": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "col": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "rows": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "cols": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "contains": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ]
+                          }
+                        }
+                      },
+                      "window": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "min_frames": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "min_fps": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "where": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "row": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "col": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "rows": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "cols": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "contains": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ]
+                          }
+                        }
                       }
                     }
+                  },
+                  "json_lines": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "unique": {
+                        "type": "boolean"
+                      },
+                      "ordered": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "direction": {
+                            "enum": [
+                              "ascending",
+                              "descending"
+                            ]
+                          },
+                          "type": {
+                            "enum": [
+                              "number",
+                              "string",
+                              "time"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "direction",
+                          "type"
+                        ]
+                      },
+                      "set": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "relation": {
+                            "enum": [
+                              "equals",
+                              "contains",
+                              "subset_of"
+                            ]
+                          },
+                          "values": {
+                            "type": "array"
+                          },
+                          "file": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ]
+                          },
+                          "from": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "relation"
+                        ]
+                      }
+                    }
+                  },
+                  "record": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
                   }
                 }
+              },
+              "repeat": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "max_count": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "until": {
+                    "$ref": "#/$defs/screenAssert"
+                  },
+                  "steps": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "send": {
+                          "oneOf": [
+                            {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "oneOf": [
+                                {
+                                  "required": [
+                                    "key"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "paste"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "mouse"
+                                  ],
+                                  "not": {
+                                    "required": [
+                                      "times"
+                                    ]
+                                  }
+                                }
+                              ],
+                              "properties": {
+                                "paste": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "boolean"
+                                  ],
+                                  "description": "Delivers the text as a BRACKETED PASTE, wrapped in the markers a terminal puts around pasted input, so a REPL or editor takes its paste path instead of its typing path. The step fails if the program has not enabled bracketed paste (`ESC [?2004h`), because the markers would otherwise arrive as ordinary characters. Mutually exclusive with `key`."
+                                },
+                                "key": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "boolean"
+                                  ],
+                                  "minLength": 1,
+                                  "description": "Named key: `enter`, `tab`, `shift-tab` (alias `backtab`), `esc`, `space`, `backspace`, `delete`, `insert`, arrows, home/end, pageup/pagedown, `f1`-`f12`, `ctrl-a`..`ctrl-z`, `alt-a`..`alt-z`, `alt-enter`, `alt-backspace`, modified arrows (`ctrl-left`, `shift-up`, …), `ctrl-space`/`ctrl-@`, `ctrl-[`, `ctrl-\\`, `ctrl-]`, `ctrl-^`, `ctrl-_`, `ctrl-hyphen`/`ctrl-minus`."
+                                },
+                                "mouse": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "row",
+                                    "col"
+                                  ],
+                                  "description": "Sends a mouse event as an xterm SGR (1006) report, for TUIs that accept clicks and scrolling. The step fails if the program has not enabled mouse tracking (`ESC [?1000h`, `ESC [?1002h`, or `ESC [?1003h`) together with SGR encoding (`ESC [?1006h`), because the bytes would otherwise mean nothing to it. Mutually exclusive with `key`, `paste`, and `times`.",
+                                  "not": {
+                                    "anyOf": [
+                                      {
+                                        "properties": {
+                                          "button": {
+                                            "const": "wheel-up"
+                                          },
+                                          "action": {
+                                            "const": "release"
+                                          }
+                                        },
+                                        "required": [
+                                          "button",
+                                          "action"
+                                        ]
+                                      },
+                                      {
+                                        "properties": {
+                                          "button": {
+                                            "const": "wheel-down"
+                                          },
+                                          "action": {
+                                            "const": "release"
+                                          }
+                                        },
+                                        "required": [
+                                          "button",
+                                          "action"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "properties": {
+                                    "row": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "description": "1-based screen row of the cell to act on."
+                                    },
+                                    "col": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "description": "1-based screen column of the cell to act on."
+                                    },
+                                    "button": {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ],
+                                      "enum": [
+                                        "left",
+                                        "middle",
+                                        "right",
+                                        "wheel-up",
+                                        "wheel-down"
+                                      ],
+                                      "description": "Which button (default `left`). A wheel button sends one scroll notch."
+                                    },
+                                    "action": {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ],
+                                      "enum": [
+                                        "click",
+                                        "press",
+                                        "release"
+                                      ],
+                                      "description": "`click` (default) sends the press and its release in one write, the way a real click arrives; `press` and `release` send one half. A wheel button has no release, so `click` on one sends a single scroll notch and `release` is rejected."
+                                    },
+                                    "mods": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ],
+                                        "enum": [
+                                          "shift",
+                                          "alt",
+                                          "ctrl"
+                                        ]
+                                      },
+                                      "description": "Modifier keys held during the event."
+                                    }
+                                  }
+                                },
+                                "times": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 10000,
+                                  "description": "Presses the key this many times, as one terminal write — `{key: left, times: 16}` instead of sixteen identical session entries. Requires `key`; omit it (or `1`) for a single press."
+                                }
+                              }
+                            }
+                          ],
+                          "description": "Writes to the terminal: a string verbatim (\"\" sends EOF/^D; `${name}` expansion applies), `{key: <name>}` for a named key — `enter`, `tab`, `shift-tab`, `esc`, arrows, `insert`, `f1`-`f12`, `ctrl-a`..`ctrl-z`, `alt-a`..`alt-z`, modified arrows such as `ctrl-left` and `shift-up`, `ctrl-space`/`ctrl-@`, `ctrl-[`, `ctrl-\\`, `ctrl-]`, `ctrl-^`, `ctrl-_`, `ctrl-hyphen`/`ctrl-minus` — or `{paste: <text>}` to deliver the text as a bracketed paste."
+                        },
+                        "expect_screen": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "Waits until the CURRENT rendered terminal screen matches, using the same text/JSON/YAML matcher surface as `screen:` except `snapshot:`. `stable_for` requires the screen to keep matching continuously for that duration, which is safer than a blind sleep across Linux/macOS/Windows redraw timing.",
+                          "oneOf": [
+                            {
+                              "required": [
+                                "empty"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "equals"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "not_equals"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "permutation_of"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "subset_of"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "json"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "yaml"
+                              ]
+                            },
+                            {
+                              "comment": "The text matchers contains/not_contains/matches/not_matches may be combined (all must hold).",
+                              "anyOf": [
+                                {
+                                  "required": [
+                                    "contains"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "not_contains"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "matches"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "not_matches"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "comment": "A wait on images or attrs alone, with no text matcher, is a complete claim.",
+                              "anyOf": [
+                                {
+                                  "required": [
+                                    "images"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "attrs"
+                                  ]
+                                }
+                              ],
+                              "not": {
+                                "anyOf": [
+                                  {
+                                    "required": [
+                                      "empty"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "equals"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "not_equals"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "permutation_of"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "subset_of"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "json"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "yaml"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "contains"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "not_contains"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "matches"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "not_matches"
+                                    ]
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "required": [
+                                "json_lines"
+                              ]
+                            }
+                          ],
+                          "properties": {
+                            "timeout": {
+                              "type": "string",
+                              "description": "Optional Go duration bounding only this wait; the enclosing pty timeout still caps the whole session."
+                            },
+                            "stable_for": {
+                              "type": "string",
+                              "description": "Optional Go duration the rendered screen must keep matching continuously before the wait passes."
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "description": "1-based line selector: applies the matcher to that single rendered row instead of the whole screen."
+                            },
+                            "count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "Exact number of times the `contains` substring or `matches` regexp next to it occurs on the rendered screen (#396). Occurrences are non-overlapping."
+                            },
+                            "min_count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "Lower bound on how many times the `contains` substring or `matches` regexp occurs on the rendered screen (#396)."
+                            },
+                            "max_count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "Upper bound on how many times the `contains` substring or `matches` regexp occurs on the rendered screen (#396)."
+                            },
+                            "empty": {
+                              "type": "boolean",
+                              "description": "Asserts the rendered screen is empty (`true`) or non-empty (`false`). A screen carrying only whitespace counts as empty, which is what makes the check usable at all: a terminal pads every unwritten cell with spaces, so a blank screen is never zero bytes."
+                            },
+                            "contains": {
+                              "$ref": "#/$defs/stringOrList",
+                              "description": "Requires every listed substring (a scalar counts as a one-element list) to be present on the rendered screen."
+                            },
+                            "not_contains": {
+                              "$ref": "#/$defs/stringOrList",
+                              "description": "Requires every listed substring to be absent from the rendered screen."
+                            },
+                            "matches": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "description": "Requires the rendered screen to match this Go (RE2) regular expression."
+                            },
+                            "not_matches": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "description": "Requires the rendered screen NOT to match this Go (RE2) regular expression."
+                            },
+                            "equals": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "description": "Requires the rendered screen to equal this string exactly (CRLF and one trailing newline are normalized)."
+                            },
+                            "not_equals": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "description": "Requires the rendered screen NOT to equal this string."
+                            },
+                            "permutation_of": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "description": "Waits until the rendered screen has the SAME LINES as this reference, in any order (#658)."
+                            },
+                            "subset_of": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "description": "Waits until every LINE of the rendered screen appears in this reference (#658)."
+                            },
+                            "json": {
+                              "$ref": "#/$defs/jsonChecks",
+                              "description": "Parses the rendered screen as JSON and applies one JSONPath check, or a list of checks that must all hold."
+                            },
+                            "yaml": {
+                              "$ref": "#/$defs/jsonChecks",
+                              "description": "Parses the rendered screen as YAML and applies one JSONPath check, or a list of checks that must all hold."
+                            },
+                            "attrs": {
+                              "type": "array",
+                              "description": "Checks how text is DRAWN, not only what it says (#382): the error line is red, the selected row is reverse-video, `--no-color` really did leave the frame uncolored. Every entry must hold. An entry is position-free by default — it passes when at least one occurrence of its `text` has every one of its cells carrying the demanded styling — so a styling claim does not break each time the layout shifts; pin `row` when the position is the point.",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "text"
+                                ],
+                                "properties": {
+                                  "text": {
+                                    "type": [
+                                      "string",
+                                      "number",
+                                      "boolean"
+                                    ],
+                                    "minLength": 1,
+                                    "description": "The literal substring whose cells are checked."
+                                  },
+                                  "row": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Restricts the search to this 1-based screen row, addressed the same way `line` addresses the text matchers."
+                                  },
+                                  "fg": {
+                                    "type": [
+                                      "string",
+                                      "number",
+                                      "boolean"
+                                    ],
+                                    "description": "Foreground color: an ANSI name (`red`, `bright-red`), a 256-palette index (`203`), or `default` — the terminal's own color, which is how a `--no-color` contract becomes assertable."
+                                  },
+                                  "bg": {
+                                    "type": [
+                                      "string",
+                                      "number",
+                                      "boolean"
+                                    ],
+                                    "description": "Background color, same vocabulary as `fg`."
+                                  },
+                                  "bold": {
+                                    "type": "boolean",
+                                    "description": "Whether the text is bold. `false` is a real claim (\"must NOT be bold\"), not the absence of one."
+                                  },
+                                  "italic": {
+                                    "type": "boolean",
+                                    "description": "Whether the text is italic."
+                                  },
+                                  "underline": {
+                                    "type": "boolean",
+                                    "description": "Whether the text is underlined."
+                                  },
+                                  "reverse": {
+                                    "type": "boolean",
+                                    "description": "Whether the text is reverse-video, which is how most TUIs draw the selected row."
+                                  },
+                                  "blink": {
+                                    "type": "boolean",
+                                    "description": "Whether the text blinks."
+                                  }
+                                }
+                              }
+                            },
+                            "images": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "minProperties": 1,
+                              "description": "Checks the images on screen now, drawn through the kitty graphics protocol and recorded only by a pty step with `graphics: kitty`. An image counts from when it is transmitted until a delete command takes it off by id, number, id range or all (a hidden one is back after `a=p`). Deletes by screen position, z-index or animation frame are not followed and leave the set as it is. Every set field must hold. `similar_to` belongs to the post-step assert: a mid-session wait has no spec directory to resolve a baseline against.",
+                              "properties": {
+                                "count": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Exact number of images on screen."
+                                },
+                                "min_count": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Minimum number of images on screen."
+                                },
+                                "contains": {
+                                  "type": "array",
+                                  "minItems": 1,
+                                  "description": "Images that must be among those on screen. An entry holds when at least one of them meets every constraint it sets; matching is by content, not position, because a program that loads images concurrently draws them in no fixed order.",
+                                  "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "minProperties": 1,
+                                    "properties": {
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Exact pixel width."
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Exact pixel height."
+                                      },
+                                      "min_width": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Lower bound on the pixel width."
+                                      },
+                                      "max_width": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Upper bound on the pixel width."
+                                      },
+                                      "min_height": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Lower bound on the pixel height."
+                                      },
+                                      "max_height": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Upper bound on the pixel height."
+                                      },
+                                      "alpha": {
+                                        "type": "boolean",
+                                        "description": "Whether the image carries transparency (any non-opaque pixel)."
+                                      },
+                                      "similar_to": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ],
+                                        "description": "Not supported in a mid-session wait (the loader refuses it): there is no spec directory to resolve a baseline against. Compare pixels in a post-step `assert: screen:`."
+                                      },
+                                      "max_diff": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1,
+                                        "description": "Not supported in a mid-session wait, like `similar_to`."
+                                      }
+                                    }
+                                  }
+                                },
+                                "within": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "row": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    "col": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    "rows": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    "cols": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    "contains": {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "window": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "boolean"
+                                  ]
+                                },
+                                "min_frames": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "min_fps": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                "where": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "row": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    "col": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    "rows": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    "cols": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    },
+                                    "contains": {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "json_lines": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "path": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "boolean"
+                                  ]
+                                },
+                                "unique": {
+                                  "type": "boolean"
+                                },
+                                "ordered": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "direction": {
+                                      "enum": [
+                                        "ascending",
+                                        "descending"
+                                      ]
+                                    },
+                                    "type": {
+                                      "enum": [
+                                        "number",
+                                        "string",
+                                        "time"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "direction",
+                                    "type"
+                                  ]
+                                },
+                                "set": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "relation": {
+                                      "enum": [
+                                        "equals",
+                                        "contains",
+                                        "subset_of"
+                                      ]
+                                    },
+                                    "values": {
+                                      "type": "array"
+                                    },
+                                    "file": {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ]
+                                    },
+                                    "from": {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "relation"
+                                  ]
+                                }
+                              }
+                            },
+                            "record": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "oneOf": [
+                        {
+                          "required": [
+                            "send"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "expect_screen"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "steps"
+                ],
+                "oneOf": [
+                  {
+                    "required": [
+                      "count"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "until"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "max_count"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "required": [
+                      "until",
+                      "max_count"
+                    ],
+                    "not": {
+                      "required": [
+                        "count"
+                      ]
+                    }
+                  }
+                ]
               }
             }
           },
           "description": "Ordered expect/send script. Each entry waits for the transcript to match (`expect`) or types into the terminal (`send`). Deliberately no branching."
+        },
+        "max_rss": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -2501,7 +3442,7 @@
         "name"
       ],
       "additionalProperties": false,
-      "description": "A declarative stub HTTP server (#24): routes match on exact method+path (query string excluded); an unmatched request answers 404 and is still recorded.",
+      "description": "A local HTTP stub or observing proxy. Set upstream to forward every request instead of serving routes; all requests remain available to mock assertions.",
       "properties": {
         "name": {
           "type": [
@@ -2518,6 +3459,19 @@
             "$ref": "#/$defs/mockRoute"
           },
           "description": "Canned responses, matched top-down on exact method+path (query string excluded; deliberately no patterns). An unmatched request answers 404 and is still recorded."
+        },
+        "upstream": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "minLength": 1,
+          "description": "HTTP or HTTPS origin to forward to, expanded after service readiness. No path, query, fragment, or credentials. Mutually exclusive with routes; loopback only unless allow_remote is true."
+        },
+        "allow_remote": {
+          "type": "boolean",
+          "description": "Explicitly permits non-loopback upstreams. Requires upstream; the network allowlist still applies."
         }
       }
     },
@@ -3152,23 +4106,23 @@
     "durationAssert": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Bounds the wall-clock time of the immediately preceding run/http/query/grpc/pty step (#31). At least one bound; lt/lte and gt/gte are mutually exclusive. Values are Go duration strings (2s, 100ms).",
+      "description": "Bounds the preceding measurable step. lt/lte and gt/gte are mutually exclusive. Values are Go durations or variable templates expanded at runtime; invalid expansions fail with an authored source location.",
       "properties": {
         "lt": {
           "type": "string",
-          "description": "Exclusive upper bound as a Go duration (e.g. \"2s\")."
+          "description": "Exclusive upper bound as a Go duration (e.g. \"2s\"). Supports variable expansion, including ${seconds}s or ${duration}."
         },
         "lte": {
           "type": "string",
-          "description": "Inclusive upper bound as a Go duration."
+          "description": "Inclusive upper bound as a Go duration. Supports variable expansion, including ${seconds}s or ${duration}."
         },
         "gt": {
           "type": "string",
-          "description": "Exclusive lower bound as a Go duration."
+          "description": "Exclusive lower bound as a Go duration. Supports variable expansion, including ${seconds}s or ${duration}."
         },
         "gte": {
           "type": "string",
-          "description": "Inclusive lower bound as a Go duration."
+          "description": "Inclusive lower bound as a Go duration. Supports variable expansion, including ${seconds}s or ${duration}."
         }
       }
     },
@@ -3421,6 +4375,11 @@
               ]
             }
           ]
+        },
+        {
+          "required": [
+            "json_lines"
+          ]
         }
       ],
       "properties": {
@@ -3523,6 +4482,78 @@
         "trim": {
           "type": "boolean",
           "description": "Store-only (#158): capture the whole stream. trim: true strips surrounding whitespace; trim: false keeps bytes verbatim."
+        },
+        "json_lines": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "unique": {
+              "type": "boolean"
+            },
+            "ordered": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "direction": {
+                  "enum": [
+                    "ascending",
+                    "descending"
+                  ]
+                },
+                "type": {
+                  "enum": [
+                    "number",
+                    "string",
+                    "time"
+                  ]
+                }
+              },
+              "required": [
+                "direction",
+                "type"
+              ]
+            },
+            "set": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "relation": {
+                  "enum": [
+                    "equals",
+                    "contains",
+                    "subset_of"
+                  ]
+                },
+                "values": {
+                  "type": "array"
+                },
+                "file": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "from": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "required": [
+                "relation"
+              ]
+            }
+          }
         }
       }
     },
@@ -3770,6 +4801,151 @@
                   }
                 }
               }
+            },
+            "within": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "col": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "rows": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "cols": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "contains": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            },
+            "window": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "min_frames": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "min_fps": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "where": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "col": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "rows": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "cols": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "contains": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "json_lines": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "unique": {
+              "type": "boolean"
+            },
+            "ordered": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "direction": {
+                  "enum": [
+                    "ascending",
+                    "descending"
+                  ]
+                },
+                "type": {
+                  "enum": [
+                    "number",
+                    "string",
+                    "time"
+                  ]
+                }
+              },
+              "required": [
+                "direction",
+                "type"
+              ]
+            },
+            "set": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "relation": {
+                  "enum": [
+                    "equals",
+                    "contains",
+                    "subset_of"
+                  ]
+                },
+                "values": {
+                  "type": "array"
+                },
+                "file": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "from": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "required": [
+                "relation"
+              ]
             }
           }
         }
@@ -3841,6 +5017,11 @@
         {
           "required": [
             "max_size"
+          ]
+        },
+        {
+          "required": [
+            "json_lines"
           ]
         }
       ],
@@ -3932,6 +5113,78 @@
         "text": {
           "type": "boolean",
           "description": "Store-only (#158): capture the whole file content verbatim instead of extracting a value via a json path."
+        },
+        "json_lines": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "unique": {
+              "type": "boolean"
+            },
+            "ordered": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "direction": {
+                  "enum": [
+                    "ascending",
+                    "descending"
+                  ]
+                },
+                "type": {
+                  "enum": [
+                    "number",
+                    "string",
+                    "time"
+                  ]
+                }
+              },
+              "required": [
+                "direction",
+                "type"
+              ]
+            },
+            "set": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "relation": {
+                  "enum": [
+                    "equals",
+                    "contains",
+                    "subset_of"
+                  ]
+                },
+                "values": {
+                  "type": "array"
+                },
+                "file": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "from": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "required": [
+                "relation"
+              ]
+            }
+          }
         }
       }
     },

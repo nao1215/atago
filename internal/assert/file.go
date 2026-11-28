@@ -100,14 +100,14 @@ func checkFile(f *spec.FileAssert, env Env) (out *CheckResult) {
 		}
 		return checkFileEqualsFile(f, data, env)
 
-	case len(f.JSON) > 0:
+	case len(f.JSON) > 0 || f.JSONLines != nil:
 		data, cr := read(f.Path, path)
 		if cr != nil {
 			return cr
 		}
 		// A failing json check inherits the "file" artifact from the deferred hook
 		// unless checkJSONChecks shaped its own.
-		return checkJSONChecks(fmt.Sprintf("assert file %q json", f.Path), f.Path, data, f.JSON, false)
+		return checkFileJSON(f, data, env)
 
 	case f.Snapshot != "":
 		// Read plainly so fileData stays nil: checkSnapshot shapes its own
@@ -311,4 +311,11 @@ func executability(want bool) string {
 		return "be"
 	}
 	return "not be"
+}
+
+func checkFileJSON(f *spec.FileAssert, data []byte, env Env) *CheckResult {
+	if f.JSONLines != nil {
+		return checkJSONLines(f.Path, data, f.JSONLines, env)
+	}
+	return checkJSONChecks(fmt.Sprintf("assert file %q json", f.Path), f.Path, data, f.JSON, false)
 }

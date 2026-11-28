@@ -98,9 +98,10 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string) (*runne
 	go func() { exitCh <- runnercmd.ExitCode(cmd.Wait()) }()
 
 	proc := ptyProcess{
-		rw:    master,
-		trans: term,
-		exit:  exitCh,
+		peakRSS: func() int64 { return runner.PeakRSS(cmd.ProcessState) },
+		rw:      master,
+		trans:   term,
+		exit:    exitCh,
 		// Negative pid signals the whole process group created by Setsid.
 		kill:       func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) },
 		closeTerm:  func() { _ = master.Close() },

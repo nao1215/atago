@@ -56,6 +56,9 @@ func validateAssertTarget(add addFunc, where string, a *spec.Assert, target spec
 		validateMockAssert(add, where+".assert.mock", a.Mock, mockNames)
 	case spec.AssertScreen:
 		validateScreen(add, where+".assert.screen", a.Screen)
+		if a.Screen.Images != nil && a.Screen.Images.Window != "" {
+			add(diag.KeyNotHere, "%s.assert.screen.images.window is only valid in expect_screen", where)
+		}
 	case spec.AssertDuration:
 		validateDuration(add, where+".assert.duration", a.Duration)
 	case spec.AssertChanges:
@@ -109,14 +112,14 @@ func validateExitCode(add addFunc, where string, e *spec.ExitCode) {
 var streamExclusiveMatchers = map[string]bool{
 	"empty": true, "equals": true, "not_equals": true,
 	"permutation_of": true, "subset_of": true,
-	"json": true, "yaml": true, "snapshot": true,
+	"json_lines": true, "json": true, "yaml": true, "snapshot": true,
 }
 
 // streamMatcherList names every matcher a stream assertion may set, in the
 // order the diagnostic reads them out. TestStreamAssert_EveryMatcherIsNamedInTheDiagnostic
 // walks the struct against it, so a matcher added later cannot fall out of the
 // message that tells an author what they may write.
-const streamMatcherList = "empty/contains/not_contains/matches/not_matches/equals/not_equals/permutation_of/subset_of/json/yaml/snapshot"
+const streamMatcherList = "empty/contains/not_contains/matches/not_matches/equals/not_equals/permutation_of/subset_of/json_lines/json/yaml/snapshot"
 
 func validateStream(add addFunc, where string, s *spec.StreamAssert) {
 	// trim is a store-only selector (#158), not an assertion matcher.
@@ -138,6 +141,7 @@ func validateStream(add addFunc, where string, s *spec.StreamAssert) {
 	if len(exclusive) > 0 && len(matchers) > 1 {
 		add(diag.ExclusiveKeys, "%s: %v cannot be combined with another matcher (only contains/not_contains/matches/not_matches may be combined)", where, exclusive)
 	}
+	validateJSONLines(add, where+".json_lines", s.JSONLines)
 	validateJSONChecks(add, where+".json", s.JSON)
 	validateJSONChecks(add, where+".yaml", s.YAML)
 	if s.Matches != nil {
@@ -165,7 +169,7 @@ func validateStream(add addFunc, where string, s *spec.StreamAssert) {
 		}
 		// line narrows the stream to one line, so it only composes with the
 		// text matchers — json/snapshot operate on the whole document.
-		if len(s.JSON) > 0 || len(s.YAML) > 0 || s.Snapshot != "" {
+		if s.JSONLines != nil || len(s.JSON) > 0 || len(s.YAML) > 0 || s.Snapshot != "" {
 			add(diag.ExclusiveKeys, "%s.line cannot be combined with json/yaml/snapshot (use contains/matches/equals/empty)", where)
 		}
 	}
@@ -284,7 +288,7 @@ func requireOneOf(add addFunc, where, satisfied, exclusive string, n int) {
 // fileContentMatchers are the file assert's mutually exclusive content matchers:
 // each makes its own claim about the bytes, so two of them on one assert is an
 // authoring mistake.
-const fileContentMatchers = "exists/contains/not_contains/executable/equals/equals_file/json/snapshot"
+const fileContentMatchers = "exists/contains/not_contains/executable/equals/equals_file/json/snapshot/json_lines"
 
 // fileSizeMatchers are the file assert's size bounds. They compose with a
 // content matcher and stand alone (#397), so they satisfy the at-least-one rule
@@ -323,6 +327,10 @@ func validateFile(add addFunc, where string, f *spec.FileAssert) {
 			add(diag.EmptyValue, "%s.equals_file must not be empty", where)
 		}
 	}
+	if f.JSONLines != nil {
+		n++
+		validateJSONLines(add, where+".json_lines", f.JSONLines)
+	}
 	if len(f.JSON) > 0 {
 		n++
 		validateJSONChecks(add, where+".json", f.JSON)
@@ -349,7 +357,7 @@ func validateFile(add addFunc, where string, f *spec.FileAssert) {
 			add(diag.ChooseExactlyOne, "%s: must set exactly one of %s", where, fileContentMatchers)
 		}
 	} else {
-		requireOneOf(add, where, fileContentMatchers+"/"+fileSizeMatchers, fileContentMatchers, n)
+		requireOneOf(add, where, strings.TrimSuffix(fileContentMatchers, "/json_lines")+"/"+fileSizeMatchers+"/json_lines", fileContentMatchers, n)
 	}
 
 	// A count bound counts the single `contains` substring (#396). A file assert
@@ -523,7 +531,7 @@ func matchesEmpty(pattern string) bool {
 // interval non-empty (lower < upper).
 func validateDuration(add addFunc, where string, d *spec.DurationAssert) {
 	parse := func(field, val string) (time.Duration, bool) {
-		if val == "" {
+		if val == "" || len(spec.VarRefs(val)) > 0 {
 			return 0, false
 		}
 		dur, err := time.ParseDuration(val)

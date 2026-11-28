@@ -1,0 +1,79 @@
+version: "1"
+suite: {name: "atago self-hosting / step_timing"}
+scenarios:
+  - name: step_timing succeeds through the CLI
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: inner.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: collect timings without timing assertions
+            scenarios:
+              - name: run and terminal waits appear in JSON and JUnit reports
+                skip: {os: windows}
+                steps:
+                  - run: {command: echo measured}
+                  - pty:
+                      command: sh -c 'printf ready; read -r answer'
+                      session:
+                        - expect_screen: {contains: ready, record: ready_latency}
+                        - send: "done\n"
+                  - assert: {exit_code: 0}
+      - run: {command: "${atago} run --report json inner.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            json: {path: "$.suites[0].status", equals: passed}
+      - assert:
+          stdout:
+            json:
+              - {path: "$.suites[0].scenarios[0].steps[0].duration_ms", gt: 0}
+              - {path: "$.suites[0].scenarios[0].steps[1].waits[0].record", equals: ready_latency}
+              - {path: "$.suites[0].scenarios[0].steps[1].waits[0].matched", equals: true}
+
+  - name: HTTP timings are collected without an assertion
+    steps:
+      - fixture:
+          file: check.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: measured HTTP}
+            runners:
+              api: {type: http}
+            scenarios:
+              - name: request
+                mock_servers:
+                  - name: api
+                    routes: [{method: GET, path: /ping, body: pong}]
+                steps:
+                  - http: {runner: api, method: GET, path: "${api.url}/ping"}
+                  - assert: {status: 200}
+      - run: {command: "${atago} run --report json check.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains:
+              - "\"kind\": \"http\""
+              - "\"duration_ms\":"
+
+  - name: JUnit carries timings without changing testcase counts
+    steps:
+      - fixture:
+          file: check.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: measured}
+            scenarios:
+              - name: run
+                steps:
+                  - run: {command: "${atago} version"}
+      - run: {command: "${atago} run --report junit check.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains:
+              - "tests=\"1\""
+              - "<system-out>"
+              - "duration_ms"

@@ -53,7 +53,7 @@ var regexpSurfaces = map[string]regexpSurface{
 		rejectsEmptyMatching: true,
 		refuse:               regexpSpec("run: {command: echo}") + "      - store: {name: v, from: {stdout: {matches: \"[0-9]*\"}}}\n",
 	},
-	"loader.validatePTY": {
+	"loader.validatePTYActions": {
 		field: "pty session expect",
 		reason: "an expect waits for a pattern to appear in the transcript; one that matches the empty string " +
 			"is satisfied immediately, which is a slow-motion no-op rather than an assertion that can never pass, " +

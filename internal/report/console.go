@@ -55,6 +55,11 @@ func writeSummary(b *strings.Builder, color bool, c engine.Counts, total int, d 
 // in its historical shape.
 func writeDetail(b *strings.Builder, color bool, suite, specPath string, sc *engine.ScenarioResult) {
 	where := specSuffix(specPath)
+	for _, step := range sc.Steps {
+		if step.SkipReason != "" {
+			fmt.Fprintf(b, "\n%s / %s: step %d: %s\n", suite, sc.Name, step.Index, step.SkipReason)
+		}
+	}
 	switch sc.Status {
 	case engine.StatusFailed, engine.StatusError:
 		writeStepFailures(b, color, suite, where, sc)

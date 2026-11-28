@@ -342,6 +342,10 @@ func givenBullets(sc *spec.Scenario, expand func(string) string) []string {
 	}
 	for i := range sc.MockServers {
 		ms := &sc.MockServers[i]
+		if ms.Upstream != "" {
+			out = append(out, fmt.Sprintf("Observing proxy `%s` forwards `${%s.url}` to `%s` and records every request (allow_remote: %t).", ms.Name, ms.Name, expand(ms.Upstream), ms.AllowRemote))
+			continue
+		}
 		out = append(out, fmt.Sprintf("Stub HTTP server `%s` serves %d canned route(s) at `${%s.url}` and records every request (#24).", ms.Name, len(ms.Routes), ms.Name))
 	}
 	for i := range sc.Steps {
@@ -487,6 +491,9 @@ func commandLine(step *spec.Step, expand func(string) string, runners map[string
 		}
 	case spec.StepMockServer:
 		if step.MockServer != nil {
+			if step.MockServer.Upstream != "" {
+				return fmt.Sprintf("# start observing proxy %s -> %s", step.MockServer.Name, step.MockServer.Upstream), true
+			}
 			return fmt.Sprintf("# start mock server %s (%s)", step.MockServer.Name,
 				plural.Count(len(step.MockServer.Routes), "route", "routes")), true
 		}

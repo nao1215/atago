@@ -8,11 +8,25 @@
       "duration_ms": 0,
       "scenarios": [
         {
+          "steps": [
+            {
+              "index": 0,
+              "kind": "run",
+              "duration_ms": 0
+            }
+          ],
           "name": "echo greets the world",
           "status": "passed",
           "duration_ms": 0
         },
         {
+          "steps": [
+            {
+              "index": 0,
+              "kind": "run",
+              "duration_ms": 0
+            }
+          ],
           "name": "detects a wrong greeting",
           "status": "failed",
           "duration_ms": 0

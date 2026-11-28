@@ -5,6 +5,7 @@ import (
 	"io"
 	"sync"
 
+	"github.com/charmbracelet/x/vt"
 	"github.com/hinshun/vt10x"
 
 	"github.com/nao1215/atago/internal/spec"
@@ -35,6 +36,7 @@ const vt102DA1 = "\x1b[?6c"
 // CPR/DSR requests can be answered against the current cursor position, and
 // supplements vt10x with the missing DA1/DECID replies Yazi expects at startup.
 type terminalQueries struct {
+	graphicsTerm *vt.Emulator
 	// mu guards term. consume runs on the drain goroutine while resize is
 	// called from the session goroutine (#379), so the emulator has two writers
 	// even though each is single-threaded on its own.
@@ -70,7 +72,7 @@ func newTerminalQueries(p *spec.PTY, w io.Writer) *terminalQueries {
 	if p.Cols > 0 {
 		cols = p.Cols
 	}
-	return &terminalQueries{
+	t := &terminalQueries{
 		term: vt10x.New(
 			vt10x.WithSize(cols, rows),
 			// vt10x already emits DSR/CPR and OSC color replies from the live
@@ -81,10 +83,19 @@ func newTerminalQueries(p *spec.PTY, w io.Writer) *terminalQueries {
 		w:        w,
 		graphics: graphicsFor(p),
 	}
+	if t.graphics != nil {
+		t.graphicsTerm = vt.NewEmulator(cols, rows)
+		// Only the query emulator sends replies; this mirror tracks geometry.
+		if pw, ok := t.graphicsTerm.InputPipe().(*io.PipeWriter); ok {
+			_ = pw.Close()
+		}
+		t.graphics.cursor = func() (int, int) { t.mu.Lock(); defer t.mu.Unlock(); c := t.term.Cursor(); return c.Y + 1, c.X + 1 }
+	}
+	return t
 }
 
 func graphicsFor(p *spec.PTY) *kittyGraphics {
-	if !p.KittyGraphics() {
+	if p.Graphics == "" {
 		return nil
 	}
 	return newKittyGraphics()
@@ -97,6 +108,9 @@ func (t *terminalQueries) resize(rows, cols int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.term.Resize(cols, rows)
+	if t.graphicsTerm != nil {
+		t.graphicsTerm.Resize(cols, rows)
+	}
 }
 
 // consume feeds one chunk of program output to the emulator and answers the
@@ -109,6 +123,10 @@ func (t *terminalQueries) resize(rows, cols int) {
 func (t *terminalQueries) consume(chunk []byte) {
 	start := 0
 	for i, b := range chunk {
+		if t.graphics != nil && t.graphics.state == apcESC && (b == '_' || b == 'P' || b == ']') {
+			t.feed(chunk[start : i+1])
+			start = i + 1
+		}
 		q, probed := t.probes.step(b)
 		graphicsDone := t.graphics != nil && t.graphics.step(b)
 		if !probed && !graphicsDone {
@@ -140,7 +158,11 @@ func (t *terminalQueries) feed(b []byte) {
 		return
 	}
 	t.mu.Lock()
-	writeQueryTerminal(t.term, t.sanitize.feed(b))
+	sanitized := t.sanitize.feed(b)
+	writeQueryTerminal(t.term, sanitized)
+	if t.graphicsTerm != nil {
+		_, _ = t.graphicsTerm.Write(sanitized)
+	}
 	t.mu.Unlock()
 }
 

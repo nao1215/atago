@@ -1,6 +1,9 @@
 package spec
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // ScreenAssert is the rendered-terminal assertion target (#27, #382): the
 // stream matchers over the screen's text, plus attribute checks over the colors
@@ -28,6 +31,13 @@ type ScreenAssert struct {
 // ScreenImages checks the images on a pty step's screen, in the order they
 // were sent. Every set field must hold.
 type ScreenImages struct {
+	// Within requires every recorded placement to fit wholly inside this region.
+	Where  *ImageRegion `yaml:"where,omitempty"`
+	Within *ImageRegion `yaml:"within,omitempty"`
+	// Window observes new distinct image contents for a fixed duration.
+	Window    string   `yaml:"window,omitempty"`
+	MinFrames *int     `yaml:"min_frames,omitempty"`
+	MinFPS    *float64 `yaml:"min_fps,omitempty"`
 	// Count is the exact number of images on screen.
 	Count *int `yaml:"count,omitempty"`
 	// MinCount is the minimum number of images on screen.
@@ -73,6 +83,18 @@ func (si *ScreenImage) ImageAssert(label string) *ImageAssert {
 // Describe renders the images check as a phrase for explain and doc.
 func (si *ScreenImages) Describe() string {
 	var parts []string
+	if si.Where != nil {
+		parts = append(parts, fmt.Sprintf("images in region %+v", *si.Where))
+	}
+	if si.Within != nil {
+		parts = append(parts, fmt.Sprintf("images wholly inside %+v", *si.Within))
+	}
+	if si.MinFrames != nil {
+		parts = append(parts, fmt.Sprintf("at least %d distinct frames over %s", *si.MinFrames, si.Window))
+	}
+	if si.MinFPS != nil {
+		parts = append(parts, fmt.Sprintf("at least %g distinct frames/s over %s", *si.MinFPS, si.Window))
+	}
 	if si.Count != nil {
 		parts = append(parts, "exactly "+itoa(*si.Count)+" image(s)")
 	}

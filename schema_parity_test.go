@@ -197,7 +197,7 @@ func collectStructPaths() map[string]bool {
 			// deliberately rejects snapshot/trim there; parity should compare the
 			// user-visible accepted key set, not every embedded field in the Go
 			// struct.
-			if prefix == "pty.session[].expect_screen" && (name == "snapshot" || name == "trim") {
+			if (prefix == "pty.session[].expect_screen" || prefix == "pty.session[].repeat.steps[].expect_screen") && (name == "snapshot" || name == "trim") {
 				continue
 			}
 			paths[path] = true

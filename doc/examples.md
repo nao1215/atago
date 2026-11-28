@@ -32,6 +32,8 @@
 | [Pin a generator's whole output tree](cookbook.md#pin-a-generators-whole-output-tree) | recursive `dir:` asserts, tree snapshots |
 | [Pin output with a golden file](cookbook.md#pin-output-with-a-golden-file) | `snapshot:` + `scrub:` |
 | [Poll an async result](cookbook.md#poll-an-async-result) | `retry:` until-assertions |
+| [Expand duration bounds from captured values](cookbook.md#expand-duration-bounds-from-captured-values) | runtime expansion of `duration` bounds |
+| [Observe requests forwarded to a live server](cookbook.md#observe-requests-forwarded-to-a-live-server) | `mock_servers.upstream`, `allow_remote`, existing mock assertions |
 | [Bound how long a command may take](cookbook.md#bound-how-long-a-command-may-take) | `duration:` wall-clock bounds |
 | [Clean up external state even when a step fails](cookbook.md#clean-up-external-state-even-when-a-step-fails) | `teardown:` steps sharing the store |
 | [Run expensive setup once for the whole suite](cookbook.md#run-expensive-setup-once-for-the-whole-suite) | `suite.setup`, `${suitedir}` |
@@ -89,6 +91,11 @@
 | [Hunt down a flaky scenario](cookbook.md#hunt-down-a-flaky-scenario) | `--repeat`, `--retry-failed` (flaky is reported), `--rerun-failed` |
 | [Stop a suite at the first red verdict](cookbook.md#stop-a-suite-at-the-first-red-verdict) | `--fail-fast`, what counts as red, `skipped after fail-fast` |
 | [Troubleshooting](cookbook.md#troubleshooting) | the failures every new spec hits once, and the fix for each |
+| [Check JSON Lines exports and event streams](cookbook.md#check-json-lines-exports-and-event-streams) | `json_lines` validity, uniqueness, ordering, and set relations |
+| [Repeat terminal navigation within a bound](cookbook.md#repeat-terminal-navigation-within-a-bound) | PTY `repeat`, `count`, `until`, `max_count` |
+| [Check image placement and animation throughput](cookbook.md#check-image-placement-and-animation-throughput) | image regions, distinct frames, FPS |
+| [Bound peak resident memory](cookbook.md#bound-peak-resident-memory) | local `run.max_rss` and `pty.max_rss` |
+| [Collect step and screen-wait timings](cookbook.md#collect-step-and-screen-wait-timings) | JSON step timings and `expect_screen.record` |
 
 ## By feature
 
@@ -117,6 +124,13 @@
 | [retry](../examples/retry.atago.yaml) | polling a command until an assertion passes |
 | [snapshot](../examples/snapshot.atago.yaml) | golden-file testing with normalized output |
 | [scrub](../examples/scrub.atago.yaml) | `scrub:` rewrites volatile output patterns (auto-increment IDs, request identifiers, epoch times) to a placeholder before a snapshot compares — the flake-killer the built-in normalizers do not cover |
+| [json_lines](../examples/json_lines.atago.yaml) | JSON Lines validity, unique and ordered paths, and reference sets |
+| [pty_repeat](../examples/pty_repeat.atago.yaml) | bounded repetitions of terminal sends and screen waits |
+| [terminal_images](../examples/terminal_images.atago.yaml) | image placement inside a panel and distinct frames over a window |
+| [peak_rss](../examples/peak_rss.atago.yaml) | inclusive peak RSS budgets for local processes |
+| [step_timing](../examples/step_timing.atago.yaml) | collected per-step durations and labeled screen-wait latency |
+| [duration_variables](../examples/duration_variables.atago.yaml) | duration bounds from stored seconds and full Go durations |
+| [observing_proxy](../examples/observing_proxy.atago.yaml) | observe forwarded requests with loopback protection |
 | [duration](../examples/duration.atago.yaml) | bound a step's wall-clock time with `duration: {lt: 2s, gte: 100ms}` (use generous bounds — CI runners are slow) |
 | [dir_tree](../examples/dir_tree.atago.yaml) | recursive dir assertions and directory-tree snapshots: pin a generator's whole output tree with one golden manifest |
 | [changes](../examples/changes.atago.yaml) | `changes:` pins the exact workdir delta of a step — which files it created, modified, and deleted, and nothing else |

@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-86 suites · 727 scenarios
+93 suites · 746 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -146,6 +146,10 @@
   - [an impossible bound fails and shows the measured duration](#scenario-an-impossible-bound-fails-and-shows-the-measured-duration)
   - [a deliberate wait satisfies a lower bound](#scenario-a-deliberate-wait-satisfies-a-lower-bound)
   - [a duration assert with no preceding step is a load-time error](#scenario-a-duration-assert-with-no-preceding-step-is-a-load-time-error)
+- [atago self-hosting / duration_variables](#atago-self-hosting--duration_variables) — 3 scenarios
+  - [duration_variables succeeds through the CLI](#scenario-duration_variables-succeeds-through-the-cli)
+  - [a malformed captured duration fails at its authored bound](#scenario-a-malformed-captured-duration-fails-at-its-authored-bound)
+  - [literal malformed durations still fail at load time](#scenario-literal-malformed-durations-still-fail-at-load-time)
 - [atago self-hosting / edge cases](#atago-self-hosting--edge-cases) — 5 scenarios
   - [JSON assertion on empty stdout reports an empty stream](#scenario-json-assertion-on-empty-stdout-reports-an-empty-stream)
   - [an unsupported matcher is a parse error](#scenario-an-unsupported-matcher-is-a-parse-error)
@@ -376,6 +380,9 @@
   - [comparators apply to rows and file json targets too](#scenario-comparators-apply-to-rows-and-file-json-targets-too)
   - [a value below the gt bound fails the inner spec](#scenario-a-value-below-the-gt-bound-fails-the-inner-spec)
   - [a non-numeric value cannot be compared and fails](#scenario-a-non-numeric-value-cannot-be-compared-and-fails)
+- [atago self-hosting / json_lines](#atago-self-hosting--json_lines) — 2 scenarios
+  - [json_lines succeeds through the CLI](#scenario-json_lines-succeeds-through-the-cli)
+  - [duplicate line diagnostics survive the report](#scenario-duplicate-line-diagnostics-survive-the-report)
 - [atago self-hosting / json and yaml matcher lists (#156)](#atago-self-hosting--json-and-yaml-matcher-lists-156) — 5 scenarios
   - [a file json list asserts several paths at once](#scenario-a-file-json-list-asserts-several-paths-at-once)
   - [a single mapping still works (backward compatible)](#scenario-a-single-mapping-still-works-backward-compatible)
@@ -504,6 +511,11 @@
   - [not_equals is trailing-newline tolerant like equals](#scenario-not_equals-is-trailing-newline-tolerant-like-equals)
   - [not_equals composes with a line selector](#scenario-not_equals-composes-with-a-line-selector)
   - [not_equals fails the inner spec when the text matches exactly](#scenario-not_equals-fails-the-inner-spec-when-the-text-matches-exactly)
+- [atago self-hosting / observing_proxy](#atago-self-hosting--observing_proxy) — 4 scenarios
+  - [observing_proxy succeeds through the CLI](#scenario-observing_proxy-succeeds-through-the-cli)
+  - [an expanded remote upstream is refused before requests run](#scenario-an-expanded-remote-upstream-is-refused-before-requests-run)
+  - [a literal remote upstream is refused at load time](#scenario-a-literal-remote-upstream-is-refused-at-load-time)
+  - [service readiness can supply the upstream URL](#scenario-service-readiness-can-supply-the-upstream-url)
 - [atago self-hosting / parallel](#atago-self-hosting--parallel) — 3 scenarios
   - [parallel run passes and stays deterministic](#scenario-parallel-run-passes-and-stays-deterministic)
   - [fail-fast stops after the first failure](#scenario-fail-fast-stops-after-the-first-failure)
@@ -522,6 +534,9 @@
   - [metadata is found inside a compressed object stream](#scenario-metadata-is-found-inside-a-compressed-object-stream)
   - [a wrong expectation still fails against compressed metadata](#scenario-a-wrong-expectation-still-fails-against-compressed-metadata)
   - [a stream that ends without a newline does not swallow the next object](#scenario-a-stream-that-ends-without-a-newline-does-not-swallow-the-next-object)
+- [atago self-hosting / peak_rss](#atago-self-hosting--peak_rss) — 2 scenarios
+  - [peak_rss succeeds through the CLI](#scenario-peak_rss-succeeds-through-the-cli)
+  - [a one-byte budget fails with the measured RSS](#scenario-a-one-byte-budget-fails-with-the-measured-rss)
 - [atago self-hosting / directory manifest](#atago-self-hosting--directory-manifest) — 7 scenarios
   - [a manifest applies to a spec nested below it](#scenario-a-manifest-applies-to-a-spec-nested-below-it)
   - [the nearest manifest wins](#scenario-the-nearest-manifest-wins)
@@ -571,6 +586,10 @@
   - [a pty drives atago running an inner spec to a green result](#scenario-a-pty-drives-atago-running-an-inner-spec-to-a-green-result)
   - [a never-matching expect fails and names the pattern in the transcript](#scenario-a-never-matching-expect-fails-and-names-the-pattern-in-the-transcript)
   - [a stable_for above the session budget is a load-time error](#scenario-a-stable_for-above-the-session-budget-is-a-load-time-error)
+- [atago self-hosting / pty_repeat](#atago-self-hosting--pty_repeat) — 3 scenarios
+  - [pty_repeat succeeds through the CLI](#scenario-pty_repeat-succeeds-through-the-cli)
+  - [until exhaustion names the last allowed iteration](#scenario-until-exhaustion-names-the-last-allowed-iteration)
+  - [failed repeated waits retain iteration and timing](#scenario-failed-repeated-waits-retain-iteration-and-timing)
 - [atago self-hosting / record (spec skeleton from an observed run)](#atago-self-hosting--record-spec-skeleton-from-an-observed-run) — 19 scenarios
   - [record then run round-trips green](#scenario-record-then-run-round-trips-green)
   - [refusing to overwrite without --force](#scenario-refusing-to-overwrite-without---force)
@@ -721,6 +740,10 @@
   - [a stdin file outside the workdir is rejected at runtime](#scenario-a-stdin-file-outside-the-workdir-is-rejected-at-runtime)
   - [stdin with both file and base64 is a load-time error](#scenario-stdin-with-both-file-and-base64-is-a-load-time-error)
   - [invalid base64 stdin is a load-time error](#scenario-invalid-base64-stdin-is-a-load-time-error)
+- [atago self-hosting / step_timing](#atago-self-hosting--step_timing) — 3 scenarios
+  - [step_timing succeeds through the CLI](#scenario-step_timing-succeeds-through-the-cli)
+  - [HTTP timings are collected without an assertion](#scenario-http-timings-are-collected-without-an-assertion)
+  - [JUnit carries timings without changing testcase counts](#scenario-junit-carries-timings-without-changing-testcase-counts)
 - [atago self-hosting / store](#atago-self-hosting--store) — 2 scenarios
   - [a stored JSON value is reusable in later commands](#scenario-a-stored-json-value-is-reusable-in-later-commands)
   - [storing from a missing JSON path is an execution error](#scenario-storing-from-a-missing-json-path-is-an-execution-error)
@@ -775,6 +798,9 @@
   - [a failing setup errors every scenario and none runs (exit 4)](#scenario-a-failing-setup-errors-every-scenario-and-none-runs-exit-4)
   - [a suite service starts once and its store reaches every scenario](#scenario-a-suite-service-starts-once-and-its-store-reaches-every-scenario)
   - [a failing suite teardown is loud but does not flip the verdict](#scenario-a-failing-suite-teardown-is-loud-but-does-not-flip-the-verdict)
+- [atago self-hosting / terminal_images](#atago-self-hosting--terminal_images) — 2 scenarios
+  - [terminal_images succeeds through the CLI](#scenario-terminal_images-succeeds-through-the-cli)
+  - [a picture crossing the panel border fails](#scenario-a-picture-crossing-the-panel-border-fails)
 - [atago self-hosting / step timeouts (suite default + escape hatch)](#atago-self-hosting--step-timeouts-suite-default--escape-hatch) — 11 scenarios
   - [suite.timeout kills a hanging step and the hint names it](#scenario-suitetimeout-kills-a-hanging-step-and-the-hint-names-it)
   - [a step timeout beats the suite timeout and the hint says run.timeout](#scenario-a-step-timeout-beats-the-suite-timeout-and-the-hint-says-runtimeout)
@@ -3898,6 +3924,90 @@ ${atago} run bad.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `requires an immediately preceding`
+
+## atago self-hosting / duration_variables
+Source: `test/e2e/atago/duration_variables.atago.yaml`
+### Scenario: duration_variables succeeds through the CLI
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: duration bounds from response headers}
+runners: {api: {type: http}}
+scenarios:
+  - name: retry respects the captured wait and deadline
+    mock_servers:
+      - name: backend
+        routes:
+          - {method: GET, path: /limit, status: 429, header: {Retry-After: "1", X-Deadline: 30s}}
+          - {method: GET, path: /retry, delay: 1s, body: ready}
+    steps:
+      - http: {runner: api, method: GET, path: "${backend.url}/limit"}
+      - store: {name: retry_after, from: {header: Retry-After}}
+      - store: {name: deadline, from: {header: X-Deadline}}
+      - http: {runner: api, method: GET, path: "${backend.url}/retry"}
+      - assert:
+          duration: {gte: "${retry_after}s", lt: "${deadline}"}
+      - assert: {status: 200, body: {equals: ready}}
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: a malformed captured duration fails at its authored bound
+#### Given
+- Fixture file `invalid.atago.yaml` is created.
+
+#### Inputs
+_Fixture `invalid.atago.yaml`:_
+```text
+version: "1"
+suite: {name: invalid expanded duration}
+scenarios:
+  - name: bad bound
+    steps:
+      - fixture: {file: bound.txt, content: later}
+      - store: {name: bound, from: {file: {path: bound.txt, text: true}}}
+      - run: {command: "${atago} version"}
+      - assert: {duration: {lt: "${bound}"}}
+```
+#### When
+```shell
+${atago} run --report console invalid.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `invalid.atago.yaml:9:`, `assert.duration.lt`, `expanded value "later"`
+
+### Scenario: literal malformed durations still fail at load time
+#### Given
+- Fixture file `literal.atago.yaml` is created.
+
+#### Inputs
+_Fixture `literal.atago.yaml`:_
+```text
+version: "1"
+suite: {name: invalid literal}
+scenarios:
+  - name: bad bound
+    steps:
+      - run: {command: "${atago} version"}
+      - assert: {duration: {lt: tomorrow}}
+```
+#### When
+```shell
+${atago} run literal.atago.yaml
+```
+#### Then
+- exit code is `2`
+- stderr contains `not a valid duration`, `line 7, column`
 
 ## atago self-hosting / edge cases
 Source: `test/e2e/atago/edge.atago.yaml`
@@ -8814,6 +8924,68 @@ ${atago} run cmp.atago.yaml
 - exit code is `1`
 - stdout contains `not numeric`
 
+## atago self-hosting / json_lines
+Source: `test/e2e/atago/json_lines.atago.yaml`
+### Scenario: json_lines succeeds through the CLI
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: JSON Lines contracts
+scenarios:
+  - name: compare an export with inline file and stored reference sets
+    steps:
+      - fixture:
+          file: events.jsonl
+          content: |
+            {"id":1,"at":"2026-01-01T00:00:00Z"}
+            {"id":2,"at":"2026-01-01T00:00:01Z"}
+      - fixture: {file: ids.json, content: '[2,1]'}
+      - store: {name: ids, from: {file: {path: ids.json, text: true}}}
+      - assert:
+          file:
+            path: events.jsonl
+            json_lines:
+              path: $.id
+              unique: true
+              ordered: {direction: ascending, type: number}
+… (truncated, 20 more lines)
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: duplicate line diagnostics survive the report
+#### Given
+- Fixture file `check.atago.yaml` is created.
+
+#### Inputs
+_Fixture `check.atago.yaml`:_
+```text
+version: "1"
+suite: {name: duplicate}
+scenarios:
+  - name: duplicates
+    steps:
+      - fixture: {file: events.jsonl, content: "{\"id\":1}\n{\"id\":1}\n"}
+      - assert: {file: {path: events.jsonl, json_lines: {path: $.id, unique: true}}}
+```
+#### When
+```shell
+${atago} run --report console check.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `duplicate value 1 at lines 1 and 2`
+
 ## atago self-hosting / json and yaml matcher lists (#156)
 Source: `test/e2e/atago/json_list.atago.yaml`
 ### Scenario: a file json list asserts several paths at once
@@ -11281,6 +11453,129 @@ ${atago} run ne.atago.yaml
 - exit code is `1`
 - stdout contains `unexpectedly equaled`
 
+## atago self-hosting / observing_proxy
+Source: `test/e2e/atago/observing_proxy.atago.yaml`
+### Scenario: observing_proxy succeeds through the CLI
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: observe requests to a live upstream
+  setup:
+    - mock_server:
+        name: backend
+        routes:
+          - {method: POST, path: /api/notes, status: 201, json: {accepted: true}, header: {X-Upstream: original}}
+    - mock_server: {name: shared_proxy, upstream: "${backend.url}"}
+runners: {api: {type: http}}
+scenarios:
+  - name: filter foreground requests while forwarding background requests
+    mock_servers:
+      - {name: observe, upstream: "${backend.url}"}
+    steps:
+      - http:
+          runner: api
+          method: POST
+          path: "${observe.url}/api/notes?mode=background"
+          header: {Authorization: Bearer token}
+… (truncated, 27 more lines)
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: an expanded remote upstream is refused before requests run
+#### Given
+- Fixture file `remote.atago.yaml` is created.
+
+#### Inputs
+_Fixture `remote.atago.yaml`:_
+```text
+version: "1"
+suite: {name: blocked upstream}
+scenarios:
+  - name: remote
+    matrix: [{up: "http://203.0.113.1"}]
+    mock_servers:
+      - {name: observe, upstream: "${up}"}
+    steps:
+      - run: {command: "${atago} version"}
+```
+#### When
+```shell
+${atago} run --report console remote.atago.yaml
+```
+#### Then
+- exit code is `4`
+- stdout contains `remote.atago.yaml:7:`, `not loopback`, `allow_remote: true`
+
+### Scenario: a literal remote upstream is refused at load time
+#### Given
+- Fixture file `remote.atago.yaml` is created.
+
+#### Inputs
+_Fixture `remote.atago.yaml`:_
+```text
+version: "1"
+suite: {name: blocked upstream}
+scenarios:
+  - name: remote
+    mock_servers:
+      - {name: observe, upstream: "http://203.0.113.1"}
+    steps:
+      - run: {command: "${atago} version"}
+```
+#### When
+```shell
+${atago} run remote.atago.yaml
+```
+#### Then
+- exit code is `2`
+- stderr contains `not loopback`, `line 6, column`
+
+### Scenario: service readiness can supply the upstream URL
+_skipped on Windows_
+#### Given
+- Fixture file `service.atago.yaml` is created.
+
+#### Inputs
+_Fixture `service.atago.yaml`:_
+```text
+version: "1"
+suite: {name: service address}
+runners: {api: {type: http}}
+scenarios:
+  - name: ready address
+    mock_servers:
+      - {name: observe, upstream: "${service}"}
+      - name: backend
+        routes: [{method: GET, path: /ping, body: pong}]
+    services:
+      - name: publisher
+        shell: true
+        command: "printf '%s' '${backend.url}' > address; sleep 30"
+        ready: {file: address, store: service, timeout: 5s}
+    steps:
+      - http: {runner: api, method: GET, path: "${observe.url}/ping"}
+      - assert: {status: 200, body: {equals: pong}}
+      - assert: {mock: {name: observe, count: 1}}
+```
+#### When
+```shell
+${atago} run --report json service.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
 ## atago self-hosting / parallel
 Source: `test/e2e/atago/parallel.atago.yaml`
 ### Scenario: parallel run passes and stays deterministic
@@ -11625,6 +11920,68 @@ ${atago} run nonewline.atago.yaml
 #### Then
 - exit code is `0`
 - stdout contains `PASSED`
+
+## atago self-hosting / peak_rss
+Source: `test/e2e/atago/peak_rss.atago.yaml`
+### Scenario: peak_rss succeeds through the CLI
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: peak resident memory
+scenarios:
+  - name: bound a local process without sampling
+    steps:
+      - run:
+          command: echo memory
+          shell: true
+          max_rss: 1073741824
+      - assert: {exit_code: 0}
+  - name: bound a terminal process
+    skip: {os: windows}
+    steps:
+      - pty:
+          command: cat
+          max_rss: 1073741824
+          session:
+            - send: ""
+      - assert: {exit_code: 0}
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: a one-byte budget fails with the measured RSS
+_only on Linux_
+#### Given
+- Fixture file `check.atago.yaml` is created.
+
+#### Inputs
+_Fixture `check.atago.yaml`:_
+```text
+version: "1"
+suite: {name: tiny budget}
+scenarios:
+  - name: cannot fit
+    steps:
+      - run: {command: "${atago} version", max_rss: 1}
+```
+#### When
+```shell
+${atago} run --report console check.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `assert peak RSS`, `at most 1 bytes`
 
 ## atago self-hosting / directory manifest
 Source: `test/e2e/atago/project_manifest.atago.yaml`
@@ -12665,6 +13022,105 @@ ${atago} run stable.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `must not exceed`
+
+## atago self-hosting / pty_repeat
+Source: `test/e2e/atago/pty_repeat.atago.yaml`
+### Scenario: pty_repeat succeeds through the CLI
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: bounded terminal navigation
+scenarios:
+  - name: repeat sends and screen waits then stop at a screen condition
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: list.sh
+          content: |
+            printf 'item ready\n'
+            read -r first
+            read -r second
+            read -r third
+            printf '\033[2J\033[Hitem END\n'
+            read -r quit
+      - pty:
+          command: sh list.sh
+          timeout: 5s
+          session:
+… (truncated, 14 more lines)
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: until exhaustion names the last allowed iteration
+_skipped on Windows_
+#### Given
+- Fixture file `check.atago.yaml` is created.
+
+#### Inputs
+_Fixture `check.atago.yaml`:_
+```text
+version: "1"
+suite: {name: bounded}
+scenarios:
+  - name: no end marker
+    steps:
+      - pty:
+          command: cat
+          session:
+            - repeat:
+                max_count: 2
+                until: {contains: END}
+                steps: [{send: "next\n"}]
+```
+#### When
+```shell
+${atago} run --report console check.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `repeat iteration 2`, `until condition not reached`
+
+### Scenario: failed repeated waits retain iteration and timing
+_skipped on Windows_
+#### Given
+- Fixture file `check.atago.yaml` is created.
+
+#### Inputs
+_Fixture `check.atago.yaml`:_
+```text
+version: "1"
+suite: {name: wait timeout}
+scenarios:
+  - name: timeout
+    steps:
+      - pty:
+          command: cat
+          session:
+            - repeat:
+                count: 2
+                steps:
+                  - send: "next\n"
+                  - expect_screen: {contains: IMPOSSIBLE, timeout: 20ms, record: missing}
+```
+#### When
+```shell
+${atago} run --report json check.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `repeat iteration 1`, `"matched": false`, `"record": "missing"`
 
 ## atago self-hosting / record (spec skeleton from an observed run)
 Source: `test/e2e/atago/record.atago.yaml`
@@ -16277,6 +16733,90 @@ ${atago} run badb64.atago.yaml
 - exit code is `2`
 - stderr contains `not valid base64`
 
+## atago self-hosting / step_timing
+Source: `test/e2e/atago/step_timing.atago.yaml`
+### Scenario: step_timing succeeds through the CLI
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: collect timings without timing assertions
+scenarios:
+  - name: run and terminal waits appear in JSON and JUnit reports
+    skip: {os: windows}
+    steps:
+      - run: {command: echo measured}
+      - pty:
+          command: sh -c 'printf ready; read -r answer'
+          session:
+            - expect_screen: {contains: ready, record: ready_latency}
+            - send: "done\n"
+      - assert: {exit_code: 0}
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+- stdout at `$.suites[0].scenarios[0].steps[0].duration_ms` is `> 0`; at `$.suites[0].scenarios[0].steps[1].waits[0].record` equals `ready_latency`; at `$.suites[0].scenarios[0].steps[1].waits[0].matched` equals `true`
+
+### Scenario: HTTP timings are collected without an assertion
+#### Given
+- Fixture file `check.atago.yaml` is created.
+
+#### Inputs
+_Fixture `check.atago.yaml`:_
+```text
+version: "1"
+suite: {name: measured HTTP}
+runners:
+  api: {type: http}
+scenarios:
+  - name: request
+    mock_servers:
+      - name: api
+        routes: [{method: GET, path: /ping, body: pong}]
+    steps:
+      - http: {runner: api, method: GET, path: "${api.url}/ping"}
+      - assert: {status: 200}
+```
+#### When
+```shell
+${atago} run --report json check.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout contains `"kind": "http"`, `"duration_ms":`
+
+### Scenario: JUnit carries timings without changing testcase counts
+#### Given
+- Fixture file `check.atago.yaml` is created.
+
+#### Inputs
+_Fixture `check.atago.yaml`:_
+```text
+version: "1"
+suite: {name: measured}
+scenarios:
+  - name: run
+    steps:
+      - run: {command: "${atago} version"}
+```
+#### When
+```shell
+${atago} run --report junit check.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout contains `tests="1"`, `<system-out>`, `duration_ms`
+
 ## atago self-hosting / store
 Source: `test/e2e/atago/store.atago.yaml`
 ### Scenario: a stored JSON value is reusable in later commands
@@ -17339,6 +17879,76 @@ ${atago} run td.atago.yaml
 #### Then
 - exit code is `0`
 - stdout contains `1 passed`, `SUITE TEARDOWN FAILED`
+
+## atago self-hosting / terminal_images
+Source: `test/e2e/atago/terminal_images.atago.yaml`
+### Scenario: terminal_images succeeds through the CLI
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: terminal image placement and frames
+scenarios:
+  - name: images fit the Photos panel
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: picture.sh
+          content: |
+            printf '+--------+\r\n|Photos  |\r\n|        |\r\n+--------+\033[3;2H'
+            printf '\033_Ga=T,f=24,s=1,v=1,c=2,r=1;AAAA\033\\'
+            read -r answer
+      - pty:
+          command: sh picture.sh
+          graphics: kitty
+          session:
+            - expect_screen:
+                images:
+                  min_count: 1
+… (truncated, 34 more lines)
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: a picture crossing the panel border fails
+_skipped on Windows_
+#### Given
+- Fixture file `check.atago.yaml` is created.
+
+#### Inputs
+_Fixture `check.atago.yaml`:_
+```text
+version: "1"
+suite: {name: overflow}
+scenarios:
+  - name: crossing
+    steps:
+      - pty:
+          command: printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,c=4,r=1;AAAA\033\\'
+          graphics: kitty
+      - assert:
+          screen:
+            images:
+              min_count: 1
+              where: {row: 2, col: 2, rows: 2, cols: 3}
+```
+#### When
+```shell
+${atago} run --report console check.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `spills outside the region`
 
 ## atago self-hosting / step timeouts (suite default + escape hatch)
 Source: `test/e2e/atago/timeouts.atago.yaml`

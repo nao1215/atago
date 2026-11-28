@@ -240,7 +240,7 @@ func (x *scenarioRun) fail(sr *StepResult, i int, ck *assert.CheckResult) Status
 	return StatusFailed
 }
 
-func (x *scenarioRun) execStep(ctx context.Context, steps []spec.Step, i int, step *spec.Step, beforeAttempt func()) (StepResult, Status, bool) {
+func (x *scenarioRun) execStepBody(ctx context.Context, steps []spec.Step, i int, step *spec.Step, beforeAttempt func()) (StepResult, Status, bool) {
 	sr := StepResult{Index: i, Kind: step.Kind()}
 	status := StatusPassed
 	secViolation := false
@@ -359,11 +359,13 @@ func (x *scenarioRun) execPTYStep(ctx context.Context, steps []spec.Step, i int,
 	sr := StepResult{Index: i, Kind: step.Kind()}
 	status := StatusPassed
 	r, ef, err := x.e.runPTY(ctx, step.PTY, x.st, x.scEnv, x.workdir)
+	if r != nil {
+		x.adopt(&sr, r)
+	}
 	if err != nil {
 		sr.ErrMsg = err.Error()
 		return sr, StatusError, false
 	}
-	x.adopt(&sr, r)
 	if ef != nil {
 		// A never-matching expect fails like an assertion: the pattern
 		// and the transcript excerpt land in the failure block.
@@ -491,7 +493,13 @@ func isSSHRunner(name string, runners map[string]spec.Runner) bool {
 // configured), and an execution error. With retry, the command is re-run until
 // until passes or the attempt budget is spent; the last attempt's result is what
 // later steps observe.
-func (e *Engine) runStep(ctx context.Context, run *spec.Run, st *store.Store, workdir, specDir string, rc runConfig, sshConns map[string]*sshrunner.Runner, beforeAttempt func()) (*runner.Result, []*assert.CheckResult, error) {
+func (e *Engine) runStep(ctx context.Context, run *spec.Run, st *store.Store, workdir, specDir string, rc runConfig, sshConns map[string]*sshrunner.Runner, beforeAttempt func()) (result *runner.Result, checks []*assert.CheckResult, runErr error) {
+	var peakRSS int64
+	defer func() {
+		if result != nil {
+			result.PeakRSS = peakRSS
+		}
+	}()
 	remote, err := resolveRunTarget(run, st, rc)
 	if err != nil {
 		return nil, nil, err
@@ -500,7 +508,11 @@ func (e *Engine) runStep(ctx context.Context, run *spec.Run, st *store.Store, wo
 		if remote {
 			return runRemote(ctx, run, st, rc, sshConns)
 		}
-		return e.cmd.Run(ctx, run, workdir)
+		r, err := e.cmd.Run(ctx, run, workdir)
+		if r != nil {
+			peakRSS = max(peakRSS, r.PeakRSS)
+		}
+		return r, err
 	}
 
 	if run.Retry == nil {
