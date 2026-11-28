@@ -92,7 +92,7 @@ type MockAssert struct {
 	// Where narrows the matching requests further by what they carried, so
 	// the count sees only the requests the spec is about. A client that also
 	// sends background requests to the same route (a prefetch, a poll, a
-	// read-ahead whose timing depends on machine speed) otherwise shifts both
+	// read-ahead whose timing depends on the machine) otherwise shifts both
 	// the count and which request is "last".
 	Where *MockWhere `yaml:"where,omitempty"`
 	// Count asserts the exact number of matching requests.

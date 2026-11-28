@@ -8,12 +8,13 @@ version: "1"
 # store, and the `mock:` assertion target checks what the client actually
 # sent: request count (exact, or bounded by min_count/max_count), and
 # header/query/body matchers applied to the last matching request. `where:`
-# narrows which requests match by their header, query, or body, so requests
-# the client sends in the background do not shift the count. Response bodies
+# keeps only the requests that satisfy every matcher it sets, so requests the
+# client sends in the background do not shift the count. Response bodies
 # come from `json:` (inline document), `body:` (inline text), or `body_file:`
-# (spec-relative file); `delay:` slows a route down for retry testing. `json:` strings, `body:`, and header values take
-# ${name} expansion, so a response can link back to ${<name>.url} itself;
-# `body_file:` is served verbatim.
+# (spec-relative file); `delay:` slows a route down for retry testing.
+# `json:` strings, `body:`, and header values take ${name} expansion, so a
+# response can link back to ${<name>.url} itself; `body_file:` is served
+# verbatim.
 #
 # The client here is stock curl; single-quoted shell args are POSIX, so these
 # scenarios skip on Windows (the engine itself is pure Go and cross-platform —

@@ -39,9 +39,8 @@ func checkMock(m *spec.MockAssert, env Env) *CheckResult {
 		selected[i] = true
 		matched = append(matched, r)
 	}
-	// Marking which recorded requests matched only helps once `where` can
-	// reject a request on the right route; without it the route is on the
-	// line already, and the summary keeps its established shape.
+	// Without `where`, every request on the route matches and the route is
+	// already on each line, so the summary stays unmarked.
 	if m.Where == nil {
 		selected = nil
 	}
@@ -78,7 +77,7 @@ func checkMock(m *spec.MockAssert, env Env) *CheckResult {
 
 // mockWhereHolds reports whether a recorded request satisfies every matcher
 // of a `where` filter. The matchers are the assertion's own, evaluated as a
-// predicate: a request that fails one is simply not counted.
+// predicate: a request that fails one is not counted.
 func mockWhereHolds(w *spec.MockWhere, r mock.Record, env Env) bool {
 	if w.Header != nil && !checkHeaderValue(w.Header, r.Header.Get(w.Header.Name), "recorded request").OK {
 		return false

@@ -2628,7 +2628,7 @@
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
-          "description": "Narrows the matching requests to those whose header, query parameter, and body all satisfy these matchers, so count/min_count/max_count and the LAST-request matchers see only them. Use it when the client sends other requests to the same route (a prefetch, a poll, a read-ahead).",
+          "description": "Narrows the matching requests to those that satisfy every matcher set here, so count/min_count/max_count and the LAST-request matchers see only them. Use it when the client sends other requests to the same route (a prefetch, a poll, a read-ahead).",
           "properties": {
             "header": {
               "$ref": "#/$defs/headerMatch",

@@ -9,7 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- `assert.mock.where` narrows which recorded requests a mock assertion matches, with the `header`, `query`, and `body` matchers the assertion already applies to the last request. `count` and the last-request matchers then see only those requests, so a client that also sends background requests to the same route (a prefetch, a poll, a read-ahead whose timing depends on the machine) no longer shifts the count or which request is checked. A failing count marks the recorded requests the filter kept.
+- `assert.mock.where` narrows which recorded requests a mock assertion matches, with the `header`, `query`, and `body` matchers the assertion already applies to the last request. `count` and the last-request matchers then see only those requests, so a client that also sends background requests to the same route (a prefetch, a poll, a read-ahead whose timing depends on the machine) no longer shifts the count or which request is checked. When the assertion fails, the list of recorded requests marks the ones the filter kept with `(matched)`.
 - `assert.mock.min_count` and `assert.mock.max_count` bound the number of matching requests, as `dir` and the stream matchers already do. They do not combine with `count`, and `max_count: 0` does not combine with `header`/`query`/`body`.
 
 ### Fixed
