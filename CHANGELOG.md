@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `assert.mock.where` narrows which recorded requests a mock assertion matches, with the `header`, `query`, and `body` matchers the assertion already applies to the last request. `count` and the last-request matchers then see only those requests, so a client that also sends background requests to the same route (a prefetch, a poll, a read-ahead whose timing depends on the machine) no longer shifts the count or which request is checked. A failing count marks the recorded requests the filter kept.
+- `assert.mock.min_count` and `assert.mock.max_count` bound the number of matching requests, as `dir` and the stream matchers already do. They do not combine with `count`, and `max_count: 0` does not combine with `header`/`query`/`body`.
+
 ### Fixed
 
 - A service with `ready.file` and `ready.store` now retries reading the ready file until `ready.timeout` instead of failing on the first read error. On Windows a sharing violation while the service renames the file into place or a scanner holds it open failed the scenario with ATG4004, and a file caught before its content was written was bound as an empty value. A timeout now names the last read error.

@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-86 suites · 723 scenarios
+86 suites · 726 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -482,10 +482,13 @@
   - [an empty matrix row list is a load-time error](#scenario-an-empty-matrix-row-list-is-a-load-time-error)
   - [rows that expand to the same name are rejected as duplicates](#scenario-rows-that-expand-to-the-same-name-are-rejected-as-duplicates)
   - [a row that leaves a referenced name unbound is a load-time error](#scenario-a-row-that-leaves-a-referenced-name-unbound-is-a-load-time-error)
-- [atago self-hosting / mock http server (offline API-client testing)](#atago-self-hosting--mock-http-server-offline-api-client-testing) — 6 scenarios
+- [atago self-hosting / mock http server (offline API-client testing)](#atago-self-hosting--mock-http-server-offline-api-client-testing) — 9 scenarios
   - [count, header, and body-json asserts pass against a real client](#scenario-count-header-and-body-json-asserts-pass-against-a-real-client)
   - [a route payload can name its own server](#scenario-a-route-payload-can-name-its-own-server)
   - [a query matcher checks the parameters the client sent](#scenario-a-query-matcher-checks-the-parameters-the-client-sent)
+  - [where filters which requests count and min/max bound them](#scenario-where-filters-which-requests-count-and-minmax-bound-them)
+  - [a failing where count marks the requests that matched](#scenario-a-failing-where-count-marks-the-requests-that-matched)
+  - [contradictory mock count bounds are load-time errors](#scenario-contradictory-mock-count-bounds-are-load-time-errors)
   - [a failing count summarizes the recorded requests](#scenario-a-failing-count-summarizes-the-recorded-requests)
   - [an unknown mock name in an assert is a load-time error](#scenario-an-unknown-mock-name-in-an-assert-is-a-load-time-error)
   - [a route that can never answer is a load-time error](#scenario-a-route-that-can-never-answer-is-a-load-time-error)
@@ -10914,6 +10917,111 @@ ${atago} run client.atago.yaml
 - exit code is `0`
 - mock `api` received `/v1/search` exactly 1 time(s)
 - mock `api` received `/v1/search`
+
+### Scenario: where filters which requests count and min/max bound them
+#### Given
+- Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `client.atago.yaml` is created.
+
+#### Inputs
+_Fixture `client.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: client
+runners:
+  api:
+    type: http
+    base_url: ${api.url}
+scenarios:
+  - name: open o1 twice with read-ahead in between
+    steps:
+      - http: { runner: api, method: POST, path: "/api/notes/show?via=open", json: { noteId: o1 } }
+      - http: { runner: api, method: POST, path: "/api/notes/show?via=ahead", json: { noteId: o2 } }
+      - http: { runner: api, method: POST, path: "/api/notes/show?via=open", json: { noteId: o1 } }
+      - http: { runner: api, method: POST, path: "/api/notes/show?via=ahead", json: { noteId: o3 } }
+      - assert: { status: 200 }
+```
+#### When
+```shell
+${atago} run client.atago.yaml
+```
+#### Then
+- exit code is `0`
+- mock `api` received `/api/notes/show` where body exactly 2 time(s)
+- mock `api` received `/api/notes/show` where query via exactly 2 time(s)
+- mock `api` received `/api/notes/show` between 2 and 4 times
+- mock `api` received `/api/notes/show` where body exactly 0 time(s)
+
+### Scenario: a failing where count marks the requests that matched
+#### Given
+- Fixture file `outer.atago.yaml` is created.
+
+#### Inputs
+_Fixture `outer.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: outer
+runners:
+  api:
+    type: http
+    base_url: ${api.url}
+scenarios:
+  - name: one o1 and one read-ahead
+    mock_servers:
+      - name: api
+        routes:
+          - { method: POST, path: /api/notes/show, json: { id: any } }
+    steps:
+      - http: { runner: api, method: POST, path: /api/notes/show, json: { noteId: o1 } }
+      - http: { runner: api, method: POST, path: /api/notes/show, json: { noteId: o2 } }
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/show
+… (truncated, 4 more lines)
+```
+#### When
+```shell
+${atago} run outer.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `at least 2 requests for /api/notes/show where body`, `1 matching of 2 recorded`, `1: POST /api/notes/show -> 200 (matched)`
+- stdout does not contain `2: POST /api/notes/show -> 200 (matched)`
+
+### Scenario: contradictory mock count bounds are load-time errors
+#### Given
+- Fixture file `bad.atago.yaml` is created.
+
+#### Inputs
+_Fixture `bad.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: bad
+scenarios:
+  - name: bounds
+    mock_servers:
+      - name: api
+        routes: [{method: GET, path: /}]
+    steps:
+      - run: {command: echo hi}
+      - assert:
+          mock: {name: api, count: 1, min_count: 1}
+      - assert:
+          mock: {name: api, max_count: 0, body: {contains: x}}
+      - assert:
+          mock: {name: api, where: {}}
+```
+#### When
+```shell
+${atago} run bad.atago.yaml
+```
+#### Then
+- exit code is `2`
+- stderr contains `count is the exact form; use min_count/max_count for a range`, `max_count: 0 cannot be combined with header/query/body matchers`, `where must set at least one of header, query, or body`
 
 ### Scenario: a failing count summarizes the recorded requests
 #### Given

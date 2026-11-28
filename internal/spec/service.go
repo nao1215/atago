@@ -1,5 +1,7 @@
 package spec
 
+import "strings"
+
 // Service is a background process started before a scenario's steps run and
 // terminated (with its whole process group) when the scenario ends.
 // It runs in the scenario workdir and gets the same ${name} expansion and
@@ -76,9 +78,10 @@ type MockRoute struct {
 }
 
 // MockAssert checks what the CLI under test actually sent to a mock server
-// (#24). Records are filtered by the optional Path/Method, then Count pins
-// the exact number of matching requests (without Count, at least one must
-// exist); Header and Body apply to the LAST matching request.
+// (#24). Records are filtered by the optional Path/Method and Where, then
+// Count pins the exact number of matching requests, or MinCount/MaxCount
+// bound it (with none of them, at least one must exist); Header, Query, and
+// Body apply to the LAST matching request.
 type MockAssert struct {
 	// Name references a declared mock server.
 	Name string `yaml:"name"`
@@ -86,8 +89,18 @@ type MockAssert struct {
 	Path string `yaml:"path,omitempty"`
 	// Method filters recorded requests by method (case-insensitive).
 	Method string `yaml:"method,omitempty"`
+	// Where narrows the matching requests further by what they carried, so
+	// the count sees only the requests the spec is about. A client that also
+	// sends background requests to the same route (a prefetch, a poll, a
+	// read-ahead whose timing depends on machine speed) otherwise shifts both
+	// the count and which request is "last".
+	Where *MockWhere `yaml:"where,omitempty"`
 	// Count asserts the exact number of matching requests.
 	Count *int `yaml:"count,omitempty"`
+	// MinCount / MaxCount bound the number of matching requests, with the
+	// vocabulary DirAssert and StreamAssert use for their counts.
+	MinCount *int `yaml:"min_count,omitempty"`
+	MaxCount *int `yaml:"max_count,omitempty"`
 	// Header matches a header of the last matching request.
 	Header *HeaderMatch `yaml:"header,omitempty"`
 	// Query matches one query-string parameter of the last matching request,
@@ -98,6 +111,43 @@ type MockAssert struct {
 	// Body matches the body of the last matching request with the stream
 	// matchers (json path, contains, ...).
 	Body *StreamAssert `yaml:"body,omitempty"`
+}
+
+// HasCount reports whether any request-count bound is set.
+func (m *MockAssert) HasCount() bool {
+	return m != nil && (m.Count != nil || m.MinCount != nil || m.MaxCount != nil)
+}
+
+// MockWhere is the request filter of a MockAssert. Each set matcher must hold
+// for a recorded request to count as matching; the matchers are the ones
+// MockAssert applies to the last request, used here as a predicate instead.
+type MockWhere struct {
+	// Header keeps requests whose named header matches.
+	Header *HeaderMatch `yaml:"header,omitempty"`
+	// Query keeps requests whose named query-string parameter matches.
+	Query *HeaderMatch `yaml:"query,omitempty"`
+	// Body keeps requests whose body matches the stream matchers.
+	Body *StreamAssert `yaml:"body,omitempty"`
+}
+
+// Label lists the matchers the filter sets ("header Authorization, body"),
+// or "" for a nil filter, so a failure message, the generated docs, and
+// `atago explain` name the filter alike.
+func (w *MockWhere) Label() string {
+	if w == nil {
+		return ""
+	}
+	var parts []string
+	if w.Header != nil {
+		parts = append(parts, "header "+w.Header.Name)
+	}
+	if w.Query != nil {
+		parts = append(parts, "query "+w.Query.Name)
+	}
+	if w.Body != nil {
+		parts = append(parts, "body")
+	}
+	return strings.Join(parts, ", ")
 }
 
 // Ready is a service readiness probe. Exactly one of File/Port/Log/

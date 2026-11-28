@@ -207,6 +207,16 @@ func TestDescribeChangesMockImageDirAndPDF(t *testing.T) {
 	}); got != "mock <api> received [GET /v1] x2" {
 		t.Fatalf("DescribeMock() = %q", got)
 	}
+	if got := DescribeMock(&spec.MockAssert{
+		Name: "api", Path: "/v1", MinCount: intptr(2),
+		Where: &spec.MockWhere{Query: &spec.HeaderMatch{Name: "q"}, Body: &spec.StreamAssert{}},
+	}, MockStyle{
+		Name:  func(s string) string { return s },
+		Route: func(s string) string { return s },
+		Count: func(n int) string { return fmt.Sprintf(" x%d", n) },
+	}); got != "mock api received /v1 where query q, body at least 2 times" {
+		t.Fatalf("DescribeMock(where, min_count) = %q", got)
+	}
 
 	streamStyle := StreamStyle{
 		List:      func(ss spec.StringList) string { return fmt.Sprint([]string(ss)) },

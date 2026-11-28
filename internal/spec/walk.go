@@ -277,6 +277,13 @@ func WalkAssertStrings(a *Assert, visit func(string) string) *Assert {
 		mc.Header = walkHeaderMatch(a.Mock.Header, visit)
 		mc.Query = walkHeaderMatch(a.Mock.Query, visit)
 		mc.Body = walkStream(a.Mock.Body, visit)
+		if a.Mock.Where != nil {
+			mc.Where = &MockWhere{
+				Header: walkHeaderMatch(a.Mock.Where.Header, visit),
+				Query:  walkHeaderMatch(a.Mock.Where.Query, visit),
+				Body:   walkStream(a.Mock.Where.Body, visit),
+			}
+		}
 		c.Mock = &mc
 	}
 	if a.Changes != nil {

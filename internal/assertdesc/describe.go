@@ -420,8 +420,14 @@ func DescribeMock(m *spec.MockAssert, style MockStyle) string {
 	} else {
 		desc += " received a request"
 	}
-	if m.Count != nil {
+	if w := m.Where.Label(); w != "" {
+		desc += " where " + w
+	}
+	switch {
+	case m.Count != nil:
 		desc += style.Count(*m.Count)
+	case m.MinCount != nil || m.MaxCount != nil:
+		desc += " " + describeCount(nil, m.MinCount, m.MaxCount)
 	}
 	return desc
 }

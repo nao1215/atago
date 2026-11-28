@@ -6,10 +6,12 @@ version: "1"
 # is excluded), and RECORDS every incoming request — including unmatched ones,
 # which answer 404. `${<name>.url}` / `${<name>.port}` are seeded into the
 # store, and the `mock:` assertion target checks what the client actually
-# sent: request count, and header/body matchers applied to the last matching
-# request. Response bodies come from `json:` (inline document), `body:`
-# (inline text), or `body_file:` (spec-relative file); `delay:` slows a route
-# down for retry testing. `json:` strings, `body:`, and header values take
+# sent: request count (exact, or bounded by min_count/max_count), and
+# header/query/body matchers applied to the last matching request. `where:`
+# narrows which requests match by their header, query, or body, so requests
+# the client sends in the background do not shift the count. Response bodies
+# come from `json:` (inline document), `body:` (inline text), or `body_file:`
+# (spec-relative file); `delay:` slows a route down for retry testing. `json:` strings, `body:`, and header values take
 # ${name} expansion, so a response can link back to ${<name>.url} itself;
 # `body_file:` is served verbatim.
 #
@@ -52,6 +54,43 @@ scenarios:
             header: { name: Authorization, matches: "^Bearer " }
             body:
               json: { path: "$.title", equals: "report" }
+
+  # A client that reads ahead sends extra requests to the same route. `where`
+  # keeps only the requests for the note the step opened, so the count and
+  # the last-request body describe those; min_count bounds the total without
+  # pinning how many read-aheads a run happened to send.
+  - name: where counts only the requests a step is about
+    skip:
+      os: windows
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/notes/show
+            json: { id: "any" }
+    steps:
+      - run:
+          shell: true
+          command: >-
+            curl -sf -X POST -d '{"noteId":"o1"}' ${api.url}/api/notes/show &&
+            curl -sf -X POST -d '{"noteId":"o2"}' ${api.url}/api/notes/show &&
+            curl -sf -X POST -d '{"noteId":"o1"}' ${api.url}/api/notes/show &&
+            curl -sf -X POST -d '{"noteId":"o3"}' ${api.url}/api/notes/show
+      - assert:
+          exit_code: 0
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/show
+            where:
+              body:
+                json: { path: "$.noteId", equals: "o1" }
+            count: 2
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/show
+            min_count: 2
 
   - name: an unmatched path answers 404 and is still recorded
     skip:
