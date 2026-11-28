@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-11-28
+
 ### Fixed
 
 - A fixture at the top of `steps:` that references a value a service stores with `ready.store` is now written once the services are ready, with the value expanded. It was written before the services started, with the literal `${name}`. The fixtures before it are still written before the services start.
