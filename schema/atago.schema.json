@@ -2640,6 +2640,11 @@
             },
             "body": {
               "$ref": "#/$defs/stream",
+              "not": {
+                "required": [
+                  "snapshot"
+                ]
+              },
               "description": "Keeps requests whose body matches the stream matchers. `snapshot` is not allowed here."
             }
           }
