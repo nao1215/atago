@@ -593,13 +593,17 @@ func validateMockAssert(add addFunc, where string, m *spec.MockAssert, mockNames
 		}
 		add(diag.NameNotDeclared, "%s.name %q is not a declared mock server (declared: %s)", where, m.Name, declared)
 	}
-	if m.Count != nil {
-		if *m.Count < 0 {
-			add(diag.NegativeValue, "%s.count must be >= 0 (got %d)", where, *m.Count)
-		}
-		if *m.Count == 0 && (m.Header != nil || m.Query != nil || m.Body != nil) {
+	validateCountBounds(add, where, m.Count, m.MinCount, m.MaxCount)
+	if m.Header != nil || m.Query != nil || m.Body != nil {
+		switch {
+		case m.Count != nil && *m.Count == 0:
 			add(diag.ExclusiveKeys, "%s: count: 0 cannot be combined with header/query/body matchers (there is no request to match)", where)
+		case m.MaxCount != nil && *m.MaxCount == 0:
+			add(diag.ExclusiveKeys, "%s: max_count: 0 cannot be combined with header/query/body matchers (there is no request to match)", where)
 		}
+	}
+	if m.Where != nil {
+		validateMockWhere(add, where+".where", m.Where)
 	}
 	if m.Header != nil {
 		validateHeaderMatch(add, where+".header", m.Header)
@@ -609,5 +613,29 @@ func validateMockAssert(add addFunc, where string, m *spec.MockAssert, mockNames
 	}
 	if m.Body != nil {
 		validateStream(add, where+".body", m.Body)
+	}
+}
+
+// validateMockWhere checks a mock assertion's request filter: at least one
+// matcher, each well formed. A snapshot is refused because the filter runs
+// against every recorded request, and one golden file cannot be the body of
+// each of them; under --update-snapshots it would be rewritten per request.
+func validateMockWhere(add addFunc, where string, w *spec.MockWhere) {
+	if w.Header == nil && w.Query == nil && w.Body == nil {
+		add(diag.ChooseAtLeastOne, "%s must set at least one of header, query, or body (the matchers a request must satisfy to be counted)", where)
+		return
+	}
+	if w.Header != nil {
+		validateHeaderMatch(add, where+".header", w.Header)
+	}
+	if w.Query != nil {
+		validateHeaderMatch(add, where+".query", w.Query)
+	}
+	if w.Body != nil {
+		if w.Body.Snapshot != "" {
+			add(diag.KeyNotHere, "%s.body.snapshot is not allowed in a request filter (it would compare every recorded request against one golden file); use it in the top-level body, which checks the last matching request", where)
+			return
+		}
+		validateStream(add, where+".body", w.Body)
 	}
 }

@@ -25,6 +25,7 @@
 | [Test a TUI that reacts to external change](cookbook.md#test-a-tui-that-reacts-to-external-change) | `exec:` changes the world mid-session so the watcher path is reachable |
 | [Prove a TUI survives a window resize](cookbook.md#prove-a-tui-survives-a-window-resize) | `resize:` delivers a real size change mid-session |
 | [Test an API-client CLI without the network](cookbook.md#test-an-api-client-cli-without-the-network) | `mock_servers:` + `mock:` request asserts |
+| [Count only the requests a step is about](cookbook.md#count-only-the-requests-a-step-is-about) | `mock:` `where:` request filter, `min_count:` / `max_count:` |
 | [Test a CLI that starts a server](cookbook.md#test-a-cli-that-starts-a-server) | `services:` with readiness probes |
 | [Use a server's printed address as the HTTP base URL](cookbook.md#use-a-servers-printed-address-as-the-http-base-url) | port 0, stdout capture, deferred `base_url` interpolation |
 | [Test graceful shutdown](cookbook.md#test-graceful-shutdown) | `signal:` steps with `wait:` |

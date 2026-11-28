@@ -2597,7 +2597,7 @@
         "name"
       ],
       "additionalProperties": false,
-      "description": "Checks what the CLI under test sent to a mock server (#24): filter by path/method, pin the exact count (or require at least one match), and match header/body of the LAST matching request.",
+      "description": "Checks what the CLI under test sent to a mock server (#24): filter by path/method and `where`, pin the exact count or bound it with min_count/max_count (or require at least one match), and match header/query/body of the LAST matching request.",
       "properties": {
         "name": {
           "type": [
@@ -2624,10 +2624,45 @@
           ],
           "description": "Filters recorded requests by method (case-insensitive)."
         },
+        "where": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Narrows the matching requests to those that satisfy every matcher set here, so count/min_count/max_count and the LAST-request matchers see only them. Use it when the client sends other requests to the same route (a prefetch, a poll, a read-ahead).",
+          "properties": {
+            "header": {
+              "$ref": "#/$defs/headerMatch",
+              "description": "Keeps requests whose named header matches."
+            },
+            "query": {
+              "$ref": "#/$defs/headerMatch",
+              "description": "Keeps requests whose named query-string parameter matches. A missing parameter reads as the empty string."
+            },
+            "body": {
+              "$ref": "#/$defs/stream",
+              "not": {
+                "required": [
+                  "snapshot"
+                ]
+              },
+              "description": "Keeps requests whose body matches the stream matchers. `snapshot` is not allowed here."
+            }
+          }
+        },
         "count": {
           "type": "integer",
           "minimum": 0,
-          "description": "Asserts the exact number of matching requests (without it, at least one must exist)."
+          "description": "Asserts the exact number of matching requests (without count/min_count/max_count, at least one must exist)."
+        },
+        "min_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Lower bound on the number of matching requests. Not combinable with count."
+        },
+        "max_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Upper bound on the number of matching requests. Not combinable with count."
         },
         "header": {
           "$ref": "#/$defs/headerMatch",

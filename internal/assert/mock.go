@@ -10,9 +10,10 @@ import (
 )
 
 // checkMock evaluates a `mock:` assertion (#24) against the requests a mock
-// server recorded: filter by the optional path/method, pin the exact Count
-// (or require at least one match without it), then apply the header/body
-// matchers to the LAST matching request.
+// server recorded: filter by the optional path/method and `where` matchers,
+// bound the number of matches with count/min_count/max_count (or require at
+// least one match without them), then apply the header/query/body matchers
+// to the LAST matching request.
 func checkMock(m *spec.MockAssert, env Env) *CheckResult {
 	desc := fmt.Sprintf("assert mock %q", m.Name)
 	if env.MockRecords == nil {
@@ -24,24 +25,35 @@ func checkMock(m *spec.MockAssert, env Env) *CheckResult {
 	}
 
 	var matched []mock.Record
-	for _, r := range records {
+	selected := make([]bool, len(records))
+	for i, r := range records {
 		if m.Path != "" && r.Path != m.Path {
 			continue
 		}
 		if m.Method != "" && !strings.EqualFold(r.Method, m.Method) {
 			continue
 		}
+		if m.Where != nil && !mockWhereHolds(m.Where, r, env) {
+			continue
+		}
+		selected[i] = true
 		matched = append(matched, r)
+	}
+	// Without `where`, every request on the route matches and the route is
+	// already on each line, so the summary stays unmarked.
+	if m.Where == nil {
+		selected = nil
 	}
 
 	filter := mockFilterLabel(m)
-	if m.Count != nil {
-		desc := fmt.Sprintf("assert mock %q received %s", m.Name, plural.Count(*m.Count, "request", "requests"))
-		if len(matched) != *m.Count {
+	if m.HasCount() {
+		want := mockCountPhrase(m)
+		desc := fmt.Sprintf("assert mock %q received %s", m.Name, want)
+		if !mockCountHolds(m, len(matched)) {
 			return &CheckResult{
 				Desc:     desc,
-				Expected: fmt.Sprintf("%s %s", plural.Count(*m.Count, "request", "requests"), filter),
-				Actual:   fmt.Sprintf("%d matching of %d recorded:\n%s", len(matched), len(records), summarizeRecords(records)),
+				Expected: fmt.Sprintf("%s %s", want, filter),
+				Actual:   fmt.Sprintf("%d matching of %d recorded:\n%s", len(matched), len(records), summarizeRecords(records, selected)),
 				Hint:     "the CLI under test did not send the expected number of matching requests",
 			}
 		}
@@ -49,7 +61,7 @@ func checkMock(m *spec.MockAssert, env Env) *CheckResult {
 		return &CheckResult{
 			Desc:     desc,
 			Expected: "at least one request " + filter,
-			Actual:   fmt.Sprintf("0 matching of %d recorded:\n%s", len(records), summarizeRecords(records)),
+			Actual:   fmt.Sprintf("0 matching of %d recorded:\n%s", len(records), summarizeRecords(records, selected)),
 			Hint:     "the CLI under test never sent a matching request",
 		}
 	}
@@ -57,10 +69,56 @@ func checkMock(m *spec.MockAssert, env Env) *CheckResult {
 	if cr := checkMockRequestMatchers(m, desc, matched, env); cr != nil {
 		return cr
 	}
-	if m.Count != nil {
-		return pass(fmt.Sprintf("assert mock %q received %s", m.Name, plural.Count(*m.Count, "request", "requests")))
+	if m.HasCount() {
+		return pass(fmt.Sprintf("assert mock %q received %s", m.Name, mockCountPhrase(m)))
 	}
 	return pass(desc + " received a matching request")
+}
+
+// mockWhereHolds reports whether a recorded request satisfies every matcher
+// of a `where` filter. The matchers are the assertion's own, evaluated as a
+// predicate: a request that fails one is not counted.
+func mockWhereHolds(w *spec.MockWhere, r mock.Record, env Env) bool {
+	if w.Header != nil && !checkHeaderValue(w.Header, r.Header.Get(w.Header.Name), "recorded request").OK {
+		return false
+	}
+	if w.Query != nil && !checkNamedValue(w.Query, r.Query.Get(w.Query.Name), "recorded request", "query parameter").OK {
+		return false
+	}
+	if w.Body != nil && !checkStream("mock request body", w.Body, r.Body, true, env).OK {
+		return false
+	}
+	return true
+}
+
+// mockCountHolds reports whether n matching requests satisfy the count bounds.
+func mockCountHolds(m *spec.MockAssert, n int) bool {
+	if m.Count != nil && n != *m.Count {
+		return false
+	}
+	if m.MinCount != nil && n < *m.MinCount {
+		return false
+	}
+	if m.MaxCount != nil && n > *m.MaxCount {
+		return false
+	}
+	return true
+}
+
+// mockCountPhrase renders the count bounds as the number of requests the
+// assertion expects: "2 requests", "at least 1 request", "between 1 and 3
+// requests".
+func mockCountPhrase(m *spec.MockAssert) string {
+	switch {
+	case m.Count != nil:
+		return plural.Count(*m.Count, "request", "requests")
+	case m.MinCount != nil && m.MaxCount != nil:
+		return fmt.Sprintf("between %d and %s", *m.MinCount, plural.Count(*m.MaxCount, "request", "requests"))
+	case m.MinCount != nil:
+		return "at least " + plural.Count(*m.MinCount, "request", "requests")
+	default:
+		return "at most " + plural.Count(*m.MaxCount, "request", "requests")
+	}
 }
 
 // checkMockRequestMatchers applies the header/query/body matchers to the LAST
@@ -70,8 +128,8 @@ func checkMockRequestMatchers(m *spec.MockAssert, desc string, matched []mock.Re
 		return nil
 	}
 	if len(matched) == 0 {
-		// Count: 0 with matchers is contradictory; the validator rejects it,
-		// but stay safe for direct API users.
+		// A zero count bound with matchers is contradictory and the validator
+		// rejects it; min_count: 0 can still leave nothing to match here.
 		return &CheckResult{Desc: desc, Hint: "header/query/body matchers need at least one matching request"}
 	}
 	last := matched[len(matched)-1]
@@ -93,29 +151,41 @@ func checkMockRequestMatchers(m *spec.MockAssert, desc string, matched []mock.Re
 	return nil
 }
 
-// mockFilterLabel names the path/method filter for Expected lines.
+// mockFilterLabel names the path/method filter, and which `where` matchers
+// narrow it, for Expected lines.
 func mockFilterLabel(m *spec.MockAssert) string {
+	var label string
 	switch {
 	case m.Method != "" && m.Path != "":
-		return fmt.Sprintf("for %s %s", strings.ToUpper(m.Method), m.Path)
+		label = fmt.Sprintf("for %s %s", strings.ToUpper(m.Method), m.Path)
 	case m.Path != "":
-		return "for " + m.Path
+		label = "for " + m.Path
 	case m.Method != "":
-		return "for " + strings.ToUpper(m.Method)
+		label = "for " + strings.ToUpper(m.Method)
 	default:
-		return "(any route)"
+		label = "(any route)"
 	}
+	if w := m.Where.Label(); w != "" {
+		label += " where " + w
+	}
+	return label
 }
 
 // summarizeRecords renders the recorded requests one per line so a failing
-// count shows what the CLI actually sent.
-func summarizeRecords(records []mock.Record) string {
+// count shows what the CLI actually sent. When selected is non-nil, the
+// requests the filter kept are marked, so a `where` that rejected a request
+// on the right route is visible.
+func summarizeRecords(records []mock.Record, selected []bool) string {
 	if len(records) == 0 {
 		return "  (no requests recorded)"
 	}
 	var b strings.Builder
 	for i, r := range records {
-		fmt.Fprintf(&b, "  %d: %s %s -> %d\n", i+1, r.Method, r.Path, r.Status)
+		fmt.Fprintf(&b, "  %d: %s %s -> %d", i+1, r.Method, r.Path, r.Status)
+		if selected != nil && selected[i] {
+			b.WriteString(" (matched)")
+		}
+		b.WriteByte('\n')
 	}
 	return strings.TrimRight(b.String(), "\n")
 }

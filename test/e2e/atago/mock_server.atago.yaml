@@ -141,6 +141,143 @@ scenarios:
             path: /v1/search
             query: { name: limit, matches: "^[0-9]+$" }
 
+  # A client that reads ahead sends extra requests to the route the step is
+  # about. `where` keeps only the requests for the note that was opened, so a
+  # read-ahead shifts neither the count nor which request is the last one;
+  # min_count/max_count bound the total without pinning it.
+  - name: where filters which requests count and min/max bound them
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/notes/show
+            json: { id: any }
+    steps:
+      - fixture:
+          file: client.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: client
+            runners:
+              api:
+                type: http
+                base_url: ${api.url}
+            scenarios:
+              - name: open o1 twice with read-ahead in between
+                steps:
+                  - http: { runner: api, method: POST, path: "/api/notes/show?via=open", json: { noteId: o1 } }
+                  - http: { runner: api, method: POST, path: "/api/notes/show?via=ahead", json: { noteId: o2 } }
+                  - http: { runner: api, method: POST, path: "/api/notes/show?via=open", json: { noteId: o1 } }
+                  - http: { runner: api, method: POST, path: "/api/notes/show?via=ahead", json: { noteId: o3 } }
+                  - assert: { status: 200 }
+      - run:
+          command: ${atago} run client.atago.yaml
+      - assert:
+          exit_code: 0
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/show
+            where:
+              body:
+                json: { path: "$.noteId", equals: o1 }
+            count: 2
+            body:
+              json: { path: "$.noteId", equals: o1 }
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/show
+            where:
+              query: { name: via, equals: ahead }
+            count: 2
+            body:
+              json: { path: "$.noteId", equals: o3 }
+      - assert:
+          mock: { name: api, path: /api/notes/show, min_count: 2, max_count: 4 }
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/show
+            where:
+              body:
+                json: { path: "$.noteId", equals: o9 }
+            count: 0
+
+  - name: a failing where count marks the requests that matched
+    steps:
+      - fixture:
+          file: outer.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: outer
+            runners:
+              api:
+                type: http
+                base_url: ${api.url}
+            scenarios:
+              - name: one o1 and one read-ahead
+                mock_servers:
+                  - name: api
+                    routes:
+                      - { method: POST, path: /api/notes/show, json: { id: any } }
+                steps:
+                  - http: { runner: api, method: POST, path: /api/notes/show, json: { noteId: o1 } }
+                  - http: { runner: api, method: POST, path: /api/notes/show, json: { noteId: o2 } }
+                  - assert:
+                      mock:
+                        name: api
+                        path: /api/notes/show
+                        where:
+                          body:
+                            json: { path: "$.noteId", equals: o1 }
+                        min_count: 2
+      - run:
+          command: ${atago} run outer.atago.yaml
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "at least 2 requests for /api/notes/show where body"
+              - "1 matching of 2 recorded"
+              - "1: POST /api/notes/show -> 200 (matched)"
+      - assert:
+          stdout:
+            not_contains: "2: POST /api/notes/show -> 200 (matched)"
+
+  - name: contradictory mock count bounds are load-time errors
+    steps:
+      - fixture:
+          file: bad.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: bad
+            scenarios:
+              - name: bounds
+                mock_servers:
+                  - name: api
+                    routes: [{method: GET, path: /}]
+                steps:
+                  - run: {command: echo hi}
+                  - assert:
+                      mock: {name: api, count: 1, min_count: 1}
+                  - assert:
+                      mock: {name: api, max_count: 0, body: {contains: x}}
+                  - assert:
+                      mock: {name: api, where: {}}
+      - run:
+          command: ${atago} run bad.atago.yaml
+      - assert:
+          exit_code: 2
+          stderr:
+            contains:
+              - "count is the exact form; use min_count/max_count for a range"
+              - "max_count: 0 cannot be combined with header/query/body matchers"
+              - "where must set at least one of header, query, or body"
+
   - name: a failing count summarizes the recorded requests
     mock_servers:
       - name: stub

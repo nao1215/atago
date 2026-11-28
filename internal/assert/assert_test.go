@@ -2031,6 +2031,113 @@ func TestCheckMock_HeaderAndBody(t *testing.T) {
 	}
 }
 
+// TestCheckMock_WhereFiltersWhatIsCounted pins the `where` filter: a
+// background request on the same route (a read-ahead for another id) is
+// neither counted nor taken as the "last" request, so count and body both
+// describe only the requests the spec is about.
+func TestCheckMock_WhereFiltersWhatIsCounted(t *testing.T) {
+	t.Parallel()
+	show := func(id, token string) mock.Record {
+		r := mock.Record{Method: "POST", Path: "/notes/show", Status: 200, Body: []byte(`{"noteId":"` + id + `"}`)}
+		r.Header = map[string][]string{"X-Token": {token}}
+		r.Query = url.Values{"lang": {token}}
+		return r
+	}
+	env := mockEnv(map[string][]mock.Record{"api": {
+		show("o1", "a"), show("o1", "a"), show("o2", "b"),
+		{Method: "GET", Path: "/other", Status: 200},
+	}})
+	byID := func(id string) *spec.MockWhere {
+		return &spec.MockWhere{Body: &spec.StreamAssert{JSON: spec.JSONChecks{{Path: "$.noteId", Equals: id}}}}
+	}
+	for _, tc := range []struct {
+		name string
+		m    spec.MockAssert
+		ok   bool
+	}{
+		{"without where the read-ahead is counted", spec.MockAssert{Path: "/notes/show", Count: intp(2)}, false},
+		{"without where the last body is the read-ahead", spec.MockAssert{Path: "/notes/show", Body: byID("o1").Body}, false},
+		{"where counts only the requests for o1", spec.MockAssert{Path: "/notes/show", Where: byID("o1"), Count: intp(2)}, true},
+		{"where plus the last-request body matcher", spec.MockAssert{Path: "/notes/show", Where: byID("o1"), Count: intp(2), Body: byID("o1").Body}, true},
+		{"where by header", spec.MockAssert{Where: &spec.MockWhere{Header: &spec.HeaderMatch{Name: "X-Token", Equals: strp("b")}}, Count: intp(1)}, true},
+		{"where by query", spec.MockAssert{Where: &spec.MockWhere{Query: &spec.HeaderMatch{Name: "lang", Equals: strp("a")}}, Count: intp(2)}, true},
+		{"every where matcher must hold", spec.MockAssert{Where: &spec.MockWhere{Header: &spec.HeaderMatch{Name: "X-Token", Equals: strp("a")}, Body: byID("o2").Body}, Count: intp(0)}, true},
+		{"where with no count needs at least one", spec.MockAssert{Where: byID("o9")}, false},
+		{"count: 0 for an id never asked for", spec.MockAssert{Path: "/notes/show", Where: byID("o9"), Count: intp(0)}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m := tc.m
+			m.Name = "api"
+			if cr := checkMock(&m, env); cr.OK != tc.ok {
+				t.Fatalf("OK = %v, want %v: %+v", cr.OK, tc.ok, cr)
+			}
+		})
+	}
+
+	// A failing count marks which recorded requests the filter kept, so the
+	// rejected read-ahead is visible next to the ones that counted.
+	cr := checkMock(&spec.MockAssert{Name: "api", Path: "/notes/show", Where: byID("o1"), Count: intp(3)}, env)
+	if cr.OK {
+		t.Fatal("count 3 of o1 must fail")
+	}
+	for _, want := range []string{
+		"2 matching of 4 recorded",
+		"1: POST /notes/show -> 200 (matched)",
+		"3: POST /notes/show -> 200\n",
+	} {
+		if !strings.Contains(cr.Actual+"\n", want) {
+			t.Errorf("Actual missing %q:\n%s", want, cr.Actual)
+		}
+	}
+	if cr.Expected != "3 requests for /notes/show where body" {
+		t.Errorf("Expected = %q", cr.Expected)
+	}
+}
+
+// TestCheckMock_CountBounds pins min_count/max_count, alone and together,
+// and the phrase each puts in the step description.
+func TestCheckMock_CountBounds(t *testing.T) {
+	t.Parallel()
+	env := mockEnv(map[string][]mock.Record{"api": {
+		{Method: "GET", Path: "/poll", Status: 200},
+		{Method: "GET", Path: "/poll", Status: 200},
+		{Method: "GET", Path: "/poll", Status: 200},
+	}})
+	for _, tc := range []struct {
+		name     string
+		min, max *int
+		ok       bool
+		desc     string
+	}{
+		{"min below", intp(2), nil, true, "at least 2 requests"},
+		{"min equal", intp(3), nil, true, "at least 3 requests"},
+		{"min above", intp(4), nil, false, "at least 4 requests"},
+		{"max above", nil, intp(5), true, "at most 5 requests"},
+		{"max below", nil, intp(2), false, "at most 2 requests"},
+		{"max one is singular", nil, intp(1), false, "at most 1 request"},
+		{"range holds", intp(1), intp(3), true, "between 1 and 3 requests"},
+		{"range misses", intp(4), intp(9), false, "between 4 and 9 requests"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cr := checkMock(&spec.MockAssert{Name: "api", Path: "/poll", MinCount: tc.min, MaxCount: tc.max}, env)
+			if cr.OK != tc.ok {
+				t.Fatalf("OK = %v, want %v: %+v", cr.OK, tc.ok, cr)
+			}
+			if want := `assert mock "api" received ` + tc.desc; cr.Desc != want {
+				t.Errorf("Desc = %q, want %q", cr.Desc, want)
+			}
+		})
+	}
+	// min_count: 0 accepts no request at all, but a last-request matcher
+	// then has nothing to read and fails instead of passing vacuously.
+	cr := checkMock(&spec.MockAssert{Name: "api", Path: "/none", MinCount: intp(0), Body: &spec.StreamAssert{Contains: spec.StringList{"x"}}}, env)
+	if cr.OK || !strings.Contains(cr.Hint, "need at least one matching request") {
+		t.Errorf("min_count 0 with a body matcher and no request: %+v", cr)
+	}
+}
+
 func TestMockFilterLabelAndPlural(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -2047,7 +2154,10 @@ func TestMockFilterLabelAndPlural(t *testing.T) {
 			t.Errorf("mockFilterLabel = %q, want %q", got, c.want)
 		}
 	}
-	if summarizeRecords(nil) != "  (no requests recorded)" {
+	if got := mockFilterLabel(&spec.MockAssert{Path: "/y", Where: &spec.MockWhere{Header: &spec.HeaderMatch{Name: "X-Id"}, Body: &spec.StreamAssert{}}}); got != "for /y where header X-Id, body" {
+		t.Errorf("mockFilterLabel(where) = %q", got)
+	}
+	if summarizeRecords(nil, nil) != "  (no requests recorded)" {
 		t.Error("empty summarizeRecords wrong")
 	}
 }

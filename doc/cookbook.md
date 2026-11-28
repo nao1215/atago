@@ -849,6 +849,50 @@ scenarios:
 
 Full spec: [mock_server](../examples/mock_server.atago.yaml)
 
+## Count only the requests a step is about
+
+`count:` counts every request on the path and method, and `header:`, `query:`, and `body:` read
+the last of them. A client that also sends background requests to the same route (a prefetch, a
+poll, a read-ahead whose timing depends on the machine) changes both. `where:` takes the same
+three matchers and keeps only the requests that satisfy all of them, so the count and the
+last-request matchers see just those. `min_count:` and `max_count:` bound the count where the
+exact number is not part of the contract.
+
+```yaml
+version: "1"
+suite:
+  name: offline api client
+
+scenarios:
+  - name: opening a note fetches it twice, whatever else is read ahead
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/notes/show
+            json: { id: "o1" }
+    steps:
+      - run:
+          command: mytool open o1 --endpoint ${api.url}
+      - assert:
+          exit_code: 0
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/show
+            where:
+              body:
+                json: { path: "$.noteId", equals: "o1" }
+            count: 2           # o1 was opened twice; reads of other notes are not counted
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/show
+            min_count: 2       # two opens plus any read-ahead
+```
+
+Full spec: [mock_server](../examples/mock_server.atago.yaml)
+
 ## Test a CLI that starts a server
 
 ```yaml

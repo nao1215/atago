@@ -486,7 +486,17 @@ scenarios:
             method: POST
             count: 1
             header: { name: Authorization, matches: "^Bearer " }
-            body: { contains: report }`
+            body: { contains: report }
+      - assert:
+          mock:
+            name: api
+            path: /v1/reports
+            where:
+              header: { name: X-Id, equals: a }
+              query: { name: q, contains: b }
+              body: { json: { path: "$.id", equals: o1 } }
+            min_count: 1
+            max_count: 3`
 	if err := s.Validate(yamlToAny(t, []byte(src))); err != nil {
 		t.Errorf("schema rejected valid mock-server spec:\n%v", err)
 	}
@@ -508,6 +518,24 @@ scenarios:
     steps:
       - run: {command: echo}
         assert: {exit_code: 0}`,
+		// The loader refuses a snapshot inside a mock request filter, so an
+		// editor validating against the schema must refuse it too.
+		"mock where body snapshot": `version: "1"
+suite: {name: x}
+scenarios:
+  - name: a
+    mock_servers: [{name: api, routes: [{method: GET, path: /}]}]
+    steps:
+      - run: {command: echo}
+      - assert: {mock: {name: api, where: {body: {snapshot: req.golden}}}}`,
+		"mock where empty": `version: "1"
+suite: {name: x}
+scenarios:
+  - name: a
+    mock_servers: [{name: api, routes: [{method: GET, path: /}]}]
+    steps:
+      - run: {command: echo}
+      - assert: {mock: {name: api, where: {}}}`,
 		"missing suite name": `version: "1"
 suite: {}
 scenarios:
