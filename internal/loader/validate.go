@@ -602,6 +602,7 @@ func validateSuiteBlock(add addFunc, where string, steps []spec.Step, runners ma
 			default:
 				seenMock[ms.Name] = true
 			}
+			validateProxy(add, sw+".mock_server", ms)
 			validateMockRoutes(add, sw+".mock_server", ms.Routes)
 		case spec.StepHTTP, spec.StepQuery, spec.StepGRPC, spec.StepCDP, spec.StepPTY, spec.StepSignal:
 			// The six per-scenario kinds, named rather than defaulted so a new step

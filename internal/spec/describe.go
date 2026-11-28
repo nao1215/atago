@@ -146,6 +146,9 @@ func (a *artifactSet) step(step *Step) {
 // permissions.network already enforced.
 func SecurityNotes(sc *Scenario, runners map[string]Runner) []string {
 	n := &noteSet{seen: map[string]bool{}}
+	for i := range sc.MockServers {
+		n.proxy(&sc.MockServers[i])
+	}
 	for i := range sc.Services {
 		n.service(&sc.Services[i])
 	}
@@ -280,7 +283,9 @@ func (n *noteSet) step(step *Step, runners map[string]Runner) {
 		// elsewhere); the process it starts deserves the same scrutiny as a
 		// scenario-level service.
 		n.service(step.Service)
-	case StepFixture, StepAssert, StepStore, StepSignal, StepMockServer:
+	case StepMockServer:
+		n.proxy(step.MockServer)
+	case StepFixture, StepAssert, StepStore, StepSignal:
 		// No note of their own: none of these reaches the network or starts a
 		// process. Their host-environment reads are still reported, by the
 		// kind-independent CollectStepVars walk below.
@@ -377,4 +382,16 @@ func remoteDatabase(r Runner) bool {
 	default:
 		return true
 	}
+}
+
+func (n *noteSet) proxy(ms *MockServer) {
+	if ms.Upstream == "" {
+		return
+	}
+	scope := "loopback only"
+	if ms.AllowRemote {
+		scope = "remote upstream permitted"
+	}
+	n.add("network access: observing proxy " + ms.Name + " -> " + ms.Upstream + " (" + scope + ")")
+	n.envRefs(ms.Upstream)
 }

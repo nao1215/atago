@@ -99,6 +99,8 @@ func checkStream(name string, s *spec.StreamAssert, data []byte, hasData bool, e
 	case s.SubsetOf != nil:
 		return checkLineRelation(name, got, *s.SubsetOf, false)
 
+	case s.JSONLines != nil:
+		return checkJSONLines(name, []byte(got), s.JSONLines, env)
 	case len(s.JSON) > 0:
 		return checkJSONChecks("assert "+name+" json", name, data, s.JSON, false)
 

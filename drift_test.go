@@ -869,6 +869,13 @@ func isExternal(target string) bool {
 // reference, so this test is what keeps them from drifting away from the
 // implementation.
 var exampleSpecs = map[string]bool{ // path -> hermetic (run, not just validate)
+	"examples/duration_variables.atago.yaml":   true,
+	"examples/observing_proxy.atago.yaml":      true,
+	"examples/json_lines.atago.yaml":           true,
+	"examples/pty_repeat.atago.yaml":           true,
+	"examples/terminal_images.atago.yaml":      true,
+	"examples/peak_rss.atago.yaml":             true,
+	"examples/step_timing.atago.yaml":          true,
 	"examples/browser.atago.yaml":              false,
 	"examples/changes.atago.yaml":              true,
 	"examples/count_and_size.atago.yaml":       true,
@@ -1077,6 +1084,9 @@ func TestExamples_HermeticRunGreen(t *testing.T) {
 // scenario in the file readers are pointed at to learn the syntax, which would
 // cost more clarity than the coverage is worth.
 var examplesDeadOnWindows = map[string]string{
+	"examples/pty_repeat.atago.yaml":           "uses a POSIX shell fixture for the interactive list",
+	"examples/terminal_images.atago.yaml":      "uses POSIX printf fixtures to emit graphics",
+	"examples/step_timing.atago.yaml":          "uses a POSIX shell fixture for a terminal wait",
 	"examples/changes.atago.yaml":              "the steps that produce a delta are POSIX shell (rm, chmod, mkfifo)",
 	"examples/deterministic.atago.yaml":        "cat, and a JSON document read back through it",
 	"examples/extend_host_env.atago.yaml":      "POSIX PATH syntax: the : separator, sh, and command -v",

@@ -17,6 +17,14 @@ import (
 // only difference was those two additions).
 func validateRunStep(add addFunc, where string, r *spec.Run, runners map[string]spec.Runner, full bool) {
 	validateRunnerRef(add, where, "run", r.Runner, runners)
+	if r.MaxRSS != nil {
+		if *r.MaxRSS <= 0 {
+			add(diag.OutOfRange, "%s.run.max_rss must be positive bytes", where)
+		}
+		if runnerIsSSH(r.Runner, runners) {
+			add(diag.KeyNotHere, "%s.run.max_rss requires a local process", where)
+		}
+	}
 	nonNegativeDuration(add, where+".run.timeout", r.Timeout, "30s")
 	if r.Command == "" {
 		add(diag.RequiredKey, "%s.run.command is required", where)

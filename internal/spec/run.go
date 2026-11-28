@@ -22,6 +22,8 @@ type Fixture struct {
 
 // Run executes a command.
 type Run struct {
+	// MaxRSS bounds kernel peak resident memory in bytes.
+	MaxRSS  *int64 `yaml:"max_rss,omitempty"`
 	Command string `yaml:"command"`
 	Runner  string `yaml:"runner,omitempty"`
 	// Shell is a pointer so an authored `shell: false` is distinguishable from

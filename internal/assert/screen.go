@@ -29,7 +29,20 @@ func checkScreen(sa *spec.ScreenAssert, res *runner.Result, env Env) *CheckResul
 	}
 	if cr.OK && sa.Images != nil {
 		// The images failure explains itself; the text frame would bury it.
-		return checkScreenImages(sa.Images, res.Images, env)
+		images := res.Images
+		region := sa.Images.Within
+		if sa.Images.Where != nil {
+			region = sa.Images.Where
+			r, err := ResolveImageRegion(region, res.ScreenCells)
+			if err != nil {
+				return &CheckResult{Desc: "assert image region", Hint: err.Error()}
+			}
+			images = ImagesInRegion(r, images)
+		}
+		if cr := CheckImageRegion(region, res.ScreenCells, images); !cr.OK {
+			return cr
+		}
+		return checkScreenImages(sa.Images, images, env)
 	}
 	if cr.OK {
 		return cr

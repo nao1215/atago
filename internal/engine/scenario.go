@@ -130,6 +130,9 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 		return x.out
 	}
 
+	if !x.resolveProxies() {
+		return x.out
+	}
 	x.runSteps(ctx, leadingFixtures)
 	x.runTeardown(ctx)
 

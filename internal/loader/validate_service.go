@@ -78,6 +78,7 @@ func validateMockServers(add addFunc, where string, servers []spec.MockServer, m
 	for i := range servers {
 		ms := &servers[i]
 		mw := fmt.Sprintf("%s.mock_servers[%d]", where, i)
+		validateProxy(add, mw, ms)
 		if ms.Name == "" {
 			add(diag.RequiredKey, "%s.name is required", mw)
 		} else {

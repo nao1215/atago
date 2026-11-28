@@ -19,13 +19,15 @@ import (
 // "current" observation, and assertions/stores read from whichever family of
 // fields applies.
 type Result struct {
-	Command  string
-	ExitCode int
-	Stdout   []byte
-	Stderr   []byte
-	Duration time.Duration
-	Workdir  string
-	TimedOut bool
+	PeakRSS     int64
+	ScreenWaits []ScreenWait
+	Command     string
+	ExitCode    int
+	Stdout      []byte
+	Stderr      []byte
+	Duration    time.Duration
+	Workdir     string
+	TimedOut    bool
 	// TimeoutSource names the level that supplied the timeout that killed the
 	// command (run.timeout / runner.timeout / defaults.run.timeout /
 	// suite.timeout / built-in default), so the failure hint can say which
@@ -110,6 +112,16 @@ type Runner interface {
 // TerminalImage is one image a program drew on the emulated terminal, decoded
 // and re-encoded as PNG so every assertion reads one format.
 type TerminalImage struct {
-	Width, Height int
-	PNG           []byte
+	Row, Col, Rows, Cols int
+	Placed               bool
+	Width, Height        int
+	PNG                  []byte
+}
+
+// ScreenWait records one executed expect_screen action, including repeat iterations.
+type ScreenWait struct {
+	Action   string
+	Record   string
+	Duration time.Duration
+	Matched  bool
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/nao1215/atago/internal/artifact"
 	"github.com/nao1215/atago/internal/assert"
@@ -130,7 +131,12 @@ func (e *Engine) runSuiteSteps(ctx context.Context, steps []spec.Step, rt *suite
 			return out, false
 		}
 
+		start := time.Now()
 		failed := x.exec(ctx, step, i, &sr)
+		sr.Duration = time.Since(start)
+		if !checkStepRSS(step, &sr) {
+			failed = true
+		}
 
 		sr.ErrMsg = rc.masker.Mask(sr.ErrMsg)
 		out = append(out, sr)
@@ -255,7 +261,7 @@ func (x *suiteStepper) execService(ctx context.Context, step *spec.Step, sr *Ste
 
 // execMockServer starts one suite-level mock server and exposes its address.
 func (x *suiteStepper) execMockServer(ctx context.Context, step *spec.Step, sr *StepResult) bool {
-	ms, err := mockrunner.Start(ctx, step.MockServer, x.rc.specDir)
+	ms, err := mockrunner.StartWithPolicy(ctx, step.MockServer, x.rc.specDir, x.rc.allow)
 	if err != nil {
 		sr.ErrMsg = err.Error()
 		return true
@@ -264,6 +270,10 @@ func (x *suiteStepper) execMockServer(ctx context.Context, step *spec.Step, sr *
 	x.rt.set(ms.Name()+".url", ms.URL())
 	x.rt.set(ms.Name()+".port", ms.Port())
 	ms.ExpandRoutes(x.rt.st.Expand)
+	if err := ms.ResolveUpstream(x.rt.st.Expand); err != nil {
+		sr.ErrMsg = err.Error()
+		return true
+	}
 	return false
 }
 

@@ -35,6 +35,7 @@ const drainGrace = 2 * time.Second
 // accumulation, and Result shaping live in exactly one place (#8; Windows
 // follow-up to #78).
 type ptyProcess struct {
+	peakRSS func() int64
 	// rw is the terminal master: reads yield the child's output (terminal echo
 	// included, ANSI intact), writes deliver sends to the child.
 	rw io.ReadWriter
@@ -108,7 +109,9 @@ func driveSession(ctx context.Context, p *spec.PTY, proc ptyProcess) (*runner.Re
 		case expects[i] != nil:
 			out = d.waitExpect(ctx, expects[i], a.Expect)
 		case a.ExpectScreen != nil:
-			out = d.waitExpectScreen(ctx, a.ExpectScreen)
+			out = d.timedScreen(ctx, fmt.Sprintf("session[%d]", i), a.ExpectScreen)
+		case a.Repeat != nil:
+			out = d.repeat(ctx, i, a.Repeat)
 		case a.Exec != nil:
 			out = d.runExec(ctx, i, a.Exec)
 		case a.Resize != nil:
@@ -151,6 +154,7 @@ type sessionOutcome struct {
 // handles, the transcript drain, and the match offset that makes each expect
 // wait for its NEXT occurrence.
 type sessionDriver struct {
+	waits []runner.ScreenWait
 	p     *spec.PTY
 	proc  ptyProcess
 	term  *transcriptDrain
@@ -409,6 +413,10 @@ func (d *sessionDriver) finish(timedOut bool, code int, ef *ExpectFailure) *sess
 		// The same frame with its colors and attributes, for `attrs:` (#382).
 		ScreenCells: screenCells,
 		Images:      d.term.graphics.snapshot(),
+		ScreenWaits: d.waits,
+	}
+	if d.proc.peakRSS != nil {
+		res.PeakRSS = d.proc.peakRSS()
 	}
 	if timedOut {
 		res.ExitCode = -1
@@ -512,6 +520,9 @@ func (d *sessionDriver) scanExpect(re *regexp.Regexp) ([]int, int) {
 // stable_for, keeps holding), its wait times out, or the run is canceled. nil
 // means matched.
 func (d *sessionDriver) waitExpectScreen(ctx context.Context, es *spec.PTYExpectScreen) *sessionOutcome {
+	if es.Images != nil && es.Images.Window != "" {
+		return d.waitFrames(ctx, es)
+	}
 	waitCtx, cancelWait := sessionWaitContext(ctx, es.Timeout)
 	defer cancelWait()
 	var matched bool

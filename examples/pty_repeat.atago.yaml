@@ -1,0 +1,34 @@
+version: "1"
+suite:
+  name: bounded terminal navigation
+scenarios:
+  - name: repeat sends and screen waits then stop at a screen condition
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: list.sh
+          content: |
+            printf 'item ready\n'
+            read -r first
+            read -r second
+            read -r third
+            printf '\033[2J\033[Hitem END\n'
+            read -r quit
+      - pty:
+          command: sh list.sh
+          timeout: 5s
+          session:
+            - expect_screen: {contains: item ready}
+            - repeat:
+                count: 2
+                steps:
+                  - send: "next\n"
+                  - expect_screen: {contains: item ready}
+            - repeat:
+                max_count: 3
+                until: {contains: item END}
+                steps:
+                  - send: "next\n"
+                  - expect_screen: {contains: item END, timeout: 2s}
+            - send: "quit\n"
+      - assert: {exit_code: 0, screen: {contains: item END}}

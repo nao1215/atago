@@ -83,7 +83,7 @@ func WalkStepStrings(step *Step, visit func(string) string) *Step {
 	case StepStore:
 		c.Store = WalkStoreStrings(step.Store, visit)
 	case StepMockServer:
-		// A mock server is started verbatim; nothing in it is expanded.
+		c.MockServer = WalkMockServerStrings(step.MockServer, visit)
 	}
 	return &c
 }
@@ -111,6 +111,10 @@ func ExpandScenarioRow(sc *Scenario) *Scenario {
 	c := *sc
 	c.Steps = walkSteps(sc.Steps, visit)
 	c.Teardown = walkSteps(sc.Teardown, visit)
+	c.MockServers = make([]MockServer, len(sc.MockServers))
+	for i := range sc.MockServers {
+		c.MockServers[i] = *WalkMockServerStrings(&sc.MockServers[i], visit)
+	}
 	if len(sc.Services) > 0 {
 		c.Services = make([]Service, len(sc.Services))
 		for i := range sc.Services {

@@ -1,0 +1,47 @@
+version: "1"
+suite:
+  name: observe requests to a live upstream
+  setup:
+    - mock_server:
+        name: backend
+        routes:
+          - {method: POST, path: /api/notes, status: 201, json: {accepted: true}, header: {X-Upstream: original}}
+    - mock_server: {name: shared_proxy, upstream: "${backend.url}"}
+runners: {api: {type: http}}
+scenarios:
+  - name: filter foreground requests while forwarding background requests
+    mock_servers:
+      - {name: observe, upstream: "${backend.url}"}
+    steps:
+      - http:
+          runner: api
+          method: POST
+          path: "${observe.url}/api/notes?mode=background"
+          header: {Authorization: Bearer token}
+          json: {channel: background}
+      - http:
+          runner: api
+          method: POST
+          path: "${observe.url}/api/notes?mode=foreground"
+          header: {Authorization: Bearer token}
+          json: {channel: foreground}
+      - assert: {status: 201, body: {json: {path: $.accepted, equals: true}}}
+      - assert: {header: {name: X-Upstream, equals: original}}
+      - assert: {mock: {name: observe, min_count: 2, max_count: 2}}
+      - assert:
+          mock:
+            name: observe
+            path: /api/notes
+            method: POST
+            count: 1
+            where:
+              query: {name: mode, equals: foreground}
+              body: {json: {path: $.channel, equals: foreground}}
+            header: {name: Authorization, equals: Bearer token}
+            query: {name: mode, equals: foreground}
+            body: {json: {path: $.channel, equals: foreground}}
+  - name: suite proxy preserves an upstream error
+    steps:
+      - http: {runner: api, method: GET, path: "${shared_proxy.url}/missing"}
+      - assert: {status: 404, body: {contains: 'has no route'}}
+      - assert: {mock: {name: shared_proxy, path: /missing, count: 1}}

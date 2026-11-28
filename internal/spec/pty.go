@@ -30,6 +30,8 @@ func (p *PTY) SandboxHomeEnabled() bool { return p.SandboxHome != nil && *p.Sand
 // stream matcher, snapshot (with its ANSI normalization), and
 // `store from.stdout` works unchanged.
 type PTY struct {
+	// MaxRSS bounds kernel peak resident memory in bytes.
+	MaxRSS  *int64 `yaml:"max_rss,omitempty"`
 	Command string `yaml:"command"`
 	// Shell runs Command through the shell like run.shell.
 	Shell *bool  `yaml:"shell,omitempty"`
@@ -68,6 +70,7 @@ type PTY struct {
 
 // PTYAction is one expect/send/expect_screen/resize entry in a pty session (#8).
 type PTYAction struct {
+	Repeat *PTYRepeat `yaml:"repeat,omitempty"`
 	// Expect waits until the transcript matches this regexp. A never-matching
 	// expect fails the step (reported like an assertion) when the session
 	// timeout elapses.
@@ -131,6 +134,9 @@ type PTYExpectScreen struct {
 	// post-step assert reads, so it deserves the same questions.
 	ScreenAssert `yaml:",inline"`
 
+	// Record names this wait in the timing report.
+	Record string `yaml:"record,omitempty"`
+
 	// Timeout bounds THIS wait only; when empty, the enclosing pty timeout
 	// supplies the budget.
 	Timeout string `yaml:"timeout,omitempty"`
@@ -138,4 +144,18 @@ type PTYExpectScreen struct {
 	// this duration before the action passes, absorbing redraw churn without a
 	// blind sleep.
 	StableFor string `yaml:"stable_for,omitempty"`
+}
+
+// PTYRepeat repeats send and expect_screen steps with a finite bound.
+type PTYRepeat struct {
+	Count    *int            `yaml:"count,omitempty"`
+	MaxCount *int            `yaml:"max_count,omitempty"`
+	Until    *ScreenAssert   `yaml:"until,omitempty"`
+	Steps    []PTYRepeatStep `yaml:"steps"`
+}
+
+// PTYRepeatStep is one send or screen wait in a bounded repeat.
+type PTYRepeatStep struct {
+	Send         *PTYSend         `yaml:"send,omitempty"`
+	ExpectScreen *PTYExpectScreen `yaml:"expect_screen,omitempty"`
 }

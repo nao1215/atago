@@ -79,6 +79,9 @@ func (e *Engine) runPTY(ctx context.Context, p *spec.PTY, st *store.Store, scena
 // keys and the empty-string EOF send have no text to resolve and are skipped.
 func checkPTYSessionResolved(session []spec.PTYAction, st *store.Store) error {
 	for i, a := range session {
+		if err := checkRepeatResolved(a.Repeat, st); err != nil {
+			return err
+		}
 		if err := unresolvedRefError(i, "expect", a.Expect, st); err != nil {
 			return err
 		}
@@ -145,4 +148,18 @@ func ptyExpectCheck(ef *ptyrun.ExpectFailure) *assert.CheckResult {
 		ArtifactKind:   "pty",
 		ArtifactActual: []byte(ef.Transcript),
 	}
+}
+
+func checkRepeatResolved(r *spec.PTYRepeat, st *store.Store) error {
+	if r == nil {
+		return nil
+	}
+	actions := make([]spec.PTYAction, 0, len(r.Steps)+1)
+	for _, a := range r.Steps {
+		actions = append(actions, spec.PTYAction{Send: a.Send, ExpectScreen: a.ExpectScreen})
+	}
+	if r.Until != nil {
+		actions = append(actions, spec.PTYAction{ExpectScreen: &spec.PTYExpectScreen{ScreenAssert: *r.Until}})
+	}
+	return checkPTYSessionResolved(actions, st)
 }

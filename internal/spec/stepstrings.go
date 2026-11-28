@@ -260,6 +260,18 @@ func WalkPTYStrings(p *PTY, visit func(string) string) *PTY {
 // the full copy is what carries resize — and whatever entry arrives next —
 // without a list to forget it from.
 func WalkPTYActionStrings(a PTYAction, visit func(string) string) PTYAction {
+	if a.Repeat != nil {
+		r := *a.Repeat
+		r.Steps = make([]PTYRepeatStep, len(a.Repeat.Steps))
+		for i, step := range a.Repeat.Steps {
+			walked := WalkPTYActionStrings(PTYAction{Send: step.Send, ExpectScreen: step.ExpectScreen}, visit)
+			r.Steps[i] = PTYRepeatStep{Send: walked.Send, ExpectScreen: walked.ExpectScreen}
+		}
+		if r.Until != nil {
+			r.Until = WalkAssertStrings(&Assert{Screen: r.Until}, visit).Screen
+		}
+		a.Repeat = &r
+	}
 	a.Expect = visit(a.Expect)
 	if a.Send != nil {
 		cs := *a.Send

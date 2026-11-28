@@ -63,9 +63,13 @@ const (
 // stream, which reads may split anywhere, so it keeps its parse state across
 // reads.
 type kittyGraphics struct {
-	state   apcState
-	buf     []byte
-	pending *kittyTransfer
+	cursor   func() (int, int)
+	row, col int
+	protocol byte
+	observer *frameObserver
+	state    apcState
+	buf      []byte
+	pending  *kittyTransfer
 	// replies are left for the caller to write, so they go out in order with
 	// the rest of the terminal's answers.
 	replies [][]byte
@@ -137,7 +141,12 @@ func (g *kittyGraphics) step(b byte) bool {
 		}
 	case apcESC:
 		switch b {
-		case '_':
+		case '_', 'P', ']':
+			g.protocol = b
+			g.row, g.col = 1, 1
+			if g.cursor != nil {
+				g.row, g.col = g.cursor()
+			}
 			g.state = apcBody
 			g.buf = g.buf[:0]
 		case 0x1b:
@@ -145,6 +154,14 @@ func (g *kittyGraphics) step(b byte) bool {
 			g.state = apcNormal
 		}
 	case apcBody, apcSkip:
+		if b == 7 && g.protocol == ']' {
+			complete := g.state == apcBody
+			g.state = apcNormal
+			if complete {
+				g.dispatch()
+			}
+			return complete
+		}
 		if b == 0x1b {
 			g.state++ // apcBodyESC / apcSkipESC
 			return false
@@ -161,7 +178,7 @@ func (g *kittyGraphics) step(b byte) bool {
 			complete := g.state == apcBodyESC
 			g.state = apcNormal
 			if complete {
-				g.command(g.buf)
+				g.dispatch()
 			}
 			return complete
 		}
@@ -219,6 +236,8 @@ func (g *kittyGraphics) command(body []byte) {
 	case "p":
 		g.place(keys)
 	case "t", "T":
+		keys["atago_row"] = strconv.Itoa(g.row)
+		keys["atago_col"] = strconv.Itoa(g.col)
 		t := &kittyTransfer{keys: keys}
 		t.add(payload)
 		if keys["m"] == "1" {
@@ -268,7 +287,13 @@ func (g *kittyGraphics) finish(t *kittyTransfer) {
 		number: namedID(t.keys, "I"),
 		img:    runner.TerminalImage{Width: b.Dx(), Height: b.Dy(), PNG: encoded.Bytes()},
 	}
+	if action(t.keys) == "T" {
+		g.setPlacement(&rec.img, t.keys)
+	}
 	g.mu.Lock()
+	if action(t.keys) == "T" {
+		g.observeFrame(rec.img)
+	}
 	if i := g.indexByID(rec.id); i >= 0 {
 		g.images[i] = rec
 	} else if len(g.images) < maxGraphicsImages {
@@ -382,6 +407,8 @@ func (g *kittyGraphics) place(keys map[string]string) {
 	}
 	if i >= 0 {
 		g.images[i].hidden = false
+		g.setPlacement(&g.images[i].img, keys)
+		g.observeFrame(g.images[i].img)
 	}
 	g.mu.Unlock()
 }

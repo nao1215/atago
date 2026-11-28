@@ -105,11 +105,14 @@ type ChangesAssert struct {
 	Ignore StringList `yaml:"ignore,omitempty"`
 }
 
-// DurationAssert bounds a step's measured wall-clock time (#31). At least one
-// bound must be set; lt/lte are mutually exclusive, as are gt/gte, and any
-// pair must form a non-empty interval (validated at load time). Values are Go
-// duration strings ("2s", "100ms").
+// DurationAssert bounds a step's measured wall-clock time. At least one bound
+// must be set; lt/lte and gt/gte are mutually exclusive. Literal Go durations
+// are validated at load time, and variable templates are validated after expansion.
 type DurationAssert struct {
+	// Sources retains authored locations for runtime expansion diagnostics.
+	Sources map[string]string `yaml:"-"`
+	// Authored retains non-empty bounds even if expansion produces empty text.
+	Authored map[string]string `yaml:"-"`
 	// LT / LTE are the upper bound (exclusive / inclusive).
 	LT  string `yaml:"lt,omitempty"`
 	LTE string `yaml:"lte,omitempty"`
@@ -308,14 +311,15 @@ func (e ExitCode) MarshalYAML() (any, error) {
 // still be set. Line does not compose with json/snapshot (those operate on the
 // whole document).
 type StreamAssert struct {
-	Line        *int       `yaml:"line,omitempty"`
-	Empty       *bool      `yaml:"empty,omitempty"`
-	Contains    StringList `yaml:"contains,omitempty"`
-	NotContains StringList `yaml:"not_contains,omitempty"`
-	Matches     *string    `yaml:"matches,omitempty"`
-	NotMatches  *string    `yaml:"not_matches,omitempty"`
-	Equals      *string    `yaml:"equals,omitempty"`
-	NotEquals   *string    `yaml:"not_equals,omitempty"`
+	JSONLines   *JSONLinesAssert `yaml:"json_lines,omitempty"`
+	Line        *int             `yaml:"line,omitempty"`
+	Empty       *bool            `yaml:"empty,omitempty"`
+	Contains    StringList       `yaml:"contains,omitempty"`
+	NotContains StringList       `yaml:"not_contains,omitempty"`
+	Matches     *string          `yaml:"matches,omitempty"`
+	NotMatches  *string          `yaml:"not_matches,omitempty"`
+	Equals      *string          `yaml:"equals,omitempty"`
+	NotEquals   *string          `yaml:"not_equals,omitempty"`
 	// PermutationOf and SubsetOf are the line relations (#658): they compare the
 	// stream's LINES against a reference as multisets rather than its bytes
 	// against a text. `equals` is the only relation a spec could state before,
@@ -407,7 +411,8 @@ func (l *StringList) UnmarshalYAML(node *yaml.Node) error {
 // the point is to prove two files are byte-identical (matching the `dir`
 // snapshot hashing semantics), which `cmp` cannot express portably.
 type FileAssert struct {
-	Path string `yaml:"path"`
+	JSONLines *JSONLinesAssert `yaml:"json_lines,omitempty"`
+	Path      string           `yaml:"path"`
 	// Exists asserts a FILE is (or is not) at the path. A directory there fails
 	// either way and points at DirAssert: counting one as a file let a tool that
 	// produced a directory satisfy the assertion meant to catch exactly that.
@@ -466,7 +471,7 @@ func (f *FileAssert) HasContentMatcher() bool {
 	}
 	return f.Exists != nil || f.Contains != nil || f.NotContains != nil ||
 		f.Executable != nil || f.Equals != nil || f.EqualsFile != nil ||
-		len(f.JSON) > 0 || f.Snapshot != ""
+		f.JSONLines != nil || len(f.JSON) > 0 || f.Snapshot != ""
 }
 
 // JSONAssert matches a value selected by a JSONPath. One matcher.

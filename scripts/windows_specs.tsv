@@ -123,3 +123,12 @@
 ./test/e2e/atago/version.atago.yaml	cmd
 ./test/e2e/atago/yaml.atago.yaml	bash
 ./test/e2e/thirdparty/git	cmd
+
+./test/e2e/atago/pty_repeat.atago.yaml	none	Uses a POSIX shell fixture to produce interactive screens.
+./test/e2e/atago/terminal_images.atago.yaml	none	Uses POSIX printf fixtures to emit terminal graphics.
+
+./test/e2e/atago/json_lines.atago.yaml	cmd
+./test/e2e/atago/peak_rss.atago.yaml	cmd
+./test/e2e/atago/step_timing.atago.yaml	cmd
+./test/e2e/atago/duration_variables.atago.yaml	cmd
+./test/e2e/atago/observing_proxy.atago.yaml	cmd

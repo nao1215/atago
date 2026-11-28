@@ -7,6 +7,17 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### New Features
+
+- Expand `assert.duration.lt/lte/gt/gte` from stored variables at runtime, retaining literal load-time validation and reporting invalid expanded bounds at their authored source location.
+- Add observing mock proxies with `upstream` and explicit `allow_remote`, streaming requests and responses while recording requests for existing mock assertions and restricting upstream connections to loopback by default.
+
+- Add `json_lines` stream and file assertions for per-line JSON validity, unique JSONPath values, numeric/string/RFC 3339 ordering, and set equality or inclusion against inline, file, or stored references, with line-specific diagnostics.
+- Add bounded PTY `repeat` actions using `count` or `until` with `max_count`, supporting send and screen-wait steps and reporting the failing iteration.
+- Add terminal image regions through `images.where` and `images.within`, distinct frame and FPS lower bounds over an `images.window`, and sixel and iTerm2 inline-image decoding alongside kitty graphics.
+- Add `run.max_rss` and `pty.max_rss` peak resident-memory bounds in bytes on Linux and macOS, with explicit skipped-check reasons elsewhere.
+- Include per-step and per-screen-wait durations in JSON and JUnit reports, with optional `expect_screen.record` labels for collected wait latency.
+
 ## [0.27.1] - 2026-11-28
 
 ### Fixed

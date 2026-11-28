@@ -69,9 +69,11 @@ func FailsRun(st Status, allowFlaky, allowXPass bool) bool {
 
 // StepResult records what happened for a single step.
 type StepResult struct {
-	Index int
-	Kind  spec.StepKind
-	Run   *runner.Result // set for run steps
+	Duration   time.Duration
+	SkipReason string
+	Index      int
+	Kind       spec.StepKind
+	Run        *runner.Result // set for run steps
 	// Checks holds one CheckResult per assertion target evaluated for this step.
 	// An assert step may set several targets (exit_code + stdout + file …); each is
 	// an independent check. A run step's retry `until` records its checks here too.

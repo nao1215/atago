@@ -3396,3 +3396,232 @@ the per-OS config/cache directories. See
 verdict — for passing scenarios too, which is what you want while authoring.
 `atago explain spec.atago.yaml` describes a spec without running it, and
 `atago list` shows which scenarios and tags a path contains.
+
+## Check JSON Lines exports and event streams
+
+Use `json_lines: {}` on `stdout`, `stderr`, or `file` to require a JSON value on every physical line; an empty stream has zero lines and passes, a single final newline is ignored, CRLF is accepted, and blank lines fail with their 1-based line number.
+
+`path` selects exactly one value per line using the same JSONPath syntax as `json`; missing or multiple values fail with the line number, while JSON null is a value.
+
+`unique: true` compares JSON values with type preservation and exact numeric equality, so `1` and `1.0` are duplicates while `1` and `"1"` differ; the failure names both the first occurrence and the duplicate line.
+
+`ordered: {direction: ascending, type: number}` requires a non-decreasing sequence, `descending` requires a non-increasing sequence, equal neighbors are allowed, and `unique` can additionally forbid them; `type: string` compares strings lexically and `type: time` compares RFC 3339 timestamps as instants, including offsets and fractional seconds.
+
+`set.relation` is `equals` for identical distinct members, `contains` for every reference member being present in the observed set, or `subset_of` for every observed member belonging to the reference set; duplicates do not change membership, and failures list missing members and extra members with their source lines.
+
+Exactly one reference source is required: `values` is an inline array, `file` reads a JSON array from a workdir-relative file, and `from` accepts a JSON array string such as `${ids}` captured with `store`; an empty reference array is valid.
+
+```yaml
+version: "1"
+suite: {name: event export}
+scenarios:
+  - name: IDs are unique ordered and complete
+    steps:
+      - run: {command: mytool export --json-lines}
+      - assert:
+          stdout:
+            json_lines:
+              path: $.id
+              unique: true
+              ordered: {direction: ascending, type: number}
+              set: {relation: equals, values: [1, 2, 3]}
+```
+
+The whole-stream `json_lines` matcher does not combine with `line`, occurrence counts, or another stream matcher; its own `unique`, `ordered`, and `set` checks compose and all must hold.
+
+Runnable example: [json_lines.atago.yaml](../examples/json_lines.atago.yaml).
+
+## Repeat terminal navigation within a bound
+
+A session `repeat` runs its `steps` with `count: N`, or uses `until` with a required `max_count: N`; both bounds must be positive and the two forms are mutually exclusive.
+
+`steps` is a non-empty list containing only `send` and `expect_screen`, with no nesting; every wait keeps its normal timeout and `stable_for` semantics, and the enclosing PTY timeout still bounds the whole operation.
+
+`until` is an instantaneous screen assertion checked before each iteration and after the last allowed iteration, so an already satisfied condition performs zero iterations; exhausting `max_count` fails, and failures inside the body identify the 1-based iteration and zero-based body step.
+
+```yaml
+version: "1"
+suite: {name: scrolling}
+scenarios:
+  - name: reach the end of a list
+    steps:
+      - pty:
+          command: mytool browse
+          timeout: 30s
+          session:
+            - expect_screen: {contains: Items}
+            - repeat:
+                max_count: 100
+                until: {contains: End of list}
+                steps:
+                  - send: {key: down}
+                  - expect_screen: {contains: Items, stable_for: 50ms}
+            - send: q
+```
+
+Runnable example: [pty_repeat.atago.yaml](../examples/pty_repeat.atago.yaml).
+
+## Check image placement and animation throughput
+
+`screen.images.where` selects pictures overlapping a region and requires their complete cell footprints to fit inside it, so `min_count` and pixel matchers can target one panel while other panels contain unrelated images; `within` instead requires every recorded picture on the screen to fit inside the region, and the two keys are mutually exclusive.
+
+A region is either `{row: 2, col: 3, rows: 8, cols: 20}`, using 1-based cell coordinates and positive dimensions, or `{contains: Photos}`, which finds a unique literal text occurrence and the smallest surrounding ASCII or Unicode box, excluding its border; ambiguous text and missing borders fail rather than guessing a panel.
+
+Use `min_count: 1` when a picture must exist: placement constraints alone allow zero pictures, while unknown or unsupported placements fail explicitly whenever they are encountered.
+
+In `expect_screen.images`, `window` observes new image presentations for a complete positive duration and requires at least one of `min_frames` or `min_fps`; a region is required, `min_frames` counts distinct decoded image contents, and `min_fps` is that count divided by the requested window in seconds.
+
+Observation starts when the wait begins, using the region resolved from that screen; images already present do not count, identical retransmissions count once, image replacements arriving in one read are all seen, and an image overlapping the chosen region but spilling over its boundary fails even if it is replaced before the next screen poll.
+
+A temporal wait may require at most 1000000 distinct frames to keep its observation memory bounded and must finish its complete window within its timeout and cannot combine with `stable_for`; place a text `expect_screen` before it when the panel is not yet drawn, and keep the panel fixed during the observation.
+
+```yaml
+version: "1"
+suite: {name: image viewer}
+scenarios:
+  - name: frames remain inside the preview
+    steps:
+      - pty:
+          command: mytool preview
+          graphics: kitty
+          session:
+            - expect_screen: {contains: Preview}
+            - expect_screen:
+                images:
+                  where: {contains: Preview}
+                  min_count: 1
+                  window: 2s
+                  min_frames: 10
+                  min_fps: 5
+            - send: q
+```
+
+`graphics: kitty` keeps its existing capability negotiation and enables recording of kitty, sixel, and iTerm2 inline image transfers, with 10 by 20 pixel cells; a picture's partial edge cell is included in its footprint.
+
+Kitty direct transfers and explicit placements use cursor position and `c`/`r` cell extents; transmit-only images remain available to the existing count and pixel checks, but have no placement until shown, and Unicode placeholders, crop offsets, and animation-frame composition are not modeled by placement checks.
+
+Sixel decodes bounded raster data up to 4096 pixels per dimension; iTerm2 decodes single `File` inline PNG, JPEG, and GIF payloads with automatic, cell, or pixel dimensions, while multipart transfers, percentage dimensions, and playback of animated GIF frames are not interpreted.
+
+Image geometry records presentation coordinates; automatic scrolling of an existing picture, resizing its placement, and terminal-specific clipping are not simulated, so redraw the picture after a scroll or resize before checking its position.
+
+Protocol references: [kitty graphics](https://sw.kovidgoyal.net/kitty/graphics-protocol/) and [iTerm2 inline images](https://iterm2.com/documentation-images.html).
+
+Runnable example: [terminal_images.atago.yaml](../examples/terminal_images.atago.yaml).
+
+## Bound peak resident memory
+
+`run.max_rss` and `pty.max_rss` set an inclusive positive upper bound in bytes on the kernel-reported peak resident set size of the launched local process, collected when it is reaped; this is an assertion, not an operating-system memory limit, and it does not periodically sample RSS.
+
+For `run.retry` and `run.deterministic`, the bound and reported `peak_rss` use the largest peak across all executions of that step.
+
+Linux reports this high-water value in KiB and macOS reports bytes; atago normalizes both to bytes and does not sum the simultaneously resident memory of a process tree, so start the target directly when measuring its memory rather than measuring a wrapper.
+
+On other operating systems the process still runs and its ordinary assertions still execute, while the RSS check is skipped with a reason in the console and step report; an SSH runner is rejected at load time because atago cannot obtain the remote process's resource usage.
+
+```yaml
+version: "1"
+suite: {name: memory budget}
+scenarios:
+  - name: export fits a 512 MiB budget
+    steps:
+      - run: {command: mytool export, max_rss: 536870912}
+      - assert: {exit_code: 0}
+```
+
+Runnable example: [peak_rss.atago.yaml](../examples/peak_rss.atago.yaml).
+
+## Collect step and screen-wait timings
+
+JSON reports always include `steps` entries for executed `run`, `http`, and `pty` steps, with their zero-based `index`, `kind`, and fractional `duration_ms`; the duration covers engine execution of the step, including retries and waits, and is present even when execution fails.
+
+Suite setup and teardown use `setup_steps` and `teardown_steps`, and scenario teardown uses `teardown_steps`; existing scenario and suite durations keep their previous meanings, and retries retain the same representative attempt as the existing scenario result.
+
+PTY step entries include `waits`, with each executed `expect_screen` action's location, fractional `duration_ms`, and `matched` boolean, including waits inside repeat iterations and waits that time out; `record: ready_latency` optionally adds a stable label to that wait's report entry without asserting a time bound or creating a stored variable.
+
+JUnit keeps one testcase per scenario and writes the same step timing arrays to `system-out`, preserving testcase counts; no timing assertion is needed, and `assert.duration` retains its existing semantics.
+
+```yaml
+version: "1"
+suite: {name: startup latency}
+scenarios:
+  - name: measure first usable screen
+    steps:
+      - pty:
+          command: mytool browse
+          session:
+            - expect_screen: {contains: Items, record: ready_latency}
+            - send: q
+```
+
+Run `atago run --report json examples/step_timing.atago.yaml` or use `--report junit` to collect the timings from the [runnable example](../examples/step_timing.atago.yaml).
+
+## Expand duration bounds from captured values
+
+`assert.duration.lt`, `lte`, `gt`, and `gte` accept the same `${name}` expansion as other assertion values, so a captured number of seconds can be written as `${retry_after}s`, while a captured complete Go duration can be written as `${deadline}`.
+
+Literal bounds are still checked at load time; templates are expanded when the assertion executes, then checked for a valid non-negative Go duration and a non-empty interval, with malformed, unresolved, or empty expansions failing the assertion at the authored file, line, and column.
+
+The operators retain their existing strict or inclusive meanings, `lt` cannot combine with `lte`, and `gt` cannot combine with `gte`; `store` the response header before the next measurable action, then put the duration assertion immediately after that action, as required for literal bounds too.
+
+```yaml
+version: "1"
+suite: {name: retry timing}
+runners: {api: {type: http, base_url: "${service}"}}
+scenarios:
+  - name: retry waits for the advertised backoff
+    steps:
+      - http: {runner: api, method: GET, path: /limited}
+      - store: {name: retry_after, from: {header: Retry-After}}
+      - run: {command: "client retry --base-url ${service}"}
+      - assert: {duration: {gte: "${retry_after}s", lt: 30s}}
+```
+
+A header containing an HTTP date needs conversion by the tested client or a different assertion; appending `s` expects a numeric seconds value, and atago does not interpret HTTP-date syntax as a Go duration.
+
+Runnable example: [duration_variables.atago.yaml](../examples/duration_variables.atago.yaml).
+
+## Observe requests forwarded to a live server
+
+A `mock_servers` entry with `upstream` forwards every request to that HTTP or HTTPS origin and records it for the existing `assert.mock` matchers; `suite.setup[].mock_server` accepts the same fields for a proxy shared by the suite.
+
+`upstream` replaces `routes` and must have no credentials, path other than `/`, query, or fragment, so forwarding preserves the client's path and query without a prefix rewrite; `${observe.url}` and `${observe.port}` identify the proxy just as they identify a canned mock server.
+
+Method, escaped path, raw query, Host, end-to-end headers, and body are forwarded without application-level rewriting, and upstream status, end-to-end headers, body, and trailers are passed back; HTTP hop-by-hop headers and wire framing are handled by Go's reverse proxy, redirects are returned rather than followed, and automatic response decompression and environment-configured HTTP proxies are disabled.
+
+Request and response bodies stream through the proxy, including flushed responses; observation retains at most the first 8 MiB of each request body, matching the existing mock recording limit, without truncating the forwarded body, and request counts include all observed requests in arrival order.
+
+`count`, `min_count`, `max_count`, `where`, `header`, `query`, and `body` retain their existing semantics: `where` filters recorded requests, counts apply to that selection, and the other matchers inspect its last request; a forwarding failure produces and records HTTP 502, while a request received before deferred upstream activation produces and records HTTP 503.
+
+By default the upstream must use a loopback IP or `localhost`; `localhost` is also resolved and checked when connecting, and the proxy dials a verified loopback IP directly, preventing a second DNS lookup from changing the destination.
+
+`allow_remote: true` explicitly permits a non-loopback upstream, while any `permissions.network.allow` policy continues to apply to the upstream host; the listener itself always binds an ephemeral IPv4 loopback port.
+
+Scenario proxy addresses are allocated before services start, and an upstream containing variables is expanded once after service readiness, allowing `${service}` from `ready.store`; readiness probes must reach the upstream directly because a deferred proxy answers 503 until activation, and later variable changes do not retarget it.
+
+Suite setup proxies resolve their upstream when their setup step executes, so place the upstream service and any value capture earlier in setup; invalid expanded origins fail setup with the upstream's authored source location, and malformed or disallowed literal origins fail at load time.
+
+```yaml
+version: "1"
+suite: {name: observe API requests}
+runners: {api: {type: http}}
+scenarios:
+  - name: exactly one foreground lookup
+    services:
+      - name: backend
+        command: local-api --listen 127.0.0.1:0 --address-file address.txt
+        ready: {file: address.txt, store: service}
+    mock_servers:
+      - name: observe
+        upstream: "${service}"
+    steps:
+      - run: {command: "client fetch --base-url ${observe.url}"}
+      - assert:
+          mock:
+            name: observe
+            path: /api/notes
+            count: 1
+            where:
+              query: {name: mode, equals: foreground}
+```
+
+Both features are implemented in Go and available on every supported OS; the runnable [observing_proxy.atago.yaml](../examples/observing_proxy.atago.yaml) uses an atago mock as the upstream so it needs no external server or shell.

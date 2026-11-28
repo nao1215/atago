@@ -1,0 +1,102 @@
+version: "1"
+suite: {name: "atago self-hosting / pty_repeat"}
+scenarios:
+  - name: pty_repeat succeeds through the CLI
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: inner.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: bounded terminal navigation
+            scenarios:
+              - name: repeat sends and screen waits then stop at a screen condition
+                skip: {os: windows}
+                steps:
+                  - fixture:
+                      file: list.sh
+                      content: |
+                        printf 'item ready\n'
+                        read -r first
+                        read -r second
+                        read -r third
+                        printf '\033[2J\033[Hitem END\n'
+                        read -r quit
+                  - pty:
+                      command: sh list.sh
+                      timeout: 5s
+                      session:
+                        - expect_screen: {contains: item ready}
+                        - repeat:
+                            count: 2
+                            steps:
+                              - send: "next\n"
+                              - expect_screen: {contains: item ready}
+                        - repeat:
+                            max_count: 3
+                            until: {contains: item END}
+                            steps:
+                              - send: "next\n"
+                              - expect_screen: {contains: item END, timeout: 2s}
+                        - send: "quit\n"
+                  - assert: {exit_code: 0, screen: {contains: item END}}
+      - run: {command: "${atago} run --report json inner.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            json: {path: "$.suites[0].status", equals: passed}
+
+  - name: until exhaustion names the last allowed iteration
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: check.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: bounded}
+            scenarios:
+              - name: no end marker
+                steps:
+                  - pty:
+                      command: cat
+                      session:
+                        - repeat:
+                            max_count: 2
+                            until: {contains: END}
+                            steps: [{send: "next\n"}]
+      - run: {command: "${atago} run --report console check.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "repeat iteration 2"
+              - "until condition not reached"
+
+  - name: failed repeated waits retain iteration and timing
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: check.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: wait timeout}
+            scenarios:
+              - name: timeout
+                steps:
+                  - pty:
+                      command: cat
+                      session:
+                        - repeat:
+                            count: 2
+                            steps:
+                              - send: "next\n"
+                              - expect_screen: {contains: IMPOSSIBLE, timeout: 20ms, record: missing}
+      - run: {command: "${atago} run --report json check.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "repeat iteration 1"
+              - "\"matched\": false"
+              - "\"record\": \"missing\""

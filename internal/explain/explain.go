@@ -133,6 +133,7 @@ func explainScenario(b *strings.Builder, sc *spec.Scenario, runners map[string]s
 	}
 	for i := range sc.MockServers {
 		services = append(services, describeMockServer(&sc.MockServers[i]))
+		spec.CollectVars(vars, sc.MockServers[i].Upstream)
 	}
 
 	for i := range sc.Steps {
@@ -384,6 +385,9 @@ func describeService(svc *spec.Service) string {
 
 // describeMockServer renders a one-line summary of a stub HTTP server (#24).
 func describeMockServer(ms *spec.MockServer) string {
+	if ms.Upstream != "" {
+		return fmt.Sprintf("observing proxy %s: serves ${%s.url}, forwards to %s (allow_remote=%t)", ms.Name, ms.Name, ms.Upstream, ms.AllowRemote)
+	}
 	return fmt.Sprintf("mock server %s: %d canned route(s), serves ${%s.url}", ms.Name, len(ms.Routes), ms.Name)
 }
 

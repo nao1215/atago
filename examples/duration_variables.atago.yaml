@@ -1,0 +1,18 @@
+version: "1"
+suite: {name: duration bounds from response headers}
+runners: {api: {type: http}}
+scenarios:
+  - name: retry respects the captured wait and deadline
+    mock_servers:
+      - name: backend
+        routes:
+          - {method: GET, path: /limit, status: 429, header: {Retry-After: "1", X-Deadline: 30s}}
+          - {method: GET, path: /retry, delay: 1s, body: ready}
+    steps:
+      - http: {runner: api, method: GET, path: "${backend.url}/limit"}
+      - store: {name: retry_after, from: {header: Retry-After}}
+      - store: {name: deadline, from: {header: X-Deadline}}
+      - http: {runner: api, method: GET, path: "${backend.url}/retry"}
+      - assert:
+          duration: {gte: "${retry_after}s", lt: "${deadline}"}
+      - assert: {status: 200, body: {equals: ready}}

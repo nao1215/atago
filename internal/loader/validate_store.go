@@ -89,6 +89,9 @@ func validateStore(add addFunc, where string, s *spec.Store) {
 // json path (extract a value) or text: true (capture the whole file verbatim,
 // #158).
 func validateStoreFileSelector(add addFunc, where string, f *spec.FileAssert) {
+	if f.JSONLines != nil {
+		add(diag.KeyNotHere, "%s.json_lines is an assertion, not a store selector", where)
+	}
 	n := 0
 	if len(f.JSON) > 0 {
 		n++
@@ -122,6 +125,9 @@ func validateStoreJSONSelector(add addFunc, where string, list spec.JSONChecks) 
 // stream, #158) — the selectors the extractor understands — and whichever is
 // present must be well-formed.
 func validateStoreSelector(add addFunc, where string, s *spec.StreamAssert) {
+	if s.JSONLines != nil {
+		add(diag.KeyNotHere, "%s.json_lines is an assertion, not a store selector", where)
+	}
 	n := 0
 	if len(s.JSON) > 0 {
 		n++

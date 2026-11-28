@@ -1,0 +1,71 @@
+version: "1"
+suite: {name: "atago self-hosting / duration_variables"}
+scenarios:
+  - name: duration_variables succeeds through the CLI
+    steps:
+      - fixture:
+          file: inner.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: duration bounds from response headers}
+            runners: {api: {type: http}}
+            scenarios:
+              - name: retry respects the captured wait and deadline
+                mock_servers:
+                  - name: backend
+                    routes:
+                      - {method: GET, path: /limit, status: 429, header: {Retry-After: "1", X-Deadline: 30s}}
+                      - {method: GET, path: /retry, delay: 1s, body: ready}
+                steps:
+                  - http: {runner: api, method: GET, path: "${backend.url}/limit"}
+                  - store: {name: retry_after, from: {header: Retry-After}}
+                  - store: {name: deadline, from: {header: X-Deadline}}
+                  - http: {runner: api, method: GET, path: "${backend.url}/retry"}
+                  - assert:
+                      duration: {gte: "${retry_after}s", lt: "${deadline}"}
+                  - assert: {status: 200, body: {equals: ready}}
+      - run: {command: "${atago} run --report json inner.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout: {json: {path: "$.suites[0].status", equals: passed}}
+
+  - name: a malformed captured duration fails at its authored bound
+    steps:
+      - fixture:
+          file: invalid.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: invalid expanded duration}
+            scenarios:
+              - name: bad bound
+                steps:
+                  - fixture: {file: bound.txt, content: later}
+                  - store: {name: bound, from: {file: {path: bound.txt, text: true}}}
+                  - run:
+                      command: >-
+                        ${atago} version
+                  - assert: {duration: {lt: "${bound}"}}
+      - run: {command: "${atago} run --report console invalid.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: ["invalid.atago.yaml:11:", "assert.duration.lt", 'expanded value "later"']
+
+  - name: literal malformed durations still fail at load time
+    steps:
+      - fixture:
+          file: literal.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: invalid literal}
+            scenarios:
+              - name: bad bound
+                steps:
+                  - run:
+                      command: >-
+                        ${atago} version
+                  - assert: {duration: {lt: tomorrow}}
+      - run: {command: "${atago} run literal.atago.yaml"}
+      - assert:
+          exit_code: 2
+          stderr: {contains: ["not a valid duration", "line 9, column"]}

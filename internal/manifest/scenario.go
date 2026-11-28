@@ -39,6 +39,9 @@ func buildScenario(sc *spec.Scenario, src SourceLocator, runners map[string]spec
 	// about the spec, and a row binding that has just been resolved would
 	// otherwise disappear from the list that reports it.
 	vars := map[string]bool{}
+	for i := range authored.MockServers {
+		spec.CollectVars(vars, authored.MockServers[i].Upstream)
+	}
 	for i := range authored.Services {
 		spec.CollectServiceVars(vars, &authored.Services[i])
 	}
@@ -55,7 +58,7 @@ func buildScenario(sc *spec.Scenario, src SourceLocator, runners map[string]spec
 		spec.CollectServiceVars(vars, svc)
 	}
 	for i := range sc.MockServers {
-		out.MockServers = append(out.MockServers, MockServer{Name: sc.MockServers[i].Name, Routes: len(sc.MockServers[i].Routes)})
+		out.MockServers = append(out.MockServers, MockServer{Name: sc.MockServers[i].Name, Routes: len(sc.MockServers[i].Routes), Upstream: sc.MockServers[i].Upstream, AllowRemote: sc.MockServers[i].AllowRemote})
 	}
 
 	for i := range sc.Steps {
@@ -180,6 +183,9 @@ func buildStep(index int, step *spec.Step, vars map[string]bool, runners map[str
 		ms := step.MockServer
 		st.Target = ms.Name
 		st.Action = fmt.Sprintf("start suite mock server %s (%d routes)", ms.Name, len(ms.Routes))
+		if ms.Upstream != "" {
+			st.Action = fmt.Sprintf("start suite observing proxy %s -> %s (allow_remote=%t)", ms.Name, ms.Upstream, ms.AllowRemote)
+		}
 
 	case spec.StepSignal:
 		sg := step.Signal

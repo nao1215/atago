@@ -152,6 +152,9 @@ func DescribeStream(s *spec.StreamAssert, style StreamStyle) string {
 	if s.SubsetOf != nil {
 		parts = append(parts, style.SubsetOf)
 	}
+	if s.JSONLines != nil {
+		parts = append(parts, s.JSONLines.Describe())
+	}
 	if len(s.JSON) > 0 {
 		parts = append(parts, DescribeJSONChecks(s.JSON, style.JSON))
 	}
@@ -223,6 +226,8 @@ func describeFileMatcher(f *spec.FileAssert, style FileStyle) string {
 		return style.Path(f.Path) + " " + style.ExactBytes
 	case f.EqualsFile != nil:
 		return style.Path(f.Path) + " is byte-identical to " + style.Path(*f.EqualsFile)
+	case f.JSONLines != nil:
+		return style.Path(f.Path) + " " + f.JSONLines.Describe()
 	case len(f.JSON) > 0:
 		return style.Path(f.Path) + " " + DescribeJSONChecks(f.JSON, style.JSON)
 	case f.Snapshot != "":

@@ -40,12 +40,14 @@ type Service struct {
 	MaxLogBytes int `yaml:"max_log_bytes,omitempty"`
 }
 
-// MockServer is a declarative stub HTTP server (#24). It listens on
-// 127.0.0.1 with an ephemeral port, serves Routes matched on exact
-// method+path, and records every incoming request (matched or not — an
-// unmatched request answers 404 and is still recorded) for the `mock:`
-// assertion target.
+// MockServer listens on an ephemeral loopback port and records every request.
+// It serves canned Routes or forwards to Upstream for the mock assertion target.
 type MockServer struct {
+	// Upstream switches from canned routes to an observing HTTP proxy.
+	Upstream string `yaml:"upstream,omitempty"`
+	// AllowRemote permits upstream connections outside loopback.
+	AllowRemote    bool   `yaml:"allow_remote,omitempty"`
+	UpstreamSource string `yaml:"-"`
 	// Name identifies the server for ${<name>.url} seeding and mock asserts;
 	// unique per scenario (and among suite-wide mock servers).
 	Name string `yaml:"name"`

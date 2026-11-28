@@ -33,6 +33,7 @@ type junitTestsuites struct {
 }
 
 type junitTestsuite struct {
+	SystemOut string          `xml:"system-out,omitempty"`
 	Name      string          `xml:"name,attr"`
 	Tests     int             `xml:"tests,attr"`
 	Failures  int             `xml:"failures,attr"`
@@ -47,11 +48,12 @@ type junitTestsuite struct {
 }
 
 type junitTestcase struct {
-	Name    string        `xml:"name,attr"`
-	Time    junitSeconds  `xml:"time,attr"`
-	Failure *junitMessage `xml:"failure,omitempty"`
-	Error   *junitMessage `xml:"error,omitempty"`
-	Skipped *junitSkipped `xml:"skipped,omitempty"`
+	SystemOut string        `xml:"system-out,omitempty"`
+	Name      string        `xml:"name,attr"`
+	Time      junitSeconds  `xml:"time,attr"`
+	Failure   *junitMessage `xml:"failure,omitempty"`
+	Error     *junitMessage `xml:"error,omitempty"`
+	Skipped   *junitSkipped `xml:"skipped,omitempty"`
 	// FlakyFailure is the Maven-surefire convention for a test that failed
 	// and then passed on retry (#29): the testcase itself counts as passed,
 	// the element preserves the evidence.
@@ -104,10 +106,10 @@ func buildJUnit(results []*engine.SuiteResult, allowXPass bool, loadFailures []L
 		root.Errors++
 	}
 	for _, res := range results {
-		ts := junitTestsuite{Name: res.Suite, Time: junitSeconds(res.Duration.Seconds())}
+		ts := junitTestsuite{SystemOut: timingText(res.Setup, res.Teardown, true), Name: res.Suite, Time: junitSeconds(res.Duration.Seconds())}
 		for i := range res.Scenarios {
 			sc := &res.Scenarios[i]
-			tc := junitTestcase{Name: sc.Name, Time: junitSeconds(sc.Duration.Seconds())}
+			tc := junitTestcase{SystemOut: timingText(sc.Steps, sc.Teardown, false), Name: sc.Name, Time: junitSeconds(sc.Duration.Seconds())}
 			switch sc.Status {
 			case engine.StatusFailed:
 				tc.Failure = &junitMessage{Message: firstFailureMessage(sc), Body: detailText(sc)}

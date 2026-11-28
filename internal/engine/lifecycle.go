@@ -69,7 +69,7 @@ func (x *scenarioRun) checkEnvRefs() bool {
 // scenario. It reports false (after recording the error) if any fails to start.
 func (x *scenarioRun) startMocks(ctx context.Context) bool {
 	for i := range x.sc.MockServers {
-		ms, err := mockrunner.Start(ctx, &x.sc.MockServers[i], x.specDir)
+		ms, err := mockrunner.StartWithPolicy(ctx, &x.sc.MockServers[i], x.specDir, x.rc.allow)
 		if err != nil {
 			x.out.Status = StatusError
 			x.out.Steps = append(x.out.Steps, StepResult{Kind: spec.StepNone, Setup: true, ErrMsg: x.masker.Mask(err.Error())})
@@ -224,4 +224,17 @@ func (x *scenarioRun) mockRecords(name string) ([]mockrunner.Record, bool) {
 		}
 	}
 	return nil, false
+}
+
+// resolveProxies binds upstream references captured by service readiness.
+func (x *scenarioRun) resolveProxies() bool {
+	for _, ms := range x.mocks {
+		if err := ms.ResolveUpstream(x.st.Expand); err != nil {
+			x.out.Status = StatusError
+			x.out.Steps = append(x.out.Steps, StepResult{Kind: spec.StepNone, Setup: true, ErrMsg: x.masker.Mask(err.Error())})
+			x.out.Duration = time.Since(x.start)
+			return false
+		}
+	}
+	return true
 }

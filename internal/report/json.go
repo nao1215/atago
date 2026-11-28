@@ -44,12 +44,14 @@ type jsonLoadFailure struct {
 // A machine-readable report carrying enough failure context
 // for an LLM agent to act on. Rendered by Render (FormatJSON) via buildJSON.
 type jsonReport struct {
-	Suite      string         `json:"suite"`
-	SpecPath   string         `json:"spec_path"`
-	Status     string         `json:"status"`
-	DurationMS int64          `json:"duration_ms"`
-	Scenarios  []jsonScenario `json:"scenarios"`
-	Failures   []jsonFailure  `json:"failures"`
+	SetupSteps    []jsonStep     `json:"setup_steps,omitempty"`
+	TeardownSteps []jsonStep     `json:"teardown_steps,omitempty"`
+	Suite         string         `json:"suite"`
+	SpecPath      string         `json:"spec_path"`
+	Status        string         `json:"status"`
+	DurationMS    int64          `json:"duration_ms"`
+	Scenarios     []jsonScenario `json:"scenarios"`
+	Failures      []jsonFailure  `json:"failures"`
 	// SecurityViolation is separate from scenario status because a policy breach
 	// in teardown fails the run without changing the scenario's verdict.
 	SecurityViolation bool `json:"security_violation,omitempty"`
@@ -61,10 +63,12 @@ type jsonReport struct {
 }
 
 type jsonScenario struct {
-	Name       string `json:"name"`
-	Status     string `json:"status"`
-	DurationMS int64  `json:"duration_ms"`
-	SkipReason string `json:"skip_reason,omitempty"`
+	Steps         []jsonStep `json:"steps,omitempty"`
+	TeardownSteps []jsonStep `json:"teardown_steps,omitempty"`
+	Name          string     `json:"name"`
+	Status        string     `json:"status"`
+	DurationMS    int64      `json:"duration_ms"`
+	SkipReason    string     `json:"skip_reason,omitempty"`
 	// ExpectFail carries the declared known bug for an xfail/xpass scenario
 	// (#395), so a dashboard can link the issue rather than re-reading the spec.
 	ExpectFail *jsonExpectFail `json:"expect_fail,omitempty"`
@@ -116,7 +120,8 @@ type jsonArtifact struct {
 // buildJSON converts a suite result into the serializable report shape.
 func buildJSON(res *engine.SuiteResult, allowXPass bool) jsonReport {
 	out := jsonReport{
-		Suite: res.Suite,
+		Suite:      res.Suite,
+		SetupSteps: stepTimings(res.Setup), TeardownSteps: stepTimings(res.Teardown),
 		// Forward slashes keep spec_path portable across platforms (Windows uses
 		// backslashes), matching the manifest's stable-contract convention.
 		SpecPath:          filepath.ToSlash(res.SpecPath),
@@ -136,7 +141,8 @@ func buildJSON(res *engine.SuiteResult, allowXPass bool) jsonReport {
 	for i := range res.Scenarios {
 		sc := &res.Scenarios[i]
 		js := jsonScenario{
-			Name:             sc.Name,
+			Name:  sc.Name,
+			Steps: stepTimings(sc.Steps), TeardownSteps: stepTimings(sc.Teardown),
 			Status:           string(sc.Status),
 			DurationMS:       sc.Duration.Milliseconds(),
 			SkipReason:       sc.SkipReason,

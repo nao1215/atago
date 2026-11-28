@@ -194,7 +194,9 @@ type Condition struct {
 
 // MockServer summarizes a stub HTTP server (#24).
 type MockServer struct {
-	Name string `json:"name"`
+	Upstream    string `json:"upstream,omitempty"`
+	AllowRemote bool   `json:"allow_remote,omitempty"`
+	Name        string `json:"name"`
 	// Routes is the number of canned routes.
 	Routes int `json:"routes"`
 }

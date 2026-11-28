@@ -180,6 +180,7 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 	}
 
 	res := &runner.Result{
+		PeakRSS:  runner.PeakRSS(cmd.ProcessState),
 		Command:  run.Command,
 		Stdout:   []byte(stdout.String()),
 		Stderr:   []byte(stderr.String()),
