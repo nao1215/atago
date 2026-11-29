@@ -1,0 +1,20 @@
+version: "1"
+suite: {name: JSON Lines page contracts}
+scenarios:
+  - name: page boundaries preserve identity order and membership
+    skip: {os: windows}
+    steps:
+      - run: {command: 'printf ''{"id":"a","at":3}\n{"id":"b","at":2}\n'''}
+      - store: {name: page1, from: {stdout: {trim: false}}}
+      - run: {command: 'printf ''{"id":"c","at":1}'''}
+      - store: {name: page2, from: {stdout: {trim: false}}}
+      - run: {command: 'printf ''{"id":"c"}\n{"id":"a"}\n{"id":"b"}\n'''}
+      - store: {name: reference, from: {stdout: {trim: false}}}
+      - assert:
+          stdout:
+            json_lines:
+              from: ['${page1}', '${page2}']
+              path: $.id
+              unique: true
+              ordered: {path: $.at, direction: descending, type: number}
+              set: {relation: equals, json_lines: ['${reference}']}

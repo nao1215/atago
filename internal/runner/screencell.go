@@ -14,6 +14,12 @@ type ScreenCell struct {
 	// one cell, kept whole so a `screen:` text match or an `attrs:` query naming it
 	// lines up cell-for-cluster (#437).
 	Content string
+	// Col and Width retain the emulator's physical placement while the logical
+	// grid omits continuation cells for existing text and attribute assertions.
+	Col, Width int
+	// Kitty identifies a Unicode image placeholder before foreground colors
+	// are quantized for text assertions. Nil means an ordinary text cell.
+	Kitty *KittyPlaceholder
 	// FG and BG are the emulator's colors: 0..15 for the ANSI palette, 16..255
 	// for the xterm palette, and DefaultColor for "the terminal's own", which is
 	// what makes an uncolored screen assertable.
@@ -25,6 +31,14 @@ type ScreenCell struct {
 	Underline bool
 	Reverse   bool
 	Blink     bool
+}
+
+// KittyPlaceholder carries the protocol's image and placement IDs and its
+// zero-based source coordinates. Missing diacritics are -1; they are resolved
+// from adjacent placeholder cells when the visible image footprints are read.
+type KittyPlaceholder struct {
+	ID, PlacementID    uint32
+	Row, Col, HighByte int
 }
 
 // DefaultColor marks a cell drawn in the terminal's own foreground or

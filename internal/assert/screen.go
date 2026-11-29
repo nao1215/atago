@@ -27,22 +27,11 @@ func checkScreen(sa *spec.ScreenAssert, res *runner.Result, env Env) *CheckResul
 	if cr.OK && len(sa.Attrs) > 0 {
 		cr = checkScreenAttrs(sa.Attrs, res)
 	}
+	if cr.OK && len(sa.Geometry) > 0 {
+		cr = checkScreenGeometry(sa.Geometry, res.ScreenCells)
+	}
 	if cr.OK && sa.Images != nil {
-		// The images failure explains itself; the text frame would bury it.
-		images := res.Images
-		region := sa.Images.Within
-		if sa.Images.Where != nil {
-			region = sa.Images.Where
-			r, err := ResolveImageRegion(region, res.ScreenCells)
-			if err != nil {
-				return &CheckResult{Desc: "assert image region", Hint: err.Error()}
-			}
-			images = ImagesInRegion(r, images)
-		}
-		if cr := CheckImageRegion(region, res.ScreenCells, images); !cr.OK {
-			return cr
-		}
-		return checkScreenImages(sa.Images, images, env)
+		return checkScreenPictureAssertions(sa.Images, res, env)
 	}
 	if cr.OK {
 		return cr
@@ -98,4 +87,25 @@ var screenWidth = &runewidth.Condition{StrictEmojiNeutral: true}
 // measure closes where the text ends.
 func displayWidth(s string) int {
 	return screenWidth.StringWidth(s)
+}
+
+func checkScreenPictureAssertions(si *spec.ScreenImages, res *runner.Result, env Env) *CheckResult {
+	if cr := checkScreenImageRegions(si.Regions, res.ScreenCells, res.Images); !cr.OK {
+		return cr
+	}
+	// The images failure explains itself; the text frame would bury it.
+	images := res.Images
+	region := si.Within
+	if si.Where != nil {
+		region = si.Where
+		r, err := ResolveImageRegion(region, res.ScreenCells)
+		if err != nil {
+			return &CheckResult{Desc: "assert image region", Hint: err.Error()}
+		}
+		images = ImagesInRegion(r, images)
+	}
+	if cr := CheckImageRegion(region, res.ScreenCells, images); !cr.OK {
+		return cr
+	}
+	return checkScreenImages(si, images, env)
 }

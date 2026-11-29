@@ -14,7 +14,7 @@ import (
 // paths must survive that second parse without becoming YAML escape sequences.
 func TestLiveFeatureFixturesPreserveExecutablePaths(t *testing.T) {
 	t.Parallel()
-	for _, name := range []string{"json_lines", "pty_repeat", "terminal_images", "peak_rss", "step_timing", "duration_variables", "observing_proxy"} {
+	for _, name := range []string{"json_lines", "json_lines_pages", "screen_image_regions", "screen_geometry", "pty_repeat", "terminal_images", "peak_rss", "step_timing", "duration_variables", "observing_proxy"} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			outer, err := loader.Load("test/e2e/atago/" + name + ".atago.yaml")

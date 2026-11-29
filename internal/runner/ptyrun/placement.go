@@ -9,6 +9,7 @@ import (
 	_ "image/jpeg" // Decode iTerm2 inline JPEG images.
 	"image/png"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -177,6 +178,51 @@ type frameObserver struct {
 	seen      map[[32]byte]bool
 	limit     int
 	spill     string
+	virtual   map[virtualFrame]bool
+}
+
+type virtualFrame struct {
+	pixels               [32]byte
+	row, col, rows, cols int
+}
+
+// virtualFrames returns visible virtual copies. The caller holds g.mu.
+func (g *kittyGraphics) virtualFrames(cells [][]runner.ScreenCell) map[virtualFrame]runner.TerminalImage {
+	frames := make(map[virtualFrame]runner.TerminalImage)
+	footprints := g.resolvePlaceholders(cells)
+	for _, im := range g.images {
+		if !im.virtual || im.hidden {
+			continue
+		}
+		for _, visible := range im.placeholderImages(footprints) {
+			key := virtualFrame{sha256.Sum256(visible.PNG), visible.Row, visible.Col, visible.Rows, visible.Cols}
+			frames[key] = visible
+		}
+	}
+	return frames
+}
+
+// observeVirtualFrames tracks new pixel contents or newly drawn copies, not
+// invisible U=1 prototypes or unrelated output beside an unchanged image.
+// It is called at transfer and text boundaries with g.mu held.
+func (g *kittyGraphics) observeVirtualFrames() {
+	o := g.observer
+	if o == nil || g.screen == nil || time.Now().After(o.end) {
+		return
+	}
+	if !slices.ContainsFunc(g.images, func(im kittyImage) bool { return im.virtual && !im.hidden }) {
+		o.virtual = nil
+		return
+	}
+	frames := g.virtualFrames(g.screen())
+	current := make(map[virtualFrame]bool, len(frames))
+	for key, im := range frames {
+		current[key] = true
+		if !o.virtual[key] {
+			g.observeFrame(im)
+		}
+	}
+	o.virtual = current
 }
 
 func (g *kittyGraphics) observeFrame(im runner.TerminalImage) {

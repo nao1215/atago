@@ -39,6 +39,9 @@ func regexpSpec(step string) string {
 // regexpSurfaces maps "package.function" — every function in internal/ that
 // compiles a pattern coming from a spec — to the decision for that field.
 var regexpSurfaces = map[string]regexpSurface{
+	"loader.validateScreenPattern":  {field: "screen geometry and image region regexes", rejectsEmptyMatching: true, refuse: regexpSpec(`pty: {command: sh, session: [{expect_screen: {geometry: [{left: {matches: 'x*', measure: width}, op: eq, right: {value: 2}}]}}]}`)},
+	"assert.measureScreen":          {field: "screen.geometry matches", reason: "validated at load; runtime also rejects empty or partial grapheme matches"},
+	"assert.checkScreenImageBlocks": {field: "screen.images.regions after/before", reason: "validated at load by validateScreenPattern"},
 	"loader.validateRegexp": {
 		field:                "assert stdout/stderr/body/rows/message/value/screen matches and not_matches",
 		rejectsEmptyMatching: true,

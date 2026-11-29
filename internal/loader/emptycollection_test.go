@@ -38,8 +38,12 @@ func policySpec(step string) string {
 // or map cannot ship without someone deciding what writing it empty means — the
 // question nobody was asked for `compare`, `skip`, and `only`.
 var emptyPolicies = map[string]emptyPolicy{
-	"JSONLinesSet.Values": {meaning: "the reference is the empty set"},
-	"PTYRepeat.Steps":     {refuse: policySpec("pty: {command: cat, session: [{repeat: {count: 1, steps: []}}]}")},
+	"JSONLinesAssert.From":   {refuse: policySpec(`assert: {file: {path: x, json_lines: {from: []}}}`)},
+	"JSONLinesSet.JSONLines": {refuse: policySpec(`assert: {file: {path: x, json_lines: {path: $.id, set: {relation: equals, json_lines: []}}}}`)},
+	"ScreenAssert.Geometry":  {meaning: "no geometry claims; other matchers must carry the assertion"},
+	"ScreenImages.Regions":   {meaning: "no block claims; other image constraints must carry the assertion"},
+	"JSONLinesSet.Values":    {meaning: "the reference is the empty set"},
+	"PTYRepeat.Steps":        {refuse: policySpec("pty: {command: cat, session: [{repeat: {count: 1, steps: []}}]}")},
 	// Refused: an empty value here is an authoring mistake, not a claim.
 	"ScreenImages.Contains": {refuse: "version: \"1\"\nsuite:\n  name: s\nscenarios:\n  - name: a\n    steps:\n      - pty: {command: sh, graphics: kitty}\n      - assert: {screen: {images: {contains: []}}}\n"},
 	"Spec.Scenarios":        {refuse: "version: \"1\"\nsuite:\n  name: s\nscenarios: []\n"},
@@ -180,7 +184,7 @@ func TestSpec_RefusedEmptyCollectionsAreActuallyRefused(t *testing.T) {
 			if err == nil {
 				t.Fatalf("%s: LoadBytes() error = nil, want the empty collection refused", key)
 			}
-			field := key[strings.Index(key, ".")+1:]
+			field := strings.ReplaceAll(key[strings.Index(key, ".")+1:], "JSON", "Json")
 			// The YAML key, derived from the Go field name: Compare → compare,
 			// NotContains → not_contains.
 			var yamlKey strings.Builder

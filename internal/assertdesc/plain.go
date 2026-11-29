@@ -117,6 +117,9 @@ func DescribeScreen(s *spec.ScreenAssert) string {
 	for i := range s.Attrs {
 		parts = append(parts, "shows "+s.Attrs[i].Describe())
 	}
+	for _, g := range s.Geometry {
+		parts = append(parts, g.Describe())
+	}
 	if s.Images != nil {
 		parts = append(parts, s.Images.Describe())
 	}

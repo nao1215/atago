@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/x/vt"
 	"github.com/hinshun/vt10x"
 
+	"github.com/nao1215/atago/internal/runner"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -37,6 +38,7 @@ const vt102DA1 = "\x1b[?6c"
 // supplements vt10x with the missing DA1/DECID replies Yazi expects at startup.
 type terminalQueries struct {
 	graphicsTerm *vt.Emulator
+	live         *liveScreen
 	// mu guards term. consume runs on the drain goroutine while resize is
 	// called from the session goroutine (#379), so the emulator has two writers
 	// even though each is single-threaded on its own.
@@ -85,11 +87,19 @@ func newTerminalQueries(p *spec.PTY, w io.Writer) *terminalQueries {
 	}
 	if t.graphics != nil {
 		t.graphicsTerm = vt.NewEmulator(cols, rows)
+		t.graphicsTerm.SetScrollbackSize(0)
+		t.live = newLiveScreen(t.graphicsTerm)
 		// Only the query emulator sends replies; this mirror tracks geometry.
 		if pw, ok := t.graphicsTerm.InputPipe().(*io.PipeWriter); ok {
 			_ = pw.Close()
 		}
 		t.graphics.cursor = func() (int, int) { t.mu.Lock(); defer t.mu.Unlock(); c := t.term.Cursor(); return c.Y + 1, c.X + 1 }
+		t.graphics.screen = func() [][]runner.ScreenCell {
+			t.mu.Lock()
+			defer t.mu.Unlock()
+			_, cells := screenCells(t.graphicsTerm)
+			return cells
+		}
 	}
 	return t
 }
@@ -105,11 +115,16 @@ func graphicsFor(p *spec.PTY) *kittyGraphics {
 // Its whole job is answering cursor-position reports, and a stale size makes
 // those answers wrong for every program that asks after a resize.
 func (t *terminalQueries) resize(rows, cols int) {
+	if t.graphics != nil {
+		t.graphics.mu.Lock()
+		defer t.graphics.mu.Unlock()
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.term.Resize(cols, rows)
 	if t.graphicsTerm != nil {
 		t.graphicsTerm.Resize(cols, rows)
+		t.live.last = nil
 	}
 }
 
@@ -123,6 +138,12 @@ func (t *terminalQueries) resize(rows, cols int) {
 func (t *terminalQueries) consume(chunk []byte) {
 	start := 0
 	for i, b := range chunk {
+		// Preserve a transient virtual copy before a control can erase,
+		// overwrite or scroll it. Ignore controls inside graphics strings.
+		if t.graphics != nil && t.graphics.state == apcNormal && (b < 0x20 || b == 0x7f) {
+			t.feed(chunk[start:i])
+			start = i
+		}
 		if t.graphics != nil && t.graphics.state == apcESC && (b == '_' || b == 'P' || b == ']') {
 			t.feed(chunk[start : i+1])
 			start = i + 1
@@ -157,13 +178,20 @@ func (t *terminalQueries) feed(b []byte) {
 	if len(b) == 0 {
 		return
 	}
+	if t.graphics != nil {
+		t.graphics.mu.Lock()
+		defer t.graphics.mu.Unlock()
+	}
 	t.mu.Lock()
 	sanitized := t.sanitize.feed(b)
 	writeQueryTerminal(t.term, sanitized)
 	if t.graphicsTerm != nil {
-		_, _ = t.graphicsTerm.Write(sanitized)
+		t.live.feed(b)
 	}
 	t.mu.Unlock()
+	if t.graphics != nil {
+		t.graphics.observeVirtualFrames()
+	}
 }
 
 func (t *terminalQueries) answer(q queryKind) {

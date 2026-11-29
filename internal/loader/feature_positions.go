@@ -48,7 +48,7 @@ func collectFeaturePositions(node *yaml.Node, path string, positions map[string]
 }
 
 func liveFeatureDiagnostic(msg string) bool {
-	for _, key := range []string{".duration", ".upstream", ".allow_remote", ".json_lines", ".repeat", ".images.where", ".images.within", ".images.window", ".images.min_frames", ".images.min_fps", ".max_rss", ".expect_screen.record"} {
+	for _, key := range []string{".duration", ".upstream", ".allow_remote", ".json_lines", ".geometry", ".images.regions", ".repeat", ".images.where", ".images.within", ".images.window", ".images.min_frames", ".images.min_fps", ".max_rss", ".expect_screen.record"} {
 		if strings.Contains(msg, key) {
 			return true
 		}

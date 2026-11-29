@@ -132,3 +132,6 @@
 ./test/e2e/atago/step_timing.atago.yaml	cmd
 ./test/e2e/atago/duration_variables.atago.yaml	cmd
 ./test/e2e/atago/observing_proxy.atago.yaml	cmd
+./test/e2e/atago/json_lines_pages.atago.yaml	none	All scenarios explicitly skip Windows; POSIX printf capture fixtures.
+./test/e2e/atago/screen_image_regions.atago.yaml	none	All scenarios explicitly skip Windows; POSIX sh graphics fixture.
+./test/e2e/atago/screen_geometry.atago.yaml	none	All scenarios explicitly skip Windows; POSIX sh terminal fixture.

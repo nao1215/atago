@@ -7,6 +7,13 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Compare concatenated captured JSON Lines pages with `json_lines.from`, order by a separate `ordered.path`, and compare identity sets against captured `set.json_lines` exports.
+- Attribute images to every text-delimited block with `screen.images.regions`, using protocol-neutral placement rectangles and rejecting missing boundaries or unsupported placements.
+- Support kitty Unicode placeholder placements (`U=1`) in image regions, counts, pixel checks, and frame observation. Decode image IDs from palette/truecolor foregrounds (including the high-byte diacritic), source coordinates from the protocol diacritics or contiguous runs, and placement IDs from underline colors. Each visible copy counts once, invisible prototypes do not count, and erasing, overwriting, scrolling, or resizing placeholder text updates its footprint.
+- Compare a screen match's observed cell column, exclusive end column, or width with constants or another match through `screen.geometry`, retaining emulator coordinates for wide graphemes.
+
 ## [0.28.0] - 2026-11-28
 
 ### New Features

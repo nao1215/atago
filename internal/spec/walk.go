@@ -222,32 +222,7 @@ func WalkAssertStrings(a *Assert, visit func(string) string) *Assert {
 	}
 	// The rendered-screen target carries the stream matchers plus the attribute
 	// entries; both hold author-written text that takes ${name} expansion.
-	if a.Screen != nil {
-		sc := *a.Screen
-		if walked := walkStream(&a.Screen.StreamAssert, visit); walked != nil {
-			sc.StreamAssert = *walked
-		}
-		if len(a.Screen.Attrs) > 0 {
-			sc.Attrs = make([]ScreenAttr, len(a.Screen.Attrs))
-			for i, at := range a.Screen.Attrs {
-				ac := at
-				ac.Text = visit(at.Text)
-				sc.Attrs[i] = ac
-			}
-		}
-		if a.Screen.Images != nil {
-			ic := *a.Screen.Images
-			ic.Where = walkImageRegion(ic.Where, visit)
-			ic.Within = walkImageRegion(ic.Within, visit)
-			ic.Contains = make([]ScreenImage, len(a.Screen.Images.Contains))
-			for i, im := range a.Screen.Images.Contains {
-				im.SimilarTo = visit(im.SimilarTo)
-				ic.Contains[i] = im
-			}
-			sc.Images = &ic
-		}
-		c.Screen = &sc
-	}
+	c.Screen = walkScreen(a.Screen, visit)
 	if a.Dir != nil {
 		dc := *a.Dir
 		dc.Path = visit(a.Dir.Path)
@@ -462,4 +437,44 @@ func WalkMockServerStrings(ms *MockServer, visit func(string) string) *MockServe
 	c := *ms
 	c.Upstream = visit(ms.Upstream)
 	return &c
+}
+
+func walkScreen(screen *ScreenAssert, visit func(string) string) *ScreenAssert {
+	if screen == nil {
+		return nil
+	}
+	sc := *screen
+	if walked := walkStream(&screen.StreamAssert, visit); walked != nil {
+		sc.StreamAssert = *walked
+	}
+	if len(screen.Attrs) > 0 {
+		sc.Attrs = make([]ScreenAttr, len(screen.Attrs))
+		for i, at := range screen.Attrs {
+			ac := at
+			ac.Text = visit(at.Text)
+			sc.Attrs[i] = ac
+		}
+	}
+	sc.Geometry = append([]ScreenGeometry(nil), screen.Geometry...)
+	for i := range sc.Geometry {
+		sc.Geometry[i].Left.Matches = visit(sc.Geometry[i].Left.Matches)
+		sc.Geometry[i].Right.Matches = visit(sc.Geometry[i].Right.Matches)
+	}
+	if screen.Images != nil {
+		ic := *screen.Images
+		ic.Regions = append([]ScreenImageRegion(nil), ic.Regions...)
+		for i := range ic.Regions {
+			ic.Regions[i].After = visit(ic.Regions[i].After)
+			ic.Regions[i].Before = visit(ic.Regions[i].Before)
+		}
+		ic.Where = walkImageRegion(ic.Where, visit)
+		ic.Within = walkImageRegion(ic.Within, visit)
+		ic.Contains = make([]ScreenImage, len(screen.Images.Contains))
+		for i, im := range screen.Images.Contains {
+			im.SimilarTo = visit(im.SimilarTo)
+			ic.Contains[i] = im
+		}
+		sc.Images = &ic
+	}
+	return &sc
 }

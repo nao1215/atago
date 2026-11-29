@@ -17,6 +17,9 @@ import (
 // Paths are yaml keys from the assert root, with `[]` for a list element and
 // `.*` for a map value.
 var literalAssertFields = map[string]string{
+	"screen.geometry[].op":                         "fixed comparison vocabulary validated at load time",
+	"screen.geometry[].left.measure":               "fixed measurement vocabulary validated at load time",
+	"screen.geometry[].right.measure":              "fixed measurement vocabulary validated at load time",
 	"stdout.json_lines.ordered.direction":          "fixed vocabulary validated at load time",
 	"stdout.json_lines.ordered.type":               "fixed vocabulary validated at load time",
 	"stdout.json_lines.set.relation":               "fixed vocabulary validated at load time",

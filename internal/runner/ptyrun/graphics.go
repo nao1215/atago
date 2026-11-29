@@ -31,8 +31,9 @@ import (
 // Only direct transmission (t=d) is decoded; file and shared-memory media
 // cannot be read from a transcript. The recorded set is what is on screen
 // now. An image joins it when it is transmitted (a=t or a=T): whether the
-// program displays it at once (a=T) or later (a=p, or a unicode placeholder
-// with U=1), the image it sent is the same. A transmission that reuses an id
+// program displays it at once (a=T) or later (a=p), the image it sent is the
+// same. Virtual placements (U=1) instead count only their visible Unicode
+// placeholder copies. A transmission that reuses an id
 // replaces that image. A delete command (a=d) takes the images it names off
 // the screen: a lower-case target only hides them, so a later a=p shows them
 // again, and an upper-case target frees them. The targets followed are all
@@ -63,7 +64,10 @@ const (
 // stream, which reads may split anywhere, so it keeps its parse state across
 // reads.
 type kittyGraphics struct {
-	cursor   func() (int, int)
+	cursor func() (int, int)
+	// screen snapshots only the output consumed so far, for temporal assertions
+	// on virtual placements. Ordinary count/region checks supply their grid.
+	screen   func() [][]runner.ScreenCell
 	row, col int
 	protocol byte
 	observer *frameObserver
@@ -81,10 +85,12 @@ type kittyGraphics struct {
 // kittyImage is one recorded image with the names a program can later delete
 // or place it by.
 type kittyImage struct {
-	id     string // i=, "" when the program named none
-	number string // I=, "" when the program named none
-	img    runner.TerminalImage
-	hidden bool // deleted with a lower-case target: off screen, data kept
+	id          string // i=, "" when the program named none
+	number      string // I=, "" when the program named none
+	img         runner.TerminalImage
+	hidden      bool // deleted with a lower-case target: off screen, data kept
+	virtual     bool // U=1: only placeholder cells make this image visible
+	placementID uint32
 }
 
 type apcState uint8
@@ -289,16 +295,21 @@ func (g *kittyGraphics) finish(t *kittyTransfer) {
 	}
 	if action(t.keys) == "T" {
 		g.setPlacement(&rec.img, t.keys)
+		rec.virtual = t.keys["U"] == "1"
+		rec.placementID = kittyPlacementID(t.keys)
 	}
 	g.mu.Lock()
-	if action(t.keys) == "T" {
+	if action(t.keys) == "T" && !rec.virtual {
 		g.observeFrame(rec.img)
 	}
 	if i := g.indexByID(rec.id); i >= 0 {
 		g.images[i] = rec
+		// Retransmission replaces the image data and all its old placements.
+		g.images = append(g.images[:i+1], slices.DeleteFunc(g.images[i+1:], func(im kittyImage) bool { return im.id == rec.id })...)
 	} else if len(g.images) < maxGraphicsImages {
 		g.images = append(g.images, rec)
 	}
+	g.observeVirtualFrames()
 	g.mu.Unlock()
 	g.reply(t.keys, "OK")
 }
@@ -360,6 +371,11 @@ func (g *kittyGraphics) delete(keys map[string]string) {
 	if match == nil {
 		return
 	}
+	if strings.ToLower(target) == "a" {
+		// Virtual prototypes have no screen position; delete-all only affects
+		// direct placements. Erasing their text removes the visible copies.
+		match = func(im kittyImage) bool { return !im.virtual }
+	}
 	if free {
 		g.images = slices.DeleteFunc(g.images, match)
 		return
@@ -380,7 +396,9 @@ func deleteMatcher(target string, keys map[string]string) func(kittyImage) bool 
 		return func(kittyImage) bool { return true }
 	case "i":
 		id := namedID(keys, "i")
-		return func(im kittyImage) bool { return id != "" && im.id == id }
+		return func(im kittyImage) bool {
+			return id != "" && im.id == id && (keys["p"] == "" || im.placementID == kittyPlacementID(keys))
+		}
 	case "r":
 		lo, loErr := strconv.Atoi(keys["x"])
 		hi, hiErr := strconv.Atoi(keys["y"])
@@ -406,9 +424,27 @@ func (g *kittyGraphics) place(keys map[string]string) {
 		i = g.indexByNumber(namedID(keys, "I"))
 	}
 	if i >= 0 {
-		g.images[i].hidden = false
-		g.setPlacement(&g.images[i].img, keys)
-		g.observeFrame(g.images[i].img)
+		rec := g.images[i]
+		rec.hidden = false
+		g.setPlacement(&rec.img, keys)
+		rec.virtual = keys["U"] == "1"
+		rec.placementID = kittyPlacementID(keys)
+		// Virtual prototypes are independent placements of shared image data.
+		// An unplaced transmission can be reused for its first placement.
+		if rec.virtual && g.images[i].virtual {
+			i = slices.IndexFunc(g.images, func(im kittyImage) bool {
+				return im.id == rec.id && im.placementID == rec.placementID
+			})
+		}
+		if i >= 0 {
+			g.images[i] = rec
+		} else if len(g.images) < maxGraphicsImages {
+			g.images = append(g.images, rec)
+		}
+		if !rec.virtual {
+			g.observeFrame(rec.img)
+		}
+		g.observeVirtualFrames()
 	}
 	g.mu.Unlock()
 }
@@ -430,16 +466,29 @@ func (g *kittyGraphics) reply(keys map[string]string, msg string) {
 
 // snapshot returns the images on screen now, in the order they were sent.
 func (g *kittyGraphics) snapshot() []runner.TerminalImage {
+	return g.snapshotScreen(nil)
+}
+
+// snapshotScreen combines decoded images with the visible placeholder cells.
+// Virtual prototypes are not themselves images on screen; each visible copy
+// contributes one image, with its actual (possibly clipped) cell footprint.
+func (g *kittyGraphics) snapshotScreen(cells [][]runner.ScreenCell) []runner.TerminalImage {
 	if g == nil {
 		return nil
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	var out []runner.TerminalImage
+	placeholders := g.resolvePlaceholders(cells)
 	for _, im := range g.images {
-		if !im.hidden {
-			out = append(out, im.img)
+		if im.hidden {
+			continue
 		}
+		if im.virtual {
+			out = append(out, im.placeholderImages(placeholders)...)
+			continue
+		}
+		out = append(out, im.img)
 	}
 	return out
 }
