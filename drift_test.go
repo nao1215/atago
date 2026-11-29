@@ -1088,6 +1088,9 @@ func TestExamples_HermeticRunGreen(t *testing.T) {
 // cost more clarity than the coverage is worth.
 var examplesDeadOnWindows = map[string]string{
 	"examples/pty_repeat.atago.yaml":           "uses a POSIX shell fixture for the interactive list",
+	"examples/json_lines_pages.atago.yaml":     "printf with \\n escapes builds the pages, which cmd.exe has no builtin for",
+	"examples/screen_geometry.atago.yaml":      "the inner program draws its screen with POSIX printf escapes",
+	"examples/screen_image_regions.atago.yaml": "uses POSIX printf fixtures to emit graphics",
 	"examples/terminal_images.atago.yaml":      "uses POSIX printf fixtures to emit graphics",
 	"examples/step_timing.atago.yaml":          "uses a POSIX shell fixture for a terminal wait",
 	"examples/changes.atago.yaml":              "the steps that produce a delta are POSIX shell (rm, chmod, mkfifo)",
