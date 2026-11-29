@@ -7,7 +7,9 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Added
+## [0.29.0] - 2026-11-29
+
+### New Features
 
 - Compare concatenated captured JSON Lines pages with `json_lines.from`, order by a separate `ordered.path`, and compare identity sets against captured `set.json_lines` exports.
 - Attribute images to every text-delimited block with `screen.images.regions`, using protocol-neutral placement rectangles and rejecting missing boundaries or unsupported placements.
