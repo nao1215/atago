@@ -61,15 +61,16 @@ func (g *kittyGraphics) addInline(img image.Image, keys map[string]string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.observeFrame(im)
+	g.recorded.inline(im)
 	// Inline redraws at the same origin replace the previous picture there.
 	for i := range g.images {
 		if g.images[i].id == "" && g.images[i].img.Row == im.Row && g.images[i].img.Col == im.Col {
-			g.images[i] = kittyImage{img: im}
+			g.images[i] = kittyImage{img: im, hasPlacement: true}
 			return
 		}
 	}
 	if len(g.images) < maxGraphicsImages {
-		g.images = append(g.images, kittyImage{img: im})
+		g.images = append(g.images, kittyImage{img: im, hasPlacement: true})
 	}
 }
 

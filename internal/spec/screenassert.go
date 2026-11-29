@@ -19,8 +19,8 @@ type ScreenAssert struct {
 	// Every entry must hold.
 	Attrs []ScreenAttr `yaml:"attrs,omitempty"`
 
-	// Images checks the images on screen now. They are recorded only by a pty
-	// step with `graphics: kitty`, which is also what lets a program that
+	// Images checks the transmitted-image record, or current placements with
+	// visible: true. They are recorded only by a pty step with `graphics: kitty`, which is also what lets a program that
 	// requires image support start at all. An image counts from when it is
 	// transmitted until a delete command takes it off the screen by id,
 	// number, id range, or all; a delete by screen position, z-index, or
@@ -33,6 +33,9 @@ type ScreenAssert struct {
 // ScreenImages checks the images on a pty step's screen, in the order they
 // were sent. Every set field must hold.
 type ScreenImages struct {
+	// Visible opts count/contains/where/within into current placements instead
+	// of the v0.28 transmitted-image record. Regions always use placements.
+	Visible bool `yaml:"visible,omitempty"`
 	// Regions checks each text-delimited block independently of other pictures.
 	Regions []ScreenImageRegion `yaml:"regions,omitempty"`
 	// Within requires every recorded placement to fit wholly inside this region.
@@ -42,9 +45,9 @@ type ScreenImages struct {
 	Window    string   `yaml:"window,omitempty"`
 	MinFrames *int     `yaml:"min_frames,omitempty"`
 	MinFPS    *float64 `yaml:"min_fps,omitempty"`
-	// Count is the exact number of images on screen.
+	// Count is the exact number of recorded images, or placements with Visible.
 	Count *int `yaml:"count,omitempty"`
-	// MinCount is the minimum number of images on screen.
+	// MinCount is the minimum number of recorded images, or placements with Visible.
 	MinCount *int `yaml:"min_count,omitempty"`
 	// Contains lists images that must be among those on screen: an entry holds
 	// when at least one of them meets every constraint the entry sets. Matching
@@ -87,6 +90,9 @@ func (si *ScreenImage) ImageAssert(label string) *ImageAssert {
 // Describe renders the images check as a phrase for explain and doc.
 func (si *ScreenImages) Describe() string {
 	var parts []string
+	if si.Visible {
+		parts = append(parts, "currently visible placements")
+	}
 	for _, r := range si.Regions {
 		parts = append(parts, fmt.Sprintf("at least %d image(s) after each /%s/ before /%s/", r.MinCount, r.After, r.Before))
 	}

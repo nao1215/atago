@@ -90,11 +90,14 @@ func displayWidth(s string) int {
 }
 
 func checkScreenPictureAssertions(si *spec.ScreenImages, res *runner.Result, env Env) *CheckResult {
-	if cr := checkScreenImageRegions(si.Regions, res.ScreenCells, res.Images); !cr.OK {
+	if cr := checkScreenImageRegions(si.Regions, res.ScreenCells, res.ImagePlacements); !cr.OK {
 		return cr
 	}
 	// The images failure explains itself; the text frame would bury it.
 	images := res.Images
+	if si.Visible {
+		images = res.ImagePlacements
+	}
 	region := si.Within
 	if si.Where != nil {
 		region = si.Where

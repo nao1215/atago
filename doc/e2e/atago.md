@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-96 suites · 754 scenarios
+96 suites · 755 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -569,7 +569,7 @@
   - [an expect does not match the echo of its own send](#scenario-an-expect-does-not-match-the-echo-of-its-own-send)
   - [a program's own copy of the input still satisfies an expect](#scenario-a-programs-own-copy-of-the-input-still-satisfies-an-expect)
   - [a signaled child reports 128+signal from both runners](#scenario-a-signaled-child-reports-128signal-from-both-runners)
-- [atago self-hosting / pty graphics](#atago-self-hosting--pty-graphics) — 8 scenarios
+- [atago self-hosting / pty graphics](#atago-self-hosting--pty-graphics) — 9 scenarios
   - [a kitty terminal acknowledges the graphics query and reports its cell size](#scenario-a-kitty-terminal-acknowledges-the-graphics-query-and-reports-its-cell-size)
   - [without graphics the terminal answers only DA1](#scenario-without-graphics-the-terminal-answers-only-da1)
   - [a status report does not overtake an earlier device-attributes reply](#scenario-a-status-report-does-not-overtake-an-earlier-device-attributes-reply)
@@ -578,6 +578,7 @@
   - [images the program deletes leave the screen and a hidden one can come back](#scenario-images-the-program-deletes-leave-the-screen-and-a-hidden-one-can-come-back)
   - [an image that was not drawn fails and lists what was](#scenario-an-image-that-was-not-drawn-fails-and-lists-what-was)
   - [graphics and images mistakes are load-time errors](#scenario-graphics-and-images-mistakes-are-load-time-errors)
+  - [cached kitty pixels survive alternate screen exit and live comparisons resolve workdir baselines](#scenario-cached-kitty-pixels-survive-alternate-screen-exit-and-live-comparisons-resolve-workdir-baselines)
 - [atago self-hosting / pty (portable)](#atago-self-hosting--pty-portable) — 10 scenarios
   - [a pty step starts a command, captures its output, and reports exit 0](#scenario-a-pty-step-starts-a-command-captures-its-output-and-reports-exit-0)
   - [a pty step surfaces a command's non-zero exit code](#scenario-a-pty-step-surfaces-a-commands-non-zero-exit-code)
@@ -12972,7 +12973,33 @@ ${atago} run bad.atago.yaml
 ```
 #### Then
 - exit code is `2`
-- stderr contains `graphics "sixel" is not supported`, `similar_to is not supported in expect_screen`, `images needs at least one of count/min_count/contains`
+- stderr contains `graphics "sixel" is not supported`, `images needs at least one of count/min_count/contains`
+
+### Scenario: cached kitty pixels survive alternate screen exit and live comparisons resolve workdir baselines
+_skipped on Windows_
+#### Given
+- Fixture file `blue.png` is created.
+- Fixture file `draw.sh` is created.
+
+#### Inputs
+_Fixture `draw.sh`:_
+```text
+stty -echo
+printf '\033[?1049h\033_Ga=T,U=1,i=42,q=2,f=24,s=1,v=1,c=1,r=1;AAD/\033\\'
+printf '\033[38;5;42m'
+printf '\364\216\273\256\314\205\314\205'
+printf '\033[3;1H\364\216\273\256\314\205\314\205\033[0mREADY'
+read -r answer
+printf '\033[?1049l'
+```
+#### When
+```shell
+# interactive (pty): sh draw.sh
+```
+#### Then
+- exit code is `0`
+- rendered screen shows exactly 1 image(s) and an image like blue.png
+- rendered screen shows currently visible placements and exactly 0 image(s)
 
 ## atago self-hosting / pty (portable)
 Source: `test/e2e/atago/pty_portable.atago.yaml`
@@ -15279,7 +15306,7 @@ scenarios:
             # The first row uses U+0305 (0) and U+030D (1) for source coordinates.
             printf '\033[2;1H\033[38;2;1;2;3m\364\216\273\256\314\205\314\205\364\216\273\256\314\205\314\215\033[0m'
             # The second copy uses a contiguous
-… (truncated, 17 more lines)
+… (truncated, 19 more lines)
 ```
 #### When
 ```shell
@@ -15313,7 +15340,7 @@ scenarios:
             # The first row uses U+0305 (0) and U+030D (1) for source coordinates.
             printf '\033[2;1H\033[38;2;1;2;3m\364\216\273\256\314\205\314\205\364\216\273\256\314\205\314\215\033[0m'
             # The second copy uses a contiguous
-… (truncated, 17 more lines)
+… (truncated, 19 more lines)
 ```
 #### When
 ```shell

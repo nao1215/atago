@@ -115,6 +115,7 @@ scenarios:
                       session:
                         - expect_screen:
                             images:
+                              visible: true
                               count: 2
                               regions:
                                 - {after: '^Post ', before: '^Footer', min_count: 1}
@@ -122,6 +123,7 @@ scenarios:
                   - assert:
                       screen:
                         images:
+                          visible: true
                           min_count: 2
                           contains: [{width: 1, height: 1}]
                           regions:
@@ -164,6 +166,7 @@ scenarios:
                       session:
                         - expect_screen:
                             images:
+                              visible: true
                               count: 2
                               regions:
                                 - {after: '^Post ', before: '^Footer', min_count: 1}
@@ -171,6 +174,7 @@ scenarios:
                   - assert:
                       screen:
                         images:
+                          visible: true
                           min_count: 2
                           contains: [{width: 1, height: 1}]
                           regions:

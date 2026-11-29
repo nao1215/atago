@@ -35,7 +35,8 @@ const drainGrace = 2 * time.Second
 // accumulation, and Result shaping live in exactly one place (#8; Windows
 // follow-up to #78).
 type ptyProcess struct {
-	peakRSS func() int64
+	screenEnv assert.Env
+	peakRSS   func() int64
 	// rw is the terminal master: reads yield the child's output (terminal echo
 	// included, ANSI intact), writes deliver sends to the child.
 	rw io.ReadWriter
@@ -411,9 +412,10 @@ func (d *sessionDriver) finish(timedOut bool, code int, ef *ExpectFailure) *sess
 		// the size it was produced under.
 		Screen: screenText,
 		// The same frame with its colors and attributes, for `attrs:` (#382).
-		ScreenCells: screenCells,
-		Images:      d.term.graphics.snapshotScreen(screenCells),
-		ScreenWaits: d.waits,
+		ScreenCells:     screenCells,
+		Images:          d.term.graphics.snapshot(),
+		ImagePlacements: d.term.graphics.snapshotScreen(screenCells),
+		ScreenWaits:     d.waits,
 	}
 	if d.proc.peakRSS != nil {
 		res.PeakRSS = d.proc.peakRSS()
@@ -582,7 +584,13 @@ func (d *sessionDriver) waitExpectScreen(ctx context.Context, es *spec.PTYExpect
 // screen.
 func (d *sessionDriver) checkScreen(es *spec.PTYExpectScreen) *assert.CheckResult {
 	screen, cells := d.term.currentScreen()
-	return checkRenderedScreen(es, screen, cells, d.term.graphics.snapshotScreen(cells))
+	return assert.Check(&spec.Assert{Screen: &es.ScreenAssert}, &runner.Result{
+		IsPTY:           true,
+		Screen:          screen,
+		ScreenCells:     cells,
+		Images:          d.term.graphics.snapshot(),
+		ImagePlacements: d.term.graphics.snapshotScreen(cells),
+	}, d.proc.screenEnv)
 }
 
 // stability tracks an expect_screen stable_for window: the matcher must hold
@@ -731,17 +739,4 @@ func parsePositiveDuration(s string) time.Duration {
 		return 0
 	}
 	return d
-}
-
-func checkRenderedScreen(es *spec.PTYExpectScreen, screen []byte, cells [][]runner.ScreenCell, images []runner.TerminalImage) *assert.CheckResult {
-	// A mid-session screen check needs no run context: the loader rejects snapshot
-	// and trim inside expect_screen, so there is no workdir, spec directory, or
-	// snapshot bookkeeping for this comparison to read.
-	env := assert.Env{} //nolint:exhaustruct_v5 // deliberately empty, per the comment above
-	return assert.Check(&spec.Assert{Screen: &es.ScreenAssert}, &runner.Result{
-		IsPTY:       true,
-		Screen:      screen,
-		ScreenCells: cells,
-		Images:      images,
-	}, env)
 }

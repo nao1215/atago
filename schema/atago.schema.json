@@ -2493,13 +2493,13 @@
                                 "number",
                                 "boolean"
                               ],
-                              "description": "Not supported in a mid-session wait (the loader refuses it): there is no spec directory to resolve a baseline against. Compare pixels in a post-step `assert: screen:`."
+                              "description": "Compare decoded pixels with a baseline beside the spec, falling back to the scenario workdir."
                             },
                             "max_diff": {
                               "type": "number",
                               "minimum": 0,
                               "maximum": 1,
-                              "description": "Not supported in a mid-session wait, like `similar_to`."
+                              "description": "Maximum pixel difference allowed by similar_to."
                             }
                           }
                         }
@@ -2576,6 +2576,10 @@
                             ]
                           }
                         }
+                      },
+                      "visible": {
+                        "type": "boolean",
+                        "description": "Use current placements for count, contains, where and within. Defaults to the v0.28 transmitted-image record; regions always uses current placements."
                       },
                       "regions": {
                         "type": "array",
@@ -3522,13 +3526,13 @@
                                           "number",
                                           "boolean"
                                         ],
-                                        "description": "Not supported in a mid-session wait (the loader refuses it): there is no spec directory to resolve a baseline against. Compare pixels in a post-step `assert: screen:`."
+                                        "description": "Compare decoded pixels with a baseline beside the spec, falling back to the scenario workdir."
                                       },
                                       "max_diff": {
                                         "type": "number",
                                         "minimum": 0,
                                         "maximum": 1,
-                                        "description": "Not supported in a mid-session wait, like `similar_to`."
+                                        "description": "Maximum pixel difference allowed by similar_to."
                                       }
                                     }
                                   }
@@ -3605,6 +3609,10 @@
                                       ]
                                     }
                                   }
+                                },
+                                "visible": {
+                                  "type": "boolean",
+                                  "description": "Use current placements for count, contains, where and within. Defaults to the v0.28 transmitted-image record; regions always uses current placements."
                                 },
                                 "regions": {
                                   "type": "array",
@@ -5570,6 +5578,10 @@
                   ]
                 }
               }
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "Use current placements for count, contains, where and within. Defaults to the v0.28 transmitted-image record; regions always uses current placements."
             },
             "regions": {
               "type": "array",

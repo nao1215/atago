@@ -29,11 +29,12 @@ import (
 // transmits is decoded and kept for the `screen.images` assertion.
 //
 // Only direct transmission (t=d) is decoded; file and shared-memory media
-// cannot be read from a transcript. The recorded set is what is on screen
-// now. An image joins it when it is transmitted (a=t or a=T): whether the
+// cannot be read from a transcript. The record follows v0.28 semantics.
+// An image joins it when it is transmitted (a=t or a=T): whether the
 // program displays it at once (a=T) or later (a=p), the image it sent is the
-// same. Virtual placements (U=1) instead count only their visible Unicode
-// placeholder copies. A transmission that reuses an id
+// same, including virtual placements (U=1). Visible placeholder copies are
+// tracked separately for region checks and opt-in visible counts.
+// A transmission that reuses an id
 // replaces that image. A delete command (a=d) takes the images it names off
 // the screen: a lower-case target only hides them, so a later a=p shows them
 // again, and an upper-case target frees them. The targets followed are all
@@ -78,19 +79,21 @@ type kittyGraphics struct {
 	// the rest of the terminal's answers.
 	replies [][]byte
 
-	mu     sync.Mutex
-	images []kittyImage
+	mu       sync.Mutex
+	images   []kittyImage
+	recorded imageRecords
 }
 
 // kittyImage is one recorded image with the names a program can later delete
 // or place it by.
 type kittyImage struct {
-	id          string // i=, "" when the program named none
-	number      string // I=, "" when the program named none
-	img         runner.TerminalImage
-	hidden      bool // deleted with a lower-case target: off screen, data kept
-	virtual     bool // U=1: only placeholder cells make this image visible
-	placementID uint32
+	id           string // i=, "" when the program named none
+	number       string // I=, "" when the program named none
+	img          runner.TerminalImage
+	hidden       bool // deleted with a lower-case target: off screen, data kept
+	hasPlacement bool // client created a placement, even with unsupported geometry
+	virtual      bool // U=1: only placeholder cells make this image visible
+	placementID  uint32
 }
 
 type apcState uint8
@@ -294,11 +297,13 @@ func (g *kittyGraphics) finish(t *kittyTransfer) {
 		img:    runner.TerminalImage{Width: b.Dx(), Height: b.Dy(), PNG: encoded.Bytes()},
 	}
 	if action(t.keys) == "T" {
+		rec.hasPlacement = true
 		g.setPlacement(&rec.img, t.keys)
 		rec.virtual = t.keys["U"] == "1"
 		rec.placementID = kittyPlacementID(t.keys)
 	}
 	g.mu.Lock()
+	g.recorded.record(rec)
 	if action(t.keys) == "T" && !rec.virtual {
 		g.observeFrame(rec.img)
 	}
@@ -355,6 +360,7 @@ func (g *kittyGraphics) delete(keys map[string]string) {
 	free := target != strings.ToLower(target)
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	g.recorded.delete(keys)
 	if strings.ToLower(target) == "n" {
 		// A number names one image, the newest with it.
 		i := g.indexByNumber(namedID(keys, "I"))
@@ -419,6 +425,7 @@ func deleteMatcher(target string, keys map[string]string) func(kittyImage) bool 
 // ENOENT here would change what the program under test sees.
 func (g *kittyGraphics) place(keys map[string]string) {
 	g.mu.Lock()
+	g.recorded.place(keys, g)
 	i := g.indexByID(namedID(keys, "i"))
 	if i < 0 {
 		i = g.indexByNumber(namedID(keys, "I"))
@@ -426,6 +433,7 @@ func (g *kittyGraphics) place(keys map[string]string) {
 	if i >= 0 {
 		rec := g.images[i]
 		rec.hidden = false
+		rec.hasPlacement = true
 		g.setPlacement(&rec.img, keys)
 		rec.virtual = keys["U"] == "1"
 		rec.placementID = kittyPlacementID(keys)
@@ -464,9 +472,21 @@ func (g *kittyGraphics) reply(keys map[string]string, msg string) {
 	g.replies = append(g.replies, fmt.Appendf(nil, "\x1b_Gi=%s;%s\x1b\\", id, msg))
 }
 
-// snapshot returns the images on screen now, in the order they were sent.
+// snapshot returns the v0.28 transmitted-image record, independent of the
+// current text screen. Leaving the alternate screen does not erase this record.
 func (g *kittyGraphics) snapshot() []runner.TerminalImage {
-	return g.snapshotScreen(nil)
+	if g == nil {
+		return nil
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	var out []runner.TerminalImage
+	for _, im := range g.recorded.images {
+		if !im.hidden {
+			out = append(out, im.img)
+		}
+	}
+	return out
 }
 
 // snapshotScreen combines decoded images with the visible placeholder cells.
@@ -481,7 +501,7 @@ func (g *kittyGraphics) snapshotScreen(cells [][]runner.ScreenCell) []runner.Ter
 	var out []runner.TerminalImage
 	placeholders := g.resolvePlaceholders(cells)
 	for _, im := range g.images {
-		if im.hidden {
+		if im.hidden || !im.hasPlacement {
 			continue
 		}
 		if im.virtual {

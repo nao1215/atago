@@ -63,3 +63,12 @@ func sessionTimeout(p *spec.PTY) time.Duration {
 	}
 	return d
 }
+
+// Option configures a PTY session's assertion context.
+type Option func(*ptyProcess)
+
+// WithSpecDir resolves live image baselines beside the spec, with the scenario
+// workdir as fallback, just like post-step image assertions.
+func WithSpecDir(dir string) Option {
+	return func(p *ptyProcess) { p.screenEnv.SpecDir = dir }
+}

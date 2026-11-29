@@ -17,7 +17,7 @@ import (
 // runPTY executes a pty step (#8): expand ${name} in the command and session,
 // compose the process environment (scenario env layered under the step's own,
 // both expanded), and drive the terminal session in the scenario workdir.
-func (e *Engine) runPTY(ctx context.Context, p *spec.PTY, st *store.Store, scenarioEnv map[string]string, workdir string) (*runner.Result, *ptyrun.ExpectFailure, error) {
+func (e *Engine) runPTY(ctx context.Context, p *spec.PTY, st *store.Store, scenarioEnv map[string]string, workdir, specDir string) (*runner.Result, *ptyrun.ExpectFailure, error) {
 	// Guard every session entry against a live unresolved ${name}/${env:NAME}
 	// before any terminal I/O (#78): otherwise st.Expand leaves the reference
 	// verbatim and it would be TYPED into the program (or matched literally by an
@@ -69,7 +69,7 @@ func (e *Engine) runPTY(ctx context.Context, p *spec.PTY, st *store.Store, scena
 		}
 		sandbox = s
 	}
-	return ptyrun.Run(ctx, &c, workdir, runnercmd.BuildEnv(c.Env, c.ClearEnvEnabled(), c.PassEnv, sandbox))
+	return ptyrun.Run(ctx, &c, workdir, runnercmd.BuildEnv(c.Env, c.ClearEnvEnabled(), c.PassEnv, sandbox), ptyrun.WithSpecDir(specDir))
 }
 
 // checkPTYSessionResolved reports the first session entry whose send text or

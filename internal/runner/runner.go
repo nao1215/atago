@@ -86,6 +86,9 @@ type Result struct {
 	// protocol, in arrival order, for the `screen.images` matchers. Only a pty
 	// step with `graphics: kitty` records them.
 	Images []TerminalImage
+	// ImagePlacements holds the current placements for regions and visible: true.
+	// Unlike Images, virtual placements require cells on the current screen.
+	ImagePlacements []TerminalImage
 
 	// Browser fields, set only by the browser/CDP runner. CDPValue is the value
 	// captured by the last text/eval action (the document the `value` assertion

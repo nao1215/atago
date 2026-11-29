@@ -358,7 +358,7 @@ func (x *scenarioRun) execRunStep(ctx context.Context, steps []spec.Step, i int,
 func (x *scenarioRun) execPTYStep(ctx context.Context, steps []spec.Step, i int, step *spec.Step) (StepResult, Status, bool) {
 	sr := StepResult{Index: i, Kind: step.Kind()}
 	status := StatusPassed
-	r, ef, err := x.e.runPTY(ctx, step.PTY, x.st, x.scEnv, x.workdir)
+	r, ef, err := x.e.runPTY(ctx, step.PTY, x.st, x.scEnv, x.workdir, x.specDir)
 	if r != nil {
 		x.adopt(&sr, r)
 	}
