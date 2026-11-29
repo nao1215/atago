@@ -65,7 +65,7 @@ const (
 // reads.
 type kittyGraphics struct {
 	cursor func() (int, int)
-	// screen replays only the output consumed so far, for temporal assertions
+	// screen snapshots only the output consumed so far, for temporal assertions
 	// on virtual placements. Ordinary count/region checks supply their grid.
 	screen   func() [][]runner.ScreenCell
 	row, col int
@@ -304,6 +304,8 @@ func (g *kittyGraphics) finish(t *kittyTransfer) {
 	}
 	if i := g.indexByID(rec.id); i >= 0 {
 		g.images[i] = rec
+		// Retransmission replaces the image data and all its old placements.
+		g.images = append(g.images[:i+1], slices.DeleteFunc(g.images[i+1:], func(im kittyImage) bool { return im.id == rec.id })...)
 	} else if len(g.images) < maxGraphicsImages {
 		g.images = append(g.images, rec)
 	}
@@ -394,7 +396,9 @@ func deleteMatcher(target string, keys map[string]string) func(kittyImage) bool 
 		return func(kittyImage) bool { return true }
 	case "i":
 		id := namedID(keys, "i")
-		return func(im kittyImage) bool { return id != "" && im.id == id }
+		return func(im kittyImage) bool {
+			return id != "" && im.id == id && (keys["p"] == "" || im.placementID == kittyPlacementID(keys))
+		}
 	case "r":
 		lo, loErr := strconv.Atoi(keys["x"])
 		hi, hiErr := strconv.Atoi(keys["y"])
@@ -420,12 +424,25 @@ func (g *kittyGraphics) place(keys map[string]string) {
 		i = g.indexByNumber(namedID(keys, "I"))
 	}
 	if i >= 0 {
-		g.images[i].hidden = false
-		g.setPlacement(&g.images[i].img, keys)
-		g.images[i].virtual = keys["U"] == "1"
-		g.images[i].placementID = kittyPlacementID(keys)
-		if !g.images[i].virtual {
-			g.observeFrame(g.images[i].img)
+		rec := g.images[i]
+		rec.hidden = false
+		g.setPlacement(&rec.img, keys)
+		rec.virtual = keys["U"] == "1"
+		rec.placementID = kittyPlacementID(keys)
+		// Virtual prototypes are independent placements of shared image data.
+		// An unplaced transmission can be reused for its first placement.
+		if rec.virtual && g.images[i].virtual {
+			i = slices.IndexFunc(g.images, func(im kittyImage) bool {
+				return im.id == rec.id && im.placementID == rec.placementID
+			})
+		}
+		if i >= 0 {
+			g.images[i] = rec
+		} else if len(g.images) < maxGraphicsImages {
+			g.images = append(g.images, rec)
+		}
+		if !rec.virtual {
+			g.observeFrame(rec.img)
 		}
 		g.observeVirtualFrames()
 	}
@@ -462,7 +479,7 @@ func (g *kittyGraphics) snapshotScreen(cells [][]runner.ScreenCell) []runner.Ter
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	var out []runner.TerminalImage
-	placeholders := placeholderFootprints(cells)
+	placeholders := g.resolvePlaceholders(cells)
 	for _, im := range g.images {
 		if im.hidden {
 			continue

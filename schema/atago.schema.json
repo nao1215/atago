@@ -2940,6 +2940,26 @@
                         "left",
                         "op",
                         "right"
+                      ],
+                      "anyOf": [
+                        {
+                          "properties": {
+                            "left": {
+                              "required": [
+                                "matches"
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "right": {
+                              "required": [
+                                "matches"
+                              ]
+                            }
+                          }
+                        }
                       ]
                     }
                   }
@@ -3949,6 +3969,26 @@
                                   "left",
                                   "op",
                                   "right"
+                                ],
+                                "anyOf": [
+                                  {
+                                    "properties": {
+                                      "left": {
+                                        "required": [
+                                          "matches"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "right": {
+                                        "required": [
+                                          "matches"
+                                        ]
+                                      }
+                                    }
+                                  }
                                 ]
                               }
                             }
@@ -5887,6 +5927,26 @@
               "left",
               "op",
               "right"
+            ],
+            "anyOf": [
+              {
+                "properties": {
+                  "left": {
+                    "required": [
+                      "matches"
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "right": {
+                    "required": [
+                      "matches"
+                    ]
+                  }
+                }
+              }
             ]
           }
         }

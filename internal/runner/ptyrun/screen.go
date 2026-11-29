@@ -122,6 +122,10 @@ func renderScreenCells(transcript []byte, p *spec.PTY, resizes []screenResize) (
 	}
 	newScreenWriter(term).write(sanitized, breaks)
 
+	return screenCells(term)
+}
+
+func screenCells(term *vt.Emulator) (string, [][]runner.ScreenCell) {
 	// Read the grid out of the emulator once and build both views from it. The
 	// emulator's own String() is not consulted: two independent reads of the same
 	// state could disagree about a cell, and the whole value of the attribute

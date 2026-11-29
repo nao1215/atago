@@ -102,13 +102,7 @@ func TestKittyPlaceholderFrames(t *testing.T) {
 			var replies bytes.Buffer
 			p := &spec.PTY{Graphics: "kitty", Rows: 10, Cols: 20}
 			q := newTerminalQueries(p, &replies)
-			var transcript []byte
-			q.screenAt = func(n int) [][]runner.ScreenCell {
-				_, cells := renderScreenCells(transcript[:n], p, nil)
-				return cells
-			}
 			consume := func(s string) {
-				transcript = append(transcript, s...)
 				if fragmented {
 					for _, b := range []byte(s) {
 						q.consume([]byte{b})
@@ -120,7 +114,7 @@ func TestKittyPlaceholderFrames(t *testing.T) {
 			consume(apc("a=T,U=1,f=24,s=1,v=1,c=2,r=1,i=42,q=2;AAAA") + "\x1b[3;4H\x1b[38;5;42m\U0010eeee\u0305\u0305\U0010eeee\u0305\u030d\x1b[0m")
 			g := q.graphics
 			o := &frameObserver{region: spec.ImageRegion{Row: 3, Col: 4, Rows: 1, Cols: 2}, end: time.Now().Add(time.Second), seen: map[[32]byte]bool{}, limit: 10, virtual: map[virtualFrame]bool{}}
-			for key := range g.virtualFrames(q.screenAt(len(transcript))) {
+			for key := range g.virtualFrames(g.screen()) {
 				o.virtual[key] = true
 			}
 			g.observer = o

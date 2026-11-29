@@ -189,7 +189,7 @@ type virtualFrame struct {
 // virtualFrames returns visible virtual copies. The caller holds g.mu.
 func (g *kittyGraphics) virtualFrames(cells [][]runner.ScreenCell) map[virtualFrame]runner.TerminalImage {
 	frames := make(map[virtualFrame]runner.TerminalImage)
-	footprints := placeholderFootprints(cells)
+	footprints := g.resolvePlaceholders(cells)
 	for _, im := range g.images {
 		if !im.virtual || im.hidden {
 			continue

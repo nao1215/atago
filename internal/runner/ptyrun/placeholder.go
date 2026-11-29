@@ -146,7 +146,7 @@ func (im kittyImage) placeholderImages(footprints []placeholderFootprint) []runn
 	}
 	var out []runner.TerminalImage
 	for _, f := range footprints {
-		if f.key.id != uint32(id) || (f.key.placement != 0 && f.key.placement != im.placementID) {
+		if f.key.id != uint32(id) || f.key.placement != im.placementID {
 			continue
 		}
 		copyImage := im.img
@@ -169,4 +169,26 @@ func (im kittyImage) placeholderImages(footprints []placeholderFootprint) []runn
 		}
 	}
 	return out
+}
+
+// resolvePlaceholders chooses one prototype when an underline color omits the
+// placement ID. Without resolving that wildcard once, multiple prototypes of
+// one image would count the same visible copy more than once.
+// The caller holds g.mu.
+func (g *kittyGraphics) resolvePlaceholders(cells [][]runner.ScreenCell) []placeholderFootprint {
+	footprints := placeholderFootprints(cells)
+	for i := range footprints {
+		f := &footprints[i]
+		if f.key.placement != 0 {
+			continue
+		}
+		id := strconv.FormatUint(uint64(f.key.id), 10)
+		for _, im := range g.images {
+			if im.id == id && im.virtual && !im.hidden {
+				f.key.placement = im.placementID
+				break
+			}
+		}
+	}
+	return footprints
 }

@@ -1061,3 +1061,27 @@ scenarios:
 		}
 	}
 }
+
+func TestSchema_GeometryRequiresScreenMatch(t *testing.T) {
+	s := loadSchema(t)
+	for _, context := range []string{
+		"{pty: {command: echo, session: [{expect_screen: {geometry: [COMPARE]}}]}}",
+		"{pty: {command: echo, session: [{repeat: {count: 1, steps: [{expect_screen: {geometry: [COMPARE]}}]}}]}}",
+		"{assert: {screen: {geometry: [COMPARE]}}}",
+	} {
+		for _, tc := range []struct {
+			comparison string
+			valid      bool
+		}{
+			{"{left: {value: 1}, op: eq, right: {value: 1}}", false},
+			{"{left: {matches: x, measure: width}, op: eq, right: {value: 1}}", true},
+			{"{left: {value: 1}, op: eq, right: {matches: x, measure: width}}", true},
+			{"{left: {matches: x, measure: width}, op: eq, right: {matches: y, measure: width}}", true},
+		} {
+			src := "version: '1'\nsuite: {name: geometry}\nscenarios:\n- name: check\n  steps:\n  - " + strings.ReplaceAll(context, "COMPARE", tc.comparison)
+			if err := s.Validate(yamlToAny(t, []byte(src))); (err == nil) != tc.valid {
+				t.Errorf("valid=%v, error=%v\n%s", tc.valid, err, src)
+			}
+		}
+	}
+}
