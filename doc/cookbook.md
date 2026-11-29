@@ -594,10 +594,9 @@ scenarios:
 A `contains` entry holds when at least one drawn image meets every constraint it sets, by size,
 transparency, or pixels (`similar_to` with `max_diff`, like the `image:` assertion). Matching is
 by content rather than order, because a program that downloads images concurrently draws them in
-no fixed order. `screen.images` is what is on screen now: an image the program deletes (`a=d`) by id, number, id
+no fixed order. `screen.images` retains transmitted images, including cached previews and images from an alternate screen that has closed. An image the program explicitly deletes (`a=d`) by id, number, id
 range, or all of them leaves it, so a step that turns pictures off can assert `images: { count: 0 }`.
-A delete by screen position, z-index, or animation frame is not followed, because the transcript
-does not record where an image was placed. Only directly
+A delete by screen position, z-index, or animation frame is not followed, because those deletion modes are not modeled. Only directly
 transmitted images (`t=d`) are recorded; without `graphics: kitty` none are, and the capability and
 cell-size queries go unanswered.
 
@@ -3530,7 +3529,11 @@ Kitty direct transfers and explicit placements use cursor position and `c`/`r` c
 
 Kitty virtual placements (`U=1`) use the visible `U+10EEEE` placeholder cells. The foreground palette index or exact RGB value identifies the image; the protocol's diacritics identify source row, column, and optionally the high image-ID byte. Underline color selects the placement ID. Omitted coordinates continue the run to the left; a run with no marks also continues an aligned run above it. Explicit coordinates distinguish adjacent copies and preserve source offsets after clipping. See the [kitty placeholder protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/#unicode-placeholders).
 
-Each visible copy contributes one image to `count`, `min_count`, `where`, `within`, and `regions`, using the bounding rectangle of its visible cells. An uploaded virtual prototype without matching cells contributes zero. Pixel checks use the decoded uploaded image, while geometry follows the placeholders when text is cleared, overwritten, scrolled, or resized. Frame windows observe changed pixels and newly drawn copies; an unchanged copy does not become a new frame just because unrelated text arrives.
+By default, `count`, `min_count`, and `contains` use the v0.28.0 transmitted-image record: a named image counts once regardless of how many times it is placed. Cached previews and virtual images remain available after their placeholder cells are erased or the program leaves the alternate screen, so final `similar_to` checks can inspect them. Retransmitting an ID replaces its pixels; supported explicit deletes still remove records (including delete-all for virtual images). This is a record of retained transmissions, not an archive of every video frame.
+
+Set `images: {visible: true, count: 2}` to count current tracked placements instead. With `visible: true`, each visible placeholder copy contributes one image to `count`, `min_count`, `where`, `within`, and `contains`; an uploaded virtual prototype without matching cells contributes zero. `images.regions` always uses current placements, independently of `visible`. Existing `where` and `within` assertions retain their v0.28.0 record semantics by default; use `visible: true` to check placeholder geometry. Pixel checks use the decoded uploaded image, while geometry follows the placeholders when text is cleared, overwritten, scrolled, or resized. `similar_to` is also supported inside `expect_screen.images`; baselines resolve beside the spec first, then in the scenario workdir, exactly as in final assertions. Live comparisons run when terminal output changes and at the final timeout check.
+
+Frame windows observe changed pixels and newly drawn copies; an unchanged copy does not become a new frame just because unrelated text arrives.
 
 Sixel decodes bounded raster data up to 4096 pixels per dimension; iTerm2 decodes single `File` inline PNG, JPEG, and GIF payloads with automatic, cell, or pixel dimensions, while multipart transfers, percentage dimensions, and playback of animated GIF frames are not interpreted.
 

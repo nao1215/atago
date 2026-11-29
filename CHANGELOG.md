@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- Restore v0.28.0 `screen.images` counts and pixel assertions: each transmitted image ID counts once, cached virtual images survive erased placeholders and alternate-screen exit, and explicit deletion/retransmission retains its previous meaning. Keep current placement tracking for `images.regions` and opt into placement-based counts and comparisons with `images.visible: true`.
+- Allow `similar_to` in `expect_screen.images`, resolving baselines beside the spec with the scenario workdir as fallback, as in post-step assertions.
+
 ## [0.29.0] - 2026-11-29
 
 ### New Features

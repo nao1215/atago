@@ -64,7 +64,7 @@ func TestKittyPlaceholderScreenAssertions(t *testing.T) {
 		"\x1b[2;1H\x1b[38;5;42m\U0010eeee\u0305\u0305\U0010eeee\u0305\u030d" +
 		"\x1b[5;1H\U0010eeee\U0010eeee\x1b[0m"
 	f := &fakePTY{script: []readStep{bytesStep(transcript)}, end: io.EOF}
-	count, minCount := 2, 1
+	count, minCount := 1, 1
 	si := &spec.ScreenImages{Count: &count, Regions: []spec.ScreenImageRegion{{After: "^Post ", Before: "^Footer", MinCount: minCount}}}
 	es := &spec.PTYExpectScreen{ScreenAssert: spec.ScreenAssert{Images: si}}
 	p := &spec.PTY{Command: "fake", Graphics: "kitty", Rows: 10, Cols: 30, Timeout: "1s", Session: []spec.PTYAction{{ExpectScreen: es}}}
@@ -77,7 +77,7 @@ func TestKittyPlaceholderScreenAssertions(t *testing.T) {
 		t.Fatalf("final assertion: %+v", checks)
 	}
 	si.Regions[0].MinCount = 2
-	if cr := checkRenderedScreen(es, res.Screen, res.ScreenCells, res.Images); cr.OK {
+	if cr := assert.Check(&spec.Assert{Screen: &es.ScreenAssert}, res, assert.Env{}); cr.OK {
 		t.Fatal("each post incorrectly counted the other post's image")
 	}
 }

@@ -132,15 +132,6 @@ func validatePTYExpectScreen(add addFunc, where string, es *spec.PTYExpectScreen
 	if es.Trim != nil {
 		add(diag.KeyNotHere, "%s.trim is not supported in expect_screen", where)
 	}
-	if es.Images != nil {
-		// A baseline resolves against the spec directory, which a mid-session
-		// wait does not have; comparing pixels belongs to the post-step assert.
-		for i := range es.Images.Contains {
-			if es.Images.Contains[i].SimilarTo != "" {
-				add(diag.KeyNotHere, "%s.images.contains[%d].similar_to is not supported in expect_screen; wait for the image by size or count here and compare pixels in a post-step assert screen", where, i)
-			}
-		}
-	}
 	if es.Images != nil && es.Images.Window != "" {
 		window, _ := time.ParseDuration(es.Images.Window)
 		bound := es.Timeout

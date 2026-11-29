@@ -21,7 +21,7 @@ import (
 // the expect/send session against it via the shared driveSession core. The
 // terminal comes from OpenTerminal and cleanup kills the whole process group
 // (Setsid), so a timed-out or aborted session never leaks the child tree.
-func Run(ctx context.Context, p *spec.PTY, workdir string, env []string) (*runner.Result, *ExpectFailure, error) {
+func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options ...Option) (*runner.Result, *ExpectFailure, error) {
 	name, args, err := runnercmd.CommandLine(p.Command, p.Shell != nil && *p.Shell)
 	if err != nil {
 		return nil, nil, err
@@ -119,6 +119,10 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string) (*runne
 		echoMode: func() echoMode { return terminalEchoMode(tty) },
 		dir:      cmd.Dir,
 		env:      env,
+	}
+	proc.screenEnv.Workdir = workdir
+	for _, option := range options {
+		option(&proc)
 	}
 	return driveSession(ctx, p, proc)
 }

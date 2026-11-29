@@ -23,7 +23,7 @@ import (
 // still accepts pty steps on every platform; here they execute instead of
 // returning the old "unsupported" error. ConPTY needs Windows 10 (1809) or
 // later — an older host gets one clear execution error (exit 4).
-func Run(ctx context.Context, p *spec.PTY, workdir string, env []string) (*runner.Result, *ExpectFailure, error) {
+func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options ...Option) (*runner.Result, *ExpectFailure, error) {
 	if !conpty.IsAvailable() {
 		return nil, nil, diag.UnsupportedOnPlatform.Errorf("pty steps need ConPTY, which requires Windows 10 version 1809 or later (gate the scenario with `skip: {os: windows}` for older hosts)")
 	}
@@ -92,6 +92,10 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string) (*runne
 		resize: func(rows, cols int) error { return cpty.Resize(rows, cols) },
 		dir:    dir,
 		env:    env,
+	}
+	proc.screenEnv.Workdir = workdir
+	for _, option := range options {
+		option(&proc)
 	}
 	return driveSession(ctx, p, proc)
 }

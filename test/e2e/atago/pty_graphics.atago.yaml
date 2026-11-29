@@ -256,5 +256,38 @@ scenarios:
           stderr:
             contains:
               - 'graphics "sixel" is not supported'
-              - "similar_to is not supported in expect_screen"
               - "images needs at least one of count/min_count/contains"
+
+  - name: cached kitty pixels survive alternate screen exit and live comparisons resolve workdir baselines
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: blue.png
+          base64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC
+      - fixture:
+          file: draw.sh
+          content: |
+            stty -echo
+            printf '\033[?1049h\033_Ga=T,U=1,i=42,q=2,f=24,s=1,v=1,c=1,r=1;AAD/\033\\'
+            printf '\033[38;5;42m'
+            printf '\364\216\273\256\314\205\314\205'
+            printf '\033[3;1H\364\216\273\256\314\205\314\205\033[0mREADY'
+            read -r answer
+            printf '\033[?1049l'
+      - pty:
+          command: sh draw.sh
+          graphics: kitty
+          session:
+            - expect: READY
+            - expect_screen:
+                images: {count: 1, contains: [{similar_to: blue.png, max_diff: 0}]}
+            - expect_screen:
+                images: {visible: true, count: 2, contains: [{similar_to: blue.png, max_diff: 0}]}
+            - send: "done\n"
+      - assert:
+          exit_code: 0
+          screen:
+            images: {count: 1, contains: [{similar_to: blue.png, max_diff: 0}]}
+      - assert:
+          screen:
+            images: {visible: true, count: 0}
