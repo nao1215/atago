@@ -139,7 +139,11 @@ func physicalCells(cells [][]runner.ScreenCell) [][]runner.ScreenCell {
 	for y, row := range cells {
 		for _, cell := range row {
 			out[y] = append(out[y], cell)
-			for n := 1; n < displayWidth(cell.Content); n++ {
+			width := cell.Width
+			if width == 0 {
+				width = displayWidth(cell.Content)
+			}
+			for n := 1; n < width; n++ {
 				out[y] = append(out[y], runner.ScreenCell{})
 			}
 		}

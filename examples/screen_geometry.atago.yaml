@@ -1,0 +1,34 @@
+version: "1"
+suite: {name: grapheme cell geometry}
+scenarios:
+  - name: wide graphemes keep the right border aligned
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: layout.sh
+          content: |
+            printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
+            read -r done
+      - pty:
+          command: sh layout.sh
+          rows: 8
+          cols: 30
+          session:
+            - expect_screen:
+                geometry:
+                  - left: {matches: '👨‍👩‍👧', measure: width}
+                    op: eq
+                    right: {value: 2}
+                  - left: {matches: '👨‍👩‍👧👍🏽🇯🇵☀️漢', measure: end_column}
+                    op: lte
+                    right: {value: 12}
+                  - left: {matches: '│', row: 1, occurrence: 2, measure: column}
+                    op: eq
+                    right: {matches: '│', row: 2, occurrence: 2, measure: column}
+            - send: "done\n"
+      - assert:
+          screen:
+            geometry:
+              - left: {matches: '👨‍👩‍👧👍🏽🇯🇵☀️漢', measure: width}
+                op: eq
+                right: {value: 10}

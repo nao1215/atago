@@ -3429,6 +3429,34 @@ scenarios:
 
 The whole-stream `json_lines` matcher does not combine with `line`, occurrence counts, or another stream matcher; its own `unique`, `ordered`, and `set` checks compose and all must hold.
 
+To compare multiple commands, capture each with `store: {name: page1, from: {stdout: {trim: false}}}` and set `json_lines.from: ['${page1}', '${page2}']`. This replaces the target stream with the listed captures, in order. Each stream contributes its physical lines: an empty capture contributes none, one final newline is ignored, and interior blank lines still fail. Line numbers in failures refer to the combined sequence, including the page boundary. Omit `from` to inspect the current stdout as before.
+
+`ordered.path` optionally selects a different sort key per object, while the outer `path` still determines uniqueness and membership. Exactly one sort key must exist on each line. For example:
+
+```yaml
+version: "1"
+suite: {name: paginated IDs follow timestamps}
+scenarios:
+  - name: paginated IDs follow timestamps
+    steps:
+      - run: {command: mytool page --json-lines}
+      - store: {name: page1, from: {stdout: {trim: false}}}
+      - run: {command: mytool export --json-lines}
+      - store: {name: reference, from: {stdout: {trim: false}}}
+      - assert:
+          stdout:
+            json_lines:
+              from: ['${page1}']
+              path: $.id
+              unique: true
+              ordered: {path: $.createdAt, direction: descending, type: time}
+              set: {relation: subset_of, json_lines: ['${reference}']}
+```
+
+`set.json_lines` is a fourth reference source, mutually exclusive with `values`, `file`, and `from`. Its records use the outer `path` unless `set.path` overrides it. JSON types and numeric equality have the same semantics on both sides. Captured source lists must contain at least one string; a captured empty stream remains valid. Check an expected record count separately if an empty export must fail.
+
+Runnable page example: [json_lines_pages.atago.yaml](../examples/json_lines_pages.atago.yaml).
+
 Runnable example: [json_lines.atago.yaml](../examples/json_lines.atago.yaml).
 
 ## Repeat terminal navigation within a bound
@@ -3498,11 +3526,68 @@ scenarios:
 
 `graphics: kitty` keeps its existing capability negotiation and enables recording of kitty, sixel, and iTerm2 inline image transfers, with 10 by 20 pixel cells; a picture's partial edge cell is included in its footprint.
 
-Kitty direct transfers and explicit placements use cursor position and `c`/`r` cell extents; transmit-only images remain available to the existing count and pixel checks, but have no placement until shown, and Unicode placeholders, crop offsets, and animation-frame composition are not modeled by placement checks.
+Kitty direct transfers and explicit placements use cursor position and `c`/`r` cell extents. Transmit-only images remain available to the existing count and pixel checks, but have no placement until shown. Crop offsets and animation-frame composition are not modeled by placement checks.
+
+Kitty virtual placements (`U=1`) use the visible `U+10EEEE` placeholder cells. The foreground palette index or exact RGB value identifies the image; the protocol's diacritics identify source row, column, and optionally the high image-ID byte. Underline color selects the placement ID. Omitted coordinates continue the run to the left; a run with no marks also continues an aligned run above it. Explicit coordinates distinguish adjacent copies and preserve source offsets after clipping. See the [kitty placeholder protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/#unicode-placeholders).
+
+Each visible copy contributes one image to `count`, `min_count`, `where`, `within`, and `regions`, using the bounding rectangle of its visible cells. An uploaded virtual prototype without matching cells contributes zero. Pixel checks use the decoded uploaded image, while geometry follows the placeholders when text is cleared, overwritten, scrolled, or resized. Frame windows observe changed pixels and newly drawn copies; an unchanged copy does not become a new frame just because unrelated text arrives.
 
 Sixel decodes bounded raster data up to 4096 pixels per dimension; iTerm2 decodes single `File` inline PNG, JPEG, and GIF payloads with automatic, cell, or pixel dimensions, while multipart transfers, percentage dimensions, and playback of animated GIF frames are not interpreted.
 
-Image geometry records presentation coordinates; automatic scrolling of an existing picture, resizing its placement, and terminal-specific clipping are not simulated, so redraw the picture after a scroll or resize before checking its position.
+Direct image geometry records presentation coordinates; automatic scrolling of an existing direct picture, resizing its placement, and terminal-specific clipping are not simulated, so redraw a direct picture after a scroll or resize before checking its position. Virtual kitty images follow the rendered placeholder cells instead.
+
+### Attribute images to text blocks
+
+`images.regions` checks every block whose start row matches `after`. Its end is the next row matching either `after` or `before`; both boundary rows are excluded. The final block must have a following boundary, so a partial post at the screen edge does not silently pass. Patterns search each rendered row independently. Missing starts, missing boundaries, and unknown placement geometry fail. An image counts only when its entire row footprint is inside the block; an image crossing a boundary counts for neither adjacent block. Regions span the screen width and do not infer side-by-side columns; use `where` for a fixed column region.
+
+```yaml
+version: "1"
+suite: {name: every post has a thumbnail}
+scenarios:
+  - name: every post has a thumbnail
+    steps:
+      - pty:
+          command: mytool timeline
+          graphics: kitty
+          session:
+            - expect_screen:
+                images:
+                  regions:
+                    - {after: '^Post ', before: '^Footer', min_count: 1}
+            - send: q
+```
+
+Every region entry must pass, and `min_count` must be positive. Region checks use the complete current image list independently of `where`/`within`; other image constraints continue to compose. The existing presentation-coordinate and clipping limitations above apply. Runnable example: [screen_image_regions.atago.yaml](../examples/screen_image_regions.atago.yaml).
+
+### Compare screen cell geometry
+
+Both `expect_screen.geometry` and final `screen.geometry` accept a list of comparisons. `left` and `right` are either `{value: N}` or `{matches: REGEX, measure: column|end_column|width}`. `op` is `eq`, `lt`, `lte`, `gt`, or `gte`. At least one operand must select screen text.
+
+Columns are 1-based; `end_column` is the first column after the match, so `end_column <= 20` means the text occupies only columns before 20. Width is measured from actual emulator cell positions, including wide graphemes, rather than the number of bytes or runes in the pattern. A match must cover complete graphemes: matching only the first codepoint of a ZWJ emoji fails. Regexes operate within individual rows and cannot span a line wrap.
+
+A selector must identify exactly one match unless `occurrence` selects a 1-based occurrence in row-major order. Optional `row` restricts it to one 1-based row before counting occurrences. Missing and ambiguous matches fail. Comparisons inspect the rendered frame, not terminal write history: preserve a border or sentinel on screen and assert its column to detect visible overwrites.
+
+```yaml
+version: "1"
+suite: {name: wide text fits before the border}
+scenarios:
+  - name: wide text fits before the border
+    steps:
+      - pty:
+          command: mytool layout
+          session:
+            - expect_screen:
+                geometry:
+                  - left: {matches: '👨‍👩‍👧', measure: width}
+                    op: eq
+                    right: {value: 2}
+                  - left: {matches: '漢字', measure: end_column}
+                    op: lte
+                    right: {matches: '│', row: 3, occurrence: 2, measure: column}
+            - send: q
+```
+
+Runnable example: [screen_geometry.atago.yaml](../examples/screen_geometry.atago.yaml).
 
 Protocol references: [kitty graphics](https://sw.kovidgoyal.net/kitty/graphics-protocol/) and [iTerm2 inline images](https://iterm2.com/documentation-images.html).
 

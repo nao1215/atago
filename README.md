@@ -176,6 +176,8 @@ Other checks have a runnable example each: [count_and_size](examples/count_and_s
 
 Terminal-client suites can use [JSON Lines contracts](examples/json_lines.atago.yaml), [bounded PTY repeats](examples/pty_repeat.atago.yaml), [image regions and distinct frames](examples/terminal_images.atago.yaml), [peak RSS budgets](examples/peak_rss.atago.yaml), and [step and screen-wait timings](examples/step_timing.atago.yaml); the [cookbook](doc/cookbook.md) defines their semantics and platform limits.
 
+[JSON Lines page contracts](examples/json_lines_pages.atago.yaml) use `json_lines.from` for captured pages, `ordered.path` for a separate sort key, and `set.json_lines` for captured reference sets. [Per-post image checks](examples/screen_image_regions.atago.yaml) use `images.regions: [{after: '^Post', before: '^Footer', min_count: 1}]`, including kitty Unicode placeholder images (`U=1`). Placeholder cells supply each visible copy's footprint and count; foreground colors retain the exact image ID, with source coordinates from diacritics or contiguous runs. [Screen geometry](examples/screen_geometry.atago.yaml) compares `column`, `end_column`, or `width` with `geometry: [{left: {matches: '漢', measure: width}, op: eq, right: {value: 2}}]`.
+
 Live API suites can [expand duration bounds from captured headers](examples/duration_variables.atago.yaml) and [observe requests forwarded to a live upstream](examples/observing_proxy.atago.yaml) with existing mock assertions.
 
 ### Interactive prompts and TUIs

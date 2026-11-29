@@ -1,0 +1,182 @@
+version: "1"
+suite: {name: "atago self-hosting / screen_image_regions"}
+scenarios:
+  - name: screen_image_regions succeeds through the CLI
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: inner.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: images belong to each text block}
+            scenarios:
+              - name: every visible post has its own thumbnail below the label
+                skip: {os: windows}
+                steps:
+                  - fixture:
+                      file: posts.sh
+                      content: |
+                        printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+                        printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
+                        printf '\033[5;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=2,q=2;AAAB\033\\'
+                        read -r done
+                  - pty:
+                      command: sh posts.sh
+                      graphics: kitty
+                      rows: 10
+                      cols: 30
+                      session:
+                        - expect_screen:
+                            images:
+                              regions:
+                                - {after: '^Post ', before: '^Footer', min_count: 1}
+                        - send: "done\n"
+                  - assert:
+                      screen:
+                        images:
+                          regions:
+                            - {after: '^Post ', before: '^Footer', min_count: 1}
+      - run: {command: '${atago} run --report json inner.atago.yaml'}
+      - assert:
+          exit_code: 0
+          stdout:
+            json: {path: '$.suites[0].status', equals: passed}
+
+  - name: a missing thumbnail cannot borrow another blocks image
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: bad.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: images belong to each text block}
+            scenarios:
+              - name: every visible post has its own thumbnail below the label
+                skip: {os: windows}
+                steps:
+                  - fixture:
+                      file: posts.sh
+                      content: |
+                        printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+                        printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
+                        printf '\033[5;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=2,q=2;AAAB\033\\'
+                        read -r done
+                  - pty:
+                      command: sh posts.sh
+                      graphics: kitty
+                      rows: 10
+                      cols: 30
+                      session:
+                        - expect_screen:
+                            images:
+                              regions:
+                                - {after: '^Post ', before: '^Footer', min_count: 1}
+                        - send: "done\n"
+                  - assert:
+                      screen:
+                        images:
+                          regions:
+                            - {after: '^Post ', before: '^Footer', min_count: 2}
+      - run: {command: '${atago} run --report console bad.atago.yaml'}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: got 1 images, need at least 2
+
+  - name: kitty placeholders count in live waits and final regions
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: placeholders.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: kitty placeholder regions}
+            scenarios:
+              - name: kitty placeholders put a copy of the thumbnail in each post
+                skip: {os: windows}
+                steps:
+                  - fixture:
+                      file: placeholders.sh
+                      content: |
+                        printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+                        # U=1 uploads an invisible prototype. These two visible copies share its ID.
+                        printf '\033_Ga=T,U=1,f=24,s=1,v=1,c=2,r=1,i=66051,q=2;AAAB\033\\'
+                        # RGB 1,2,3 encodes image ID 66051. U+10EEEE is F4 8E BB AE in UTF-8.
+                        # The first row uses U+0305 (0) and U+030D (1) for source coordinates.
+                        printf '\033[2;1H\033[38;2;1;2;3m\364\216\273\256\314\205\314\205\364\216\273\256\314\205\314\215\033[0m'
+                        # The second copy uses a contiguous run without diacritics.
+                        printf '\033[5;1H\033[38;2;1;2;3m\364\216\273\256\364\216\273\256\033[0m'
+                        read -r done
+                  - pty:
+                      command: sh placeholders.sh
+                      graphics: kitty
+                      rows: 10
+                      cols: 30
+                      session:
+                        - expect_screen:
+                            images:
+                              count: 2
+                              regions:
+                                - {after: '^Post ', before: '^Footer', min_count: 1}
+                        - send: "done\n"
+                  - assert:
+                      screen:
+                        images:
+                          min_count: 2
+                          contains: [{width: 1, height: 1}]
+                          regions:
+                            - {after: '^Post ', before: '^Footer', min_count: 1}
+      - run: {command: '${atago} run --report json placeholders.atago.yaml'}
+      - assert:
+          exit_code: 0
+          stdout:
+            json: {path: '$.suites[0].status', equals: passed}
+
+  - name: a kitty placeholder copy cannot satisfy another blocks minimum
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: missing.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: kitty placeholder regions}
+            scenarios:
+              - name: kitty placeholders put a copy of the thumbnail in each post
+                skip: {os: windows}
+                steps:
+                  - fixture:
+                      file: placeholders.sh
+                      content: |
+                        printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+                        # U=1 uploads an invisible prototype. These two visible copies share its ID.
+                        printf '\033_Ga=T,U=1,f=24,s=1,v=1,c=2,r=1,i=66051,q=2;AAAB\033\\'
+                        # RGB 1,2,3 encodes image ID 66051. U+10EEEE is F4 8E BB AE in UTF-8.
+                        # The first row uses U+0305 (0) and U+030D (1) for source coordinates.
+                        printf '\033[2;1H\033[38;2;1;2;3m\364\216\273\256\314\205\314\205\364\216\273\256\314\205\314\215\033[0m'
+                        # The second copy uses a contiguous run without diacritics.
+                        printf '\033[5;1H\033[38;2;1;2;3m\364\216\273\256\364\216\273\256\033[0m'
+                        read -r done
+                  - pty:
+                      command: sh placeholders.sh
+                      graphics: kitty
+                      rows: 10
+                      cols: 30
+                      session:
+                        - expect_screen:
+                            images:
+                              count: 2
+                              regions:
+                                - {after: '^Post ', before: '^Footer', min_count: 1}
+                        - send: "done\n"
+                  - assert:
+                      screen:
+                        images:
+                          min_count: 2
+                          contains: [{width: 1, height: 1}]
+                          regions:
+                            - {after: '^Post ', before: '^Footer', min_count: 2}
+      - run: {command: '${atago} run --report console missing.atago.yaml'}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: got 1 images, need at least 2

@@ -871,6 +871,9 @@ func isExternal(target string) bool {
 var exampleSpecs = map[string]bool{ // path -> hermetic (run, not just validate)
 	"examples/duration_variables.atago.yaml":   true,
 	"examples/observing_proxy.atago.yaml":      true,
+	"examples/json_lines_pages.atago.yaml":     true,
+	"examples/screen_image_regions.atago.yaml": true,
+	"examples/screen_geometry.atago.yaml":      true,
 	"examples/json_lines.atago.yaml":           true,
 	"examples/pty_repeat.atago.yaml":           true,
 	"examples/terminal_images.atago.yaml":      true,

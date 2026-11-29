@@ -147,3 +147,9 @@
 | [ssh](../examples/ssh.atago.yaml) | running commands on a remote host |
 | [grpc](../examples/grpc.atago.yaml) | unary gRPC calls via server reflection |
 | [browser](../examples/browser.atago.yaml) | headless-Chrome flows, CSS viewport emulation and resizing, screenshots |
+
+| Feature | Runnable example |
+|---------|------------------|
+| Captured JSON Lines pages and reference sets | [json_lines_pages](../examples/json_lines_pages.atago.yaml) |
+| [screen_image_regions](../examples/screen_image_regions.atago.yaml) | per-post image counts with direct kitty images and Unicode placeholder copies, using explicit diacritics or contiguous runs |
+| Grapheme cell widths and alignment | [screen_geometry](../examples/screen_geometry.atago.yaml) |

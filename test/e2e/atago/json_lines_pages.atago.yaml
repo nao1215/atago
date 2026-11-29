@@ -1,0 +1,66 @@
+version: "1"
+suite: {name: "atago self-hosting / json_lines_pages"}
+scenarios:
+  - name: json_lines_pages succeeds through the CLI
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: inner.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: JSON Lines page contracts}
+            scenarios:
+              - name: page boundaries preserve identity order and membership
+                skip: {os: windows}
+                steps:
+                  - run: {command: 'printf ''{"id":"a","at":3}\n{"id":"b","at":2}\n'''}
+                  - store: {name: page1, from: {stdout: {trim: false}}}
+                  - run: {command: 'printf ''{"id":"c","at":1}'''}
+                  - store: {name: page2, from: {stdout: {trim: false}}}
+                  - run: {command: 'printf ''{"id":"c"}\n{"id":"a"}\n{"id":"b"}\n'''}
+                  - store: {name: reference, from: {stdout: {trim: false}}}
+                  - assert:
+                      stdout:
+                        json_lines:
+                          from: ['${page1}', '${page2}']
+                          path: $.id
+                          unique: true
+                          ordered: {path: $.at, direction: descending, type: number}
+                          set: {relation: equals, json_lines: ['${reference}']}
+      - run: {command: '${atago} run --report json inner.atago.yaml'}
+      - assert:
+          exit_code: 0
+          stdout:
+            json: {path: '$.suites[0].status', equals: passed}
+
+  - name: duplicate at a page boundary fails
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: bad.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: JSON Lines page contracts}
+            scenarios:
+              - name: page boundaries preserve identity order and membership
+                skip: {os: windows}
+                steps:
+                  - run: {command: 'printf ''{"id":"a","at":3}\n{"id":"b","at":2}\n'''}
+                  - store: {name: page1, from: {stdout: {trim: false}}}
+                  - run: {command: 'printf ''{"id":"a","at":1}'''}
+                  - store: {name: page2, from: {stdout: {trim: false}}}
+                  - run: {command: 'printf ''{"id":"c"}\n{"id":"a"}\n{"id":"b"}\n'''}
+                  - store: {name: reference, from: {stdout: {trim: false}}}
+                  - assert:
+                      stdout:
+                        json_lines:
+                          from: ['${page1}', '${page2}']
+                          path: $.id
+                          unique: true
+                          ordered: {path: $.at, direction: descending, type: number}
+                          set: {relation: equals, json_lines: ['${reference}']}
+      - run: {command: '${atago} run --report console bad.atago.yaml'}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: duplicate value

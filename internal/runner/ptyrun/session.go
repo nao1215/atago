@@ -412,7 +412,7 @@ func (d *sessionDriver) finish(timedOut bool, code int, ef *ExpectFailure) *sess
 		Screen: screenText,
 		// The same frame with its colors and attributes, for `attrs:` (#382).
 		ScreenCells: screenCells,
-		Images:      d.term.graphics.snapshot(),
+		Images:      d.term.graphics.snapshotScreen(screenCells),
 		ScreenWaits: d.waits,
 	}
 	if d.proc.peakRSS != nil {
@@ -582,7 +582,7 @@ func (d *sessionDriver) waitExpectScreen(ctx context.Context, es *spec.PTYExpect
 // screen.
 func (d *sessionDriver) checkScreen(es *spec.PTYExpectScreen) *assert.CheckResult {
 	screen, cells := d.term.currentScreen()
-	return checkRenderedScreen(es, screen, cells, d.term.graphics.snapshot())
+	return checkRenderedScreen(es, screen, cells, d.term.graphics.snapshotScreen(cells))
 }
 
 // stability tracks an expect_screen stable_for window: the matcher must hold

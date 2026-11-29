@@ -101,7 +101,11 @@ func TestFramesRejectUnsupportedPresentation(t *testing.T) {
 	if len(g.observer.seen) != 0 || g.observer.spill != "" {
 		t.Fatal("transmission without presentation counted as a frame")
 	}
-	g.consume([]byte(apc("a=T,U=1,f=24,s=1,v=1,i=1;AAAB") + apc("a=T,f=24,s=1,v=1,i=1;AAAC")))
+	g.consume([]byte(apc("a=T,U=1,f=24,s=1,v=1,i=1;AAAB")))
+	if len(g.observer.seen) != 0 || g.observer.spill != "" {
+		t.Fatal("invisible virtual prototype counted as a frame")
+	}
+	g.consume([]byte(apc("a=T,X=1,f=24,s=1,v=1,i=1;AAAB") + apc("a=T,f=24,s=1,v=1,i=1;AAAC")))
 	if !strings.Contains(g.observer.spill, "unsupported") && !strings.Contains(g.observer.spill, "no supported") {
 		t.Fatal("unsupported presentation was forgotten after replacement")
 	}

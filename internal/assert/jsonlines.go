@@ -15,8 +15,11 @@ import (
 
 func checkJSONLines(name string, data []byte, j *spec.JSONLinesAssert, env Env) *CheckResult {
 	desc := "assert " + name + " json_lines"
+	if j.From != nil {
+		data = []byte(joinJSONLines(j.From))
+	}
 	fail := func(format string, args ...any) *CheckResult {
-		return &CheckResult{Desc: desc, Hint: fmt.Sprintf(format, args...), Actual: excerpt(string(data))}
+		return &CheckResult{Desc: desc, Hint: fmt.Sprintf(format, args...), Actual: excerpt(string(data)), ArtifactActual: data}
 	}
 	var path jp.Expr
 	if j.Path != "" {
@@ -45,6 +48,14 @@ func checkJSONLines(name string, data []byte, j *spec.JSONLinesAssert, env Env) 
 		if len(nodes) != 1 {
 			return fail("line %d: path %q selected %d values; expected exactly one", i+1, j.Path, len(nodes))
 		}
+		orderValue := nodes[0]
+		if j.Ordered != nil && j.Ordered.Path != "" {
+			var err error
+			orderValue, err = selectJSONLine(value, j.Ordered.Path)
+			if err != nil {
+				return fail("line %d ordering: %v", i+1, err)
+			}
+		}
 		value = nodes[0]
 		key := jsonLineKey(value)
 		if first, ok := seen[key]; ok && j.Unique {
@@ -53,13 +64,13 @@ func checkJSONLines(name string, data []byte, j *spec.JSONLinesAssert, env Env) 
 		if _, ok := seen[key]; !ok {
 			seen[key] = i + 1
 		}
-		if err := checkLineOrder(j.Ordered, previous, value, i+1); err != nil {
+		if err := checkLineOrder(j.Ordered, previous, orderValue, i+1); err != nil {
 			return fail("%v", err)
 		}
-		previous = value
+		previous = orderValue
 	}
 	if j.Set != nil {
-		if err := checkLineSet(j.Set, seen, env); err != nil {
+		if err := checkLineSet(j.Set, j.Path, seen, env); err != nil {
 			return fail("%v", err)
 		}
 	}
@@ -131,7 +142,30 @@ func compareJSONLine(a, b any, kind string) (int, error) {
 	return strings.Compare(x, y), nil
 }
 
-func jsonLineReference(s *spec.JSONLinesSet, env Env) ([]any, error) {
+func jsonLineReference(s *spec.JSONLinesSet, path string, env Env) ([]any, error) {
+	if s.JSONLines != nil {
+		if s.Path != "" {
+			path = s.Path
+		}
+		var values []any
+		for i, line := range splitLines(joinJSONLines(s.JSONLines)) {
+			var v any
+			dec := json.NewDecoder(strings.NewReader(line))
+			dec.UseNumber()
+			if !json.Valid([]byte(line)) {
+				return nil, fmt.Errorf("line %d is not valid JSON", i+1)
+			}
+			if err := dec.Decode(&v); err != nil {
+				return nil, err
+			}
+			value, err := selectJSONLine(v, path)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", i+1, err)
+			}
+			values = append(values, value)
+		}
+		return values, nil
+	}
 	var data []byte
 	switch {
 	case s.Values != nil:
@@ -185,8 +219,8 @@ func checkLineOrder(order *spec.JSONLinesOrder, previous, value any, line int) e
 	return nil
 }
 
-func checkLineSet(s *spec.JSONLinesSet, seen map[string]int, env Env) error {
-	values, err := jsonLineReference(s, env)
+func checkLineSet(s *spec.JSONLinesSet, path string, seen map[string]int, env Env) error {
+	values, err := jsonLineReference(s, path, env)
 	if err != nil {
 		return fmt.Errorf("reference set: %w", err)
 	}
@@ -211,4 +245,29 @@ func checkLineSet(s *spec.JSONLinesSet, seen map[string]int, env Env) error {
 		return fmt.Errorf("set %s: missing members [%s]; extra members [%s]", s.Relation, strings.Join(missing, ", "), strings.Join(extra, ", "))
 	}
 	return nil
+}
+
+// joinJSONLines preserves physical blank lines but treats a final newline as
+// a terminator, so captures with and without it have the same page boundary.
+func joinJSONLines(streams []string) string {
+	var lines []string
+	for _, stream := range streams {
+		lines = append(lines, splitLines(stream)...)
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	return strings.Join(lines, "\n") + "\n"
+}
+
+func selectJSONLine(value any, path string) (any, error) {
+	expr, err := jp.ParseString(path)
+	if err != nil {
+		return nil, fmt.Errorf("invalid JSON path: %w", err)
+	}
+	nodes := expr.Get(value)
+	if len(nodes) != 1 {
+		return nil, fmt.Errorf("path %q selected %d values; expected exactly one", path, len(nodes))
+	}
+	return nodes[0], nil
 }

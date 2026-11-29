@@ -23,8 +23,11 @@ func validateScreen(add addFunc, where string, sa *spec.ScreenAssert) {
 	// A count bound also belongs to the stream half, so an attrs-only assert that
 	// carries one must still be checked — otherwise the bound is silently
 	// ignored, which is worse than rejecting it.
-	if len(sa.SetMatchers()) > 0 || sa.HasCount() || (len(sa.Attrs) == 0 && sa.Images == nil) {
+	if len(sa.SetMatchers()) > 0 || sa.HasCount() || (len(sa.Attrs) == 0 && sa.Images == nil && len(sa.Geometry) == 0) {
 		validateStream(add, where, &sa.StreamAssert)
+	}
+	for i, g := range sa.Geometry {
+		validateScreenGeometry(add, fmt.Sprintf("%s.geometry[%d]", where, i), g)
 	}
 	for i := range sa.Attrs {
 		validateScreenAttr(add, fmt.Sprintf("%s.attrs[%d]", where, i), &sa.Attrs[i])
@@ -35,10 +38,18 @@ func validateScreen(add addFunc, where string, sa *spec.ScreenAssert) {
 }
 
 func validateScreenImages(add addFunc, where string, si *spec.ScreenImages) {
-	if si.Count == nil && si.MinCount == nil && len(si.Contains) == 0 && si.Within == nil && si.Where == nil && si.MinFrames == nil && si.MinFPS == nil {
+	if si.Count == nil && si.MinCount == nil && len(si.Contains) == 0 && si.Within == nil && si.Where == nil && si.MinFrames == nil && si.MinFPS == nil && len(si.Regions) == 0 {
 		add(diag.ChooseAtLeastOne, "%s needs at least one of count/min_count/contains", where)
 	}
 	validateImageRegion(add, where, si)
+	for i, r := range si.Regions {
+		rw := fmt.Sprintf("%s.regions[%d]", where, i)
+		validateScreenPattern(add, rw+".after", r.After)
+		validateScreenPattern(add, rw+".before", r.Before)
+		if r.MinCount < 1 {
+			add(diag.OutOfRange, "%s.min_count must be positive", rw)
+		}
+	}
 	for _, c := range []struct {
 		name string
 		v    *int

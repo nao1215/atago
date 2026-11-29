@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-93 suites · 746 scenarios
+96 suites · 754 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -383,6 +383,9 @@
 - [atago self-hosting / json_lines](#atago-self-hosting--json_lines) — 2 scenarios
   - [json_lines succeeds through the CLI](#scenario-json_lines-succeeds-through-the-cli)
   - [duplicate line diagnostics survive the report](#scenario-duplicate-line-diagnostics-survive-the-report)
+- [atago self-hosting / json_lines_pages](#atago-self-hosting--json_lines_pages) — 2 scenarios
+  - [json_lines_pages succeeds through the CLI](#scenario-json_lines_pages-succeeds-through-the-cli)
+  - [duplicate at a page boundary fails](#scenario-duplicate-at-a-page-boundary-fails)
 - [atago self-hosting / json and yaml matcher lists (#156)](#atago-self-hosting--json-and-yaml-matcher-lists-156) — 5 scenarios
   - [a file json list asserts several paths at once](#scenario-a-file-json-list-asserts-several-paths-at-once)
   - [a single mapping still works (backward compatible)](#scenario-a-single-mapping-still-works-backward-compatible)
@@ -668,6 +671,14 @@
   - [unquoted literals keep their digits in matchers, env, and fixtures](#scenario-unquoted-literals-keep-their-digits-in-matchers-env-and-fixtures)
   - [output that lacks the literal fails instead of matching a shortened one](#scenario-output-that-lacks-the-literal-fails-instead-of-matching-a-shortened-one)
   - [a json matcher keeps YAML's typing, so true is not the text true](#scenario-a-json-matcher-keeps-yamls-typing-so-true-is-not-the-text-true)
+- [atago self-hosting / screen_geometry](#atago-self-hosting--screen_geometry) — 2 scenarios
+  - [screen_geometry succeeds through the CLI](#scenario-screen_geometry-succeeds-through-the-cli)
+  - [incorrect expected grapheme width fails](#scenario-incorrect-expected-grapheme-width-fails)
+- [atago self-hosting / screen_image_regions](#atago-self-hosting--screen_image_regions) — 4 scenarios
+  - [screen_image_regions succeeds through the CLI](#scenario-screen_image_regions-succeeds-through-the-cli)
+  - [a missing thumbnail cannot borrow another blocks image](#scenario-a-missing-thumbnail-cannot-borrow-another-blocks-image)
+  - [kitty placeholders count in live waits and final regions](#scenario-kitty-placeholders-count-in-live-waits-and-final-regions)
+  - [a kitty placeholder copy cannot satisfy another blocks minimum](#scenario-a-kitty-placeholder-copy-cannot-satisfy-another-blocks-minimum)
 - [atago self-hosting / security](#atago-self-hosting--security) — 9 scenarios
   - [retry keeps a security violation from an earlier attempt](#scenario-retry-keeps-a-security-violation-from-an-earlier-attempt)
   - [repeat keeps a security violation from a later iteration](#scenario-repeat-keeps-a-security-violation-from-a-later-iteration)
@@ -8990,6 +9001,84 @@ ${atago} run --report console check.atago.yaml
 - exit code is `1`
 - stdout contains `duplicate value 1 at lines 1 and 2`
 
+## atago self-hosting / json_lines_pages
+Source: `test/e2e/atago/json_lines_pages.atago.yaml`
+### Scenario: json_lines_pages succeeds through the CLI
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: JSON Lines page contracts}
+scenarios:
+  - name: page boundaries preserve identity order and membership
+    skip: {os: windows}
+    steps:
+      - run: {command: 'printf ''{"id":"a","at":3}\n{"id":"b","at":2}\n'''}
+      - store: {name: page1, from: {stdout: {trim: false}}}
+      - run: {command: 'printf ''{"id":"c","at":1}'''}
+      - store: {name: page2, from: {stdout: {trim: false}}}
+      - run: {command: 'printf ''{"id":"c"}\n{"id":"a"}\n{"id":"b"}\n'''}
+      - store: {name: reference, from: {stdout: {trim: false}}}
+      - assert:
+          stdout:
+            json_lines:
+              from: ['${page1}', '${page2}']
+              path: $.id
+              unique: true
+              ordered: {path: $.at, direction: descending, type: number}
+              set:
+… (truncated)
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: duplicate at a page boundary fails
+_skipped on Windows_
+#### Given
+- Fixture file `bad.atago.yaml` is created.
+
+#### Inputs
+_Fixture `bad.atago.yaml`:_
+```text
+version: "1"
+suite: {name: JSON Lines page contracts}
+scenarios:
+  - name: page boundaries preserve identity order and membership
+    skip: {os: windows}
+    steps:
+      - run: {command: 'printf ''{"id":"a","at":3}\n{"id":"b","at":2}\n'''}
+      - store: {name: page1, from: {stdout: {trim: false}}}
+      - run: {command: 'printf ''{"id":"a","at":1}'''}
+      - store: {name: page2, from: {stdout: {trim: false}}}
+      - run: {command: 'printf ''{"id":"c"}\n{"id":"a"}\n{"id":"b"}\n'''}
+      - store: {name: reference, from: {stdout: {trim: false}}}
+      - assert:
+          stdout:
+            json_lines:
+              from: ['${page1}', '${page2}']
+              path: $.id
+              unique: true
+              ordered: {path: $.at, direction: descending, type: number}
+              set:
+… (truncated)
+```
+#### When
+```shell
+${atago} run --report console bad.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `duplicate value`
+
 ## atago self-hosting / json and yaml matcher lists (#156)
 Source: `test/e2e/atago/json_list.atago.yaml`
 ### Scenario: a file json list asserts several paths at once
@@ -15009,6 +15098,230 @@ echo '{"ok": true, "name": "true"}'
 ```
 #### Then
 - stdout at `$.ok` equals `true`; at `$.name` equals `true`
+
+## atago self-hosting / screen_geometry
+Source: `test/e2e/atago/screen_geometry.atago.yaml`
+### Scenario: screen_geometry succeeds through the CLI
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: grapheme cell geometry}
+scenarios:
+  - name: wide graphemes keep the right border aligned
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: layout.sh
+          content: |
+            printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
+            read -r done
+      - pty:
+          command: sh layout.sh
+          rows: 8
+          cols: 30
+          session:
+            - expect_screen:
+                geometry:
+                  - left: {matches: '👨‍👩‍👧', measure: width}
+                    op: eq
+… (truncated, 14 more lines)
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: incorrect expected grapheme width fails
+_skipped on Windows_
+#### Given
+- Fixture file `bad.atago.yaml` is created.
+
+#### Inputs
+_Fixture `bad.atago.yaml`:_
+```text
+version: "1"
+suite: {name: grapheme cell geometry}
+scenarios:
+  - name: wide graphemes keep the right border aligned
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: layout.sh
+          content: |
+            printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
+            read -r done
+      - pty:
+          command: sh layout.sh
+          rows: 8
+          cols: 30
+          session:
+            - expect_screen:
+                geometry:
+                  - left: {matches: '👨‍👩‍👧', measure: width}
+                    op: eq
+… (truncated, 14 more lines)
+```
+#### When
+```shell
+${atago} run --report console bad.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `observed 10 eq 9 is false`
+
+## atago self-hosting / screen_image_regions
+Source: `test/e2e/atago/screen_image_regions.atago.yaml`
+### Scenario: screen_image_regions succeeds through the CLI
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: images belong to each text block}
+scenarios:
+  - name: every visible post has its own thumbnail below the label
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: posts.sh
+          content: |
+            printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+            printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
+            printf '\033[5;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=2,q=2;AAAB\033\\'
+            read -r done
+      - pty:
+          command: sh posts.sh
+          graphics: kitty
+          rows: 10
+          cols: 30
+          session:
+            - expect_screen:
+… (truncated, 9 more lines)
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: a missing thumbnail cannot borrow another blocks image
+_skipped on Windows_
+#### Given
+- Fixture file `bad.atago.yaml` is created.
+
+#### Inputs
+_Fixture `bad.atago.yaml`:_
+```text
+version: "1"
+suite: {name: images belong to each text block}
+scenarios:
+  - name: every visible post has its own thumbnail below the label
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: posts.sh
+          content: |
+            printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+            printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
+            printf '\033[5;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=2,q=2;AAAB\033\\'
+            read -r done
+      - pty:
+          command: sh posts.sh
+          graphics: kitty
+          rows: 10
+          cols: 30
+          session:
+            - expect_screen:
+… (truncated, 9 more lines)
+```
+#### When
+```shell
+${atago} run --report console bad.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `got 1 images, need at least 2`
+
+### Scenario: kitty placeholders count in live waits and final regions
+_skipped on Windows_
+#### Given
+- Fixture file `placeholders.atago.yaml` is created.
+
+#### Inputs
+_Fixture `placeholders.atago.yaml`:_
+```text
+version: "1"
+suite: {name: kitty placeholder regions}
+scenarios:
+  - name: kitty placeholders put a copy of the thumbnail in each post
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: placeholders.sh
+          content: |
+            printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+            # U=1 uploads an invisible prototype. These two visible copies share its ID.
+            printf '\033_Ga=T,U=1,f=24,s=1,v=1,c=2,r=1,i=66051,q=2;AAAB\033\\'
+            # RGB 1,2,3 encodes image ID 66051. U+10EEEE is F4 8E BB AE in UTF-8.
+            # The first row uses U+0305 (0) and U+030D (1) for source coordinates.
+            printf '\033[2;1H\033[38;2;1;2;3m\364\216\273\256\314\205\314\205\364\216\273\256\314\205\314\215\033[0m'
+            # The second copy uses a contiguous
+… (truncated, 17 more lines)
+```
+#### When
+```shell
+${atago} run --report json placeholders.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout at `$.suites[0].status` equals `passed`
+
+### Scenario: a kitty placeholder copy cannot satisfy another blocks minimum
+_skipped on Windows_
+#### Given
+- Fixture file `missing.atago.yaml` is created.
+
+#### Inputs
+_Fixture `missing.atago.yaml`:_
+```text
+version: "1"
+suite: {name: kitty placeholder regions}
+scenarios:
+  - name: kitty placeholders put a copy of the thumbnail in each post
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: placeholders.sh
+          content: |
+            printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+            # U=1 uploads an invisible prototype. These two visible copies share its ID.
+            printf '\033_Ga=T,U=1,f=24,s=1,v=1,c=2,r=1,i=66051,q=2;AAAB\033\\'
+            # RGB 1,2,3 encodes image ID 66051. U+10EEEE is F4 8E BB AE in UTF-8.
+            # The first row uses U+0305 (0) and U+030D (1) for source coordinates.
+            printf '\033[2;1H\033[38;2;1;2;3m\364\216\273\256\314\205\314\205\364\216\273\256\314\205\314\215\033[0m'
+            # The second copy uses a contiguous
+… (truncated, 17 more lines)
+```
+#### When
+```shell
+${atago} run --report console missing.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `got 1 images, need at least 2`
 
 ## atago self-hosting / security
 Source: `test/e2e/atago/security.atago.yaml`

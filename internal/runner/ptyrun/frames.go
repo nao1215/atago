@@ -37,6 +37,10 @@ func (d *sessionDriver) waitFrames(ctx context.Context, es *spec.PTYExpectScreen
 	}
 	o := &frameObserver{selective: si.Where != nil, region: region, end: time.Now().Add(window), seen: map[[32]byte]bool{}, limit: limit}
 	g.mu.Lock()
+	o.virtual = make(map[virtualFrame]bool)
+	for key := range g.virtualFrames(cells) {
+		o.virtual[key] = true
+	}
 	g.observer = o
 	g.mu.Unlock()
 	timer := time.NewTimer(window)

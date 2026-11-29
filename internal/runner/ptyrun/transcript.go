@@ -65,6 +65,7 @@ func startTranscriptDrain(rw io.ReadWriter, p *spec.PTY) *transcriptDrain {
 		modes:     map[int]bool{},
 	}
 	queries := newTerminalQueries(p, writerFunc(t.write))
+	queries.screenAt = t.screenAt
 	if e, ok := rw.(replyEncoder); ok {
 		queries.encodeGraphicsReply = e.EncodeReply
 	}
@@ -141,6 +142,23 @@ func startTranscriptDrain(rw io.ReadWriter, p *spec.PTY) *transcriptDrain {
 	}()
 	<-reading
 	return t
+}
+
+// screenAt renders a consumed prefix for frame observation. The reader appends
+// a whole read before processing its commands, so currentScreen could expose
+// text drawn after the particular transfer being observed.
+func (t *transcriptDrain) screenAt(n int) [][]runner.ScreenCell {
+	t.mu.Lock()
+	snap := append([]byte(nil), t.transcript[:min(n, len(t.transcript))]...)
+	var sizes []screenResize
+	for _, r := range t.resizes {
+		if r.offset <= len(snap) {
+			sizes = append(sizes, r)
+		}
+	}
+	t.mu.Unlock()
+	_, cells := renderScreenCells(snap, t.p, sizes)
+	return cells
 }
 
 func (t *transcriptDrain) write(b []byte) (int, error) {

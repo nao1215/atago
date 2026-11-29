@@ -140,7 +140,9 @@ func renderScreenCells(transcript []byte, p *spec.PTY, resizes []screenResize) (
 			if c == nil || c.Width == 0 {
 				continue
 			}
-			row = append(row, glyphCell(c))
+			cell := glyphCell(c)
+			cell.Col, cell.Width = x+1, c.Width
+			row = append(row, cell)
 		}
 		grid = append(grid, row)
 	}
@@ -176,6 +178,7 @@ func glyphCell(c *uv.Cell) runner.ScreenCell {
 	attrs := c.Style.Attrs
 	return runner.ScreenCell{
 		Content:   content,
+		Kitty:     kittyPlaceholder(c),
 		FG:        colorToIndex(c.Style.Fg),
 		BG:        colorToIndex(c.Style.Bg),
 		Bold:      attrs&uv.AttrBold != 0,

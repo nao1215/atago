@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/x/vt"
 	"github.com/hinshun/vt10x"
 
+	"github.com/nao1215/atago/internal/runner"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -37,6 +38,10 @@ const vt102DA1 = "\x1b[?6c"
 // supplements vt10x with the missing DA1/DECID replies Yazi expects at startup.
 type terminalQueries struct {
 	graphicsTerm *vt.Emulator
+	// screenAt supplies the same grapheme-aware replay as final assertions,
+	// bounded to the consumed prefix even when a read contains several frames.
+	screenAt func(int) [][]runner.ScreenCell
+	consumed int
 	// mu guards term. consume runs on the drain goroutine while resize is
 	// called from the session goroutine (#379), so the emulator has two writers
 	// even though each is single-threaded on its own.
@@ -90,6 +95,12 @@ func newTerminalQueries(p *spec.PTY, w io.Writer) *terminalQueries {
 			_ = pw.Close()
 		}
 		t.graphics.cursor = func() (int, int) { t.mu.Lock(); defer t.mu.Unlock(); c := t.term.Cursor(); return c.Y + 1, c.X + 1 }
+		t.graphics.screen = func() [][]runner.ScreenCell {
+			if t.screenAt == nil {
+				return nil
+			}
+			return t.screenAt(t.consumed)
+		}
 	}
 	return t
 }
@@ -157,6 +168,7 @@ func (t *terminalQueries) feed(b []byte) {
 	if len(b) == 0 {
 		return
 	}
+	t.consumed += len(b)
 	t.mu.Lock()
 	sanitized := t.sanitize.feed(b)
 	writeQueryTerminal(t.term, sanitized)
@@ -164,6 +176,11 @@ func (t *terminalQueries) feed(b []byte) {
 		_, _ = t.graphicsTerm.Write(sanitized)
 	}
 	t.mu.Unlock()
+	if t.graphics != nil {
+		t.graphics.mu.Lock()
+		t.graphics.observeVirtualFrames()
+		t.graphics.mu.Unlock()
+	}
 }
 
 func (t *terminalQueries) answer(q queryKind) {

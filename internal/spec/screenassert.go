@@ -26,11 +26,15 @@ type ScreenAssert struct {
 	// number, id range, or all; a delete by screen position, z-index, or
 	// animation frame is not followed.
 	Images *ScreenImages `yaml:"images,omitempty"`
+	// Geometry composes with text, attributes, and images on the same frame.
+	Geometry []ScreenGeometry `yaml:"geometry,omitempty"`
 }
 
 // ScreenImages checks the images on a pty step's screen, in the order they
 // were sent. Every set field must hold.
 type ScreenImages struct {
+	// Regions checks each text-delimited block independently of other pictures.
+	Regions []ScreenImageRegion `yaml:"regions,omitempty"`
 	// Within requires every recorded placement to fit wholly inside this region.
 	Where  *ImageRegion `yaml:"where,omitempty"`
 	Within *ImageRegion `yaml:"within,omitempty"`
@@ -83,6 +87,9 @@ func (si *ScreenImage) ImageAssert(label string) *ImageAssert {
 // Describe renders the images check as a phrase for explain and doc.
 func (si *ScreenImages) Describe() string {
 	var parts []string
+	for _, r := range si.Regions {
+		parts = append(parts, fmt.Sprintf("at least %d image(s) after each /%s/ before /%s/", r.MinCount, r.After, r.Before))
+	}
 	if si.Where != nil {
 		parts = append(parts, fmt.Sprintf("images in region %+v", *si.Where))
 	}

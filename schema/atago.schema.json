@@ -2195,6 +2195,11 @@
                         "required": [
                           "attrs"
                         ]
+                      },
+                      {
+                        "required": [
+                          "geometry"
+                        ]
                       }
                     ],
                     "not": {
@@ -2571,6 +2576,41 @@
                             ]
                           }
                         }
+                      },
+                      "regions": {
+                        "type": "array",
+                        "description": "Every row matching after starts a block ending before the next after or before row. Both boundary rows are excluded; no starts or a missing last boundary fails.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "after": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "minLength": 1
+                            },
+                            "before": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "minLength": 1
+                            },
+                            "min_count": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "after",
+                            "before",
+                            "min_count"
+                          ]
+                        }
                       }
                     }
                   },
@@ -2604,6 +2644,14 @@
                               "string",
                               "time"
                             ]
+                          },
+                          "path": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ],
+                            "description": "Optional sort key JSONPath, defaulting to the outer identity path."
                           }
                         },
                         "required": [
@@ -2638,11 +2686,79 @@
                               "number",
                               "boolean"
                             ]
+                          },
+                          "json_lines": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ]
+                            },
+                            "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
+                          },
+                          "path": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ],
+                            "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
                           }
                         },
                         "required": [
                           "relation"
+                        ],
+                        "oneOf": [
+                          {
+                            "required": [
+                              "values"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "file"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "from"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "json_lines"
+                            ]
+                          }
+                        ],
+                        "allOf": [
+                          {
+                            "if": {
+                              "required": [
+                                "path"
+                              ]
+                            },
+                            "then": {
+                              "required": [
+                                "json_lines"
+                              ]
+                            }
+                          }
                         ]
+                      },
+                      "from": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": [
+                            "string",
+                            "number",
+                            "boolean"
+                          ]
+                        },
+                        "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
                       }
                     }
                   },
@@ -2652,6 +2768,180 @@
                       "number",
                       "boolean"
                     ]
+                  },
+                  "geometry": {
+                    "type": "array",
+                    "description": "Compare actual screen cell measurements. Columns are 1-based; end_column is exclusive. Matches must cover whole graphemes and be unique unless occurrence is set.",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "left": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "matches": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "minLength": 1
+                            },
+                            "row": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "occurrence": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "measure": {
+                              "enum": [
+                                "column",
+                                "end_column",
+                                "width"
+                              ]
+                            },
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "oneOf": [
+                            {
+                              "required": [
+                                "value"
+                              ],
+                              "not": {
+                                "anyOf": [
+                                  {
+                                    "required": [
+                                      "matches"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "row"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "occurrence"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "measure"
+                                    ]
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "required": [
+                                "matches",
+                                "measure"
+                              ],
+                              "not": {
+                                "required": [
+                                  "value"
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "op": {
+                          "enum": [
+                            "eq",
+                            "lt",
+                            "lte",
+                            "gt",
+                            "gte"
+                          ]
+                        },
+                        "right": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "matches": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ],
+                              "minLength": 1
+                            },
+                            "row": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "occurrence": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "measure": {
+                              "enum": [
+                                "column",
+                                "end_column",
+                                "width"
+                              ]
+                            },
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "oneOf": [
+                            {
+                              "required": [
+                                "value"
+                              ],
+                              "not": {
+                                "anyOf": [
+                                  {
+                                    "required": [
+                                      "matches"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "row"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "occurrence"
+                                    ]
+                                  },
+                                  {
+                                    "required": [
+                                      "measure"
+                                    ]
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "required": [
+                                "matches",
+                                "measure"
+                              ],
+                              "not": {
+                                "required": [
+                                  "value"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "left",
+                        "op",
+                        "right"
+                      ]
+                    }
                   }
                 }
               },
@@ -2913,6 +3203,11 @@
                                 {
                                   "required": [
                                     "attrs"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "geometry"
                                   ]
                                 }
                               ],
@@ -3290,6 +3585,41 @@
                                       ]
                                     }
                                   }
+                                },
+                                "regions": {
+                                  "type": "array",
+                                  "description": "Every row matching after starts a block ending before the next after or before row. Both boundary rows are excluded; no starts or a missing last boundary fails.",
+                                  "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "after": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ],
+                                        "minLength": 1
+                                      },
+                                      "before": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ],
+                                        "minLength": 1
+                                      },
+                                      "min_count": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "after",
+                                      "before",
+                                      "min_count"
+                                    ]
+                                  }
                                 }
                               }
                             },
@@ -3323,6 +3653,14 @@
                                         "string",
                                         "time"
                                       ]
+                                    },
+                                    "path": {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ],
+                                      "description": "Optional sort key JSONPath, defaulting to the outer identity path."
                                     }
                                   },
                                   "required": [
@@ -3357,11 +3695,79 @@
                                         "number",
                                         "boolean"
                                       ]
+                                    },
+                                    "json_lines": {
+                                      "type": "array",
+                                      "minItems": 1,
+                                      "items": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ]
+                                      },
+                                      "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
+                                    },
+                                    "path": {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ],
+                                      "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
                                     }
                                   },
                                   "required": [
                                     "relation"
+                                  ],
+                                  "oneOf": [
+                                    {
+                                      "required": [
+                                        "values"
+                                      ]
+                                    },
+                                    {
+                                      "required": [
+                                        "file"
+                                      ]
+                                    },
+                                    {
+                                      "required": [
+                                        "from"
+                                      ]
+                                    },
+                                    {
+                                      "required": [
+                                        "json_lines"
+                                      ]
+                                    }
+                                  ],
+                                  "allOf": [
+                                    {
+                                      "if": {
+                                        "required": [
+                                          "path"
+                                        ]
+                                      },
+                                      "then": {
+                                        "required": [
+                                          "json_lines"
+                                        ]
+                                      }
+                                    }
                                   ]
+                                },
+                                "from": {
+                                  "type": "array",
+                                  "minItems": 1,
+                                  "items": {
+                                    "type": [
+                                      "string",
+                                      "number",
+                                      "boolean"
+                                    ]
+                                  },
+                                  "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
                                 }
                               }
                             },
@@ -3371,6 +3777,180 @@
                                 "number",
                                 "boolean"
                               ]
+                            },
+                            "geometry": {
+                              "type": "array",
+                              "description": "Compare actual screen cell measurements. Columns are 1-based; end_column is exclusive. Matches must cover whole graphemes and be unique unless occurrence is set.",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "left": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "matches": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ],
+                                        "minLength": 1
+                                      },
+                                      "row": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "occurrence": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "measure": {
+                                        "enum": [
+                                          "column",
+                                          "end_column",
+                                          "width"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "oneOf": [
+                                      {
+                                        "required": [
+                                          "value"
+                                        ],
+                                        "not": {
+                                          "anyOf": [
+                                            {
+                                              "required": [
+                                                "matches"
+                                              ]
+                                            },
+                                            {
+                                              "required": [
+                                                "row"
+                                              ]
+                                            },
+                                            {
+                                              "required": [
+                                                "occurrence"
+                                              ]
+                                            },
+                                            {
+                                              "required": [
+                                                "measure"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "required": [
+                                          "matches",
+                                          "measure"
+                                        ],
+                                        "not": {
+                                          "required": [
+                                            "value"
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "op": {
+                                    "enum": [
+                                      "eq",
+                                      "lt",
+                                      "lte",
+                                      "gt",
+                                      "gte"
+                                    ]
+                                  },
+                                  "right": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "matches": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ],
+                                        "minLength": 1
+                                      },
+                                      "row": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "occurrence": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "measure": {
+                                        "enum": [
+                                          "column",
+                                          "end_column",
+                                          "width"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "oneOf": [
+                                      {
+                                        "required": [
+                                          "value"
+                                        ],
+                                        "not": {
+                                          "anyOf": [
+                                            {
+                                              "required": [
+                                                "matches"
+                                              ]
+                                            },
+                                            {
+                                              "required": [
+                                                "row"
+                                              ]
+                                            },
+                                            {
+                                              "required": [
+                                                "occurrence"
+                                              ]
+                                            },
+                                            {
+                                              "required": [
+                                                "measure"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "required": [
+                                          "matches",
+                                          "measure"
+                                        ],
+                                        "not": {
+                                          "required": [
+                                            "value"
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "left",
+                                  "op",
+                                  "right"
+                                ]
+                              }
                             }
                           }
                         }
@@ -4513,6 +5093,14 @@
                     "string",
                     "time"
                   ]
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ],
+                  "description": "Optional sort key JSONPath, defaulting to the outer identity path."
                 }
               },
               "required": [
@@ -4547,11 +5135,79 @@
                     "number",
                     "boolean"
                   ]
+                },
+                "json_lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ],
+                  "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
                 }
               },
               "required": [
                 "relation"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "values"
+                  ]
+                },
+                {
+                  "required": [
+                    "file"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "json_lines"
+                  ]
+                }
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "path"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "json_lines"
+                    ]
+                  }
+                }
               ]
+            },
+            "from": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
             }
           }
         }
@@ -4874,6 +5530,41 @@
                   ]
                 }
               }
+            },
+            "regions": {
+              "type": "array",
+              "description": "Every row matching after starts a block ending before the next after or before row. Both boundary rows are excluded; no starts or a missing last boundary fails.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "after": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "minLength": 1
+                  },
+                  "before": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "minLength": 1
+                  },
+                  "min_count": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "after",
+                  "before",
+                  "min_count"
+                ]
+              }
             }
           }
         },
@@ -4907,6 +5598,14 @@
                     "string",
                     "time"
                   ]
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ],
+                  "description": "Optional sort key JSONPath, defaulting to the outer identity path."
                 }
               },
               "required": [
@@ -4941,12 +5640,254 @@
                     "number",
                     "boolean"
                   ]
+                },
+                "json_lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ],
+                  "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
                 }
               },
               "required": [
                 "relation"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "values"
+                  ]
+                },
+                {
+                  "required": [
+                    "file"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "json_lines"
+                  ]
+                }
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "path"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "json_lines"
+                    ]
+                  }
+                }
               ]
+            },
+            "from": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
             }
+          }
+        },
+        "geometry": {
+          "type": "array",
+          "description": "Compare actual screen cell measurements. Columns are 1-based; end_column is exclusive. Matches must cover whole graphemes and be unique unless occurrence is set.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "left": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "matches": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "minLength": 1
+                  },
+                  "row": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "occurrence": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "measure": {
+                    "enum": [
+                      "column",
+                      "end_column",
+                      "width"
+                    ]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "value"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "matches"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "row"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "occurrence"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "measure"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "required": [
+                      "matches",
+                      "measure"
+                    ],
+                    "not": {
+                      "required": [
+                        "value"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "op": {
+                "enum": [
+                  "eq",
+                  "lt",
+                  "lte",
+                  "gt",
+                  "gte"
+                ]
+              },
+              "right": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "matches": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "minLength": 1
+                  },
+                  "row": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "occurrence": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "measure": {
+                    "enum": [
+                      "column",
+                      "end_column",
+                      "width"
+                    ]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "value"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "matches"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "row"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "occurrence"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "measure"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "required": [
+                      "matches",
+                      "measure"
+                    ],
+                    "not": {
+                      "required": [
+                        "value"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "required": [
+              "left",
+              "op",
+              "right"
+            ]
           }
         }
       }
@@ -5144,6 +6085,14 @@
                     "string",
                     "time"
                   ]
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ],
+                  "description": "Optional sort key JSONPath, defaulting to the outer identity path."
                 }
               },
               "required": [
@@ -5178,11 +6127,79 @@
                     "number",
                     "boolean"
                   ]
+                },
+                "json_lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ],
+                  "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
                 }
               },
               "required": [
                 "relation"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "values"
+                  ]
+                },
+                {
+                  "required": [
+                    "file"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "json_lines"
+                  ]
+                }
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "path"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "json_lines"
+                    ]
+                  }
+                }
               ]
+            },
+            "from": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
             }
           }
         }
