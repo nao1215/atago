@@ -13,7 +13,48 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/nao1215/atago/internal/assert"
+	"github.com/nao1215/atago/internal/runner"
+	"github.com/nao1215/atago/internal/spec"
 )
+
+func TestKittyGraphics_VisibleCountRequiresPlacement(t *testing.T) {
+	t.Parallel()
+	transmit := apc("a=t,i=42,f=24,s=1,v=1;AAAB")
+	display := apc("a=T,i=42,f=24,s=1,v=1;AAAB")
+	for _, tc := range []struct {
+		name, commands string
+		visibleCount   int
+	}{
+		{"transmit only", transmit, 0},
+		{"default action transmits only", apc("i=42,f=24,s=1,v=1;AAAB"), 0},
+		{"transmit and display", display, 1},
+		{"place after transmit", transmit + apc("a=p,i=42"), 1},
+		{"display with unsupported geometry", apc("a=T,i=42,f=24,s=1,v=1,X=1;AAAB"), 1},
+		{"place with unsupported geometry", transmit + apc("a=p,i=42,X=1"), 1},
+		{"retransmit without placement", display + transmit, 0},
+		{"sixel inline placement", "\x1bPq#0;2;100;0;0~\x1b\\", 1},
+		{"iterm inline placement", "\x1b]1337;File=inline=1:" + b64(pngOf(t, []byte{0, 0, 1, 255}, 1, 1)) + "\a", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			g := newKittyGraphics()
+			g.consume([]byte(tc.commands))
+			res := &runner.Result{IsPTY: true, Images: g.snapshot(), ImagePlacements: g.snapshotScreen(nil)}
+			for _, visible := range []bool{false, true} {
+				count := 1 // v0.28.0 counts transmitted images by default.
+				if visible {
+					count = tc.visibleCount
+				}
+				si := &spec.ScreenImages{Count: &count, Visible: visible}
+				if cr := assert.Check(&spec.Assert{Screen: &spec.ScreenAssert{Images: si}}, res, assert.Env{}); !cr.OK {
+					t.Errorf("visible=%v: %+v", visible, cr)
+				}
+			}
+		})
+	}
+}
 
 // fourByTwo is a 4x2 RGBA picture: red, green, blue, white on both rows.
 func fourByTwo() []byte {

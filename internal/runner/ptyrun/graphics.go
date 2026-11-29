@@ -87,12 +87,13 @@ type kittyGraphics struct {
 // kittyImage is one recorded image with the names a program can later delete
 // or place it by.
 type kittyImage struct {
-	id          string // i=, "" when the program named none
-	number      string // I=, "" when the program named none
-	img         runner.TerminalImage
-	hidden      bool // deleted with a lower-case target: off screen, data kept
-	virtual     bool // U=1: only placeholder cells make this image visible
-	placementID uint32
+	id           string // i=, "" when the program named none
+	number       string // I=, "" when the program named none
+	img          runner.TerminalImage
+	hidden       bool // deleted with a lower-case target: off screen, data kept
+	hasPlacement bool // client created a placement, even with unsupported geometry
+	virtual      bool // U=1: only placeholder cells make this image visible
+	placementID  uint32
 }
 
 type apcState uint8
@@ -296,6 +297,7 @@ func (g *kittyGraphics) finish(t *kittyTransfer) {
 		img:    runner.TerminalImage{Width: b.Dx(), Height: b.Dy(), PNG: encoded.Bytes()},
 	}
 	if action(t.keys) == "T" {
+		rec.hasPlacement = true
 		g.setPlacement(&rec.img, t.keys)
 		rec.virtual = t.keys["U"] == "1"
 		rec.placementID = kittyPlacementID(t.keys)
@@ -431,6 +433,7 @@ func (g *kittyGraphics) place(keys map[string]string) {
 	if i >= 0 {
 		rec := g.images[i]
 		rec.hidden = false
+		rec.hasPlacement = true
 		g.setPlacement(&rec.img, keys)
 		rec.virtual = keys["U"] == "1"
 		rec.placementID = kittyPlacementID(keys)
@@ -498,7 +501,7 @@ func (g *kittyGraphics) snapshotScreen(cells [][]runner.ScreenCell) []runner.Ter
 	var out []runner.TerminalImage
 	placeholders := g.resolvePlaceholders(cells)
 	for _, im := range g.images {
-		if im.hidden {
+		if im.hidden || !im.hasPlacement {
 			continue
 		}
 		if im.virtual {
