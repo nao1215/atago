@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-11-29
+
 ### Bug Fixes
 
 - Restore v0.28.0 `screen.images` counts and pixel assertions: each transmitted image ID counts once, cached virtual images survive erased placeholders and alternate-screen exit, and explicit deletion/retransmission retains its previous meaning. Keep current placement tracking for `images.regions` and opt into placement-based counts and comparisons with `images.visible: true`.
