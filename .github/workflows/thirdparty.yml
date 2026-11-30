@@ -526,7 +526,30 @@ jobs:
       - name: Build atago
         run: go build -o ./dist/atago .
 
+      # Legs that install from the Ubuntu snapshot keep its package lists and
+      # .deb files in the Actions cache (see ATAGO_APT_CACHE_DIR in the script),
+      # so a slow snapshot host only costs the run that fills the cache. The key
+      # carries the runner image version because the packages an install has
+      # to download depend on what the image already ships.
+      - name: Compute the snapshot package cache key
+        id: apt-cache-key
+        if: contains(matrix.program.install, 'install_ubuntu_snapshot_packages.sh')
+        env:
+          PROGRAM: ${{ matrix.program.name }}
+          SCRIPT_HASH: ${{ hashFiles('scripts/install_ubuntu_snapshot_packages.sh') }}
+        run: echo "key=ubuntu-snapshot-${ATAGO_UBUNTU_SNAPSHOT_ID}-${ImageOS}-${ImageVersion}-${PROGRAM}-${SCRIPT_HASH}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the snapshot packages
+        id: apt-cache
+        if: steps.apt-cache-key.outputs.key != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ubuntu-snapshot
+          key: ${{ steps.apt-cache-key.outputs.key }}
+
       - name: Install ${{ matrix.program.name }} onto PATH
+        env:
+          ATAGO_APT_CACHE_DIR: ${{ runner.temp }}/ubuntu-snapshot
         # A hung download should fail this step with a clear name rather than
         # hold the job until its 20-minute timeout cancels it. The apt script
         # bounds its three attempts to 825 seconds, so 15 minutes covers its worst case.
@@ -541,6 +564,13 @@ jobs:
           mkdir -p "$(go env GOPATH)/bin"
           ${{ matrix.program.install }}
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Save the snapshot packages
+        if: steps.apt-cache-key.outputs.key != '' && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ubuntu-snapshot
+          key: ${{ steps.apt-cache-key.outputs.key }}
 
       - name: Run the ${{ matrix.program.name }} suite
         # --retry-failed 1 re-runs a failed scenario once, in a fresh workdir and
