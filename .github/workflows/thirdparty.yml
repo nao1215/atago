@@ -584,7 +584,7 @@ jobs:
       # private to _apt, while actions/cache archives them as the runner user.
       - name: Hand the snapshot packages to the runner user
         if: >-
-          !cancelled() && steps.apt-cache-key.outputs.prefix != '' &&
+          always() && steps.apt-cache-key.outputs.prefix != '' &&
           !(steps.apt-cache-complete.outputs.complete == 'true' && steps.install.outcome == 'success')
         env:
           CACHE_DIR: ${{ runner.temp }}/ubuntu-snapshot
@@ -592,7 +592,7 @@ jobs:
 
       - name: Save the snapshot packages
         if: >-
-          !cancelled() && steps.apt-cache-key.outputs.prefix != '' &&
+          always() && steps.apt-cache-key.outputs.prefix != '' &&
           !(steps.apt-cache-complete.outputs.complete == 'true' && steps.install.outcome == 'success')
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
