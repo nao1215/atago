@@ -99,9 +99,19 @@ fi
 # partial package list then fails with "has no installation candidate" however
 # often it is retried. --error-on=any makes a partial update a failure, and the
 # retry repeats the update rather than the install alone.
+#
+# Lists that one update fetched in full are marked, and a cached directory that
+# carries the mark skips the update: the snapshot cannot change under them, and
+# re-checking every index against a slow host spent a whole 90 second deadline
+# that the package download needed.
 fetch_once() {
-	sudo timeout --kill-after=10 90 apt-get "${apt_options[@]}" update --error-on=any &&
-		sudo timeout --kill-after=10 150 apt-get "${apt_options[@]}" install -y --no-install-recommends --download-only "$@"
+	if [ -z "$cache_dir" ] || [ ! -e "$cache_dir/lists-complete" ]; then
+		sudo timeout --kill-after=10 90 apt-get "${apt_options[@]}" update --error-on=any || return 1
+		if [ -n "$cache_dir" ]; then
+			sudo touch "$cache_dir/lists-complete"
+		fi
+	fi
+	sudo timeout --kill-after=10 150 apt-get "${apt_options[@]}" install -y --no-install-recommends --download-only "$@"
 }
 
 for attempt in 1 2 3; do
