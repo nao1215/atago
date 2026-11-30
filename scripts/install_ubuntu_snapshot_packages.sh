@@ -50,10 +50,13 @@ apt_options=(
 # ATAGO_APT_CACHE_DIR, when set, holds the package lists and the downloaded
 # .deb files instead of apt's own directories, so CI can keep them between runs
 # with actions/cache. A snapshot never changes, so lists and packages fetched
-# from it once stay correct for as long as the snapshot ID does. On a run that
-# restored them the install reads only that directory: on 2026-11-30 the
-# snapshot host served about 360 KB/s, `apt-get update` alone passed its 90
-# second deadline, and ffmpeg failed all three attempts twice in a row.
+# from it once stay correct for as long as the snapshot ID does. On 2026-11-30
+# the snapshot host served 80 to 360 KB/s: `apt-get update` alone passed its 90
+# second deadline, ffmpeg needed 63 MB of packages, and the leg failed all three
+# attempts in three runs in a row. CI saves the directory even when the install
+# fails, and apt resumes from the lists, packages and partial files already in
+# it, so a slow host only delays the run that finishes filling it. A directory
+# marked complete installs without contacting the host at all.
 cache_dir="${ATAGO_APT_CACHE_DIR:-}"
 if [ -n "$cache_dir" ]; then
 	sudo mkdir -p "$cache_dir/lists/partial" "$cache_dir/archives/partial"
@@ -63,23 +66,22 @@ if [ -n "$cache_dir" ]; then
 	)
 fi
 
-# Marks the cache directory as holding everything this install needed and hands
-# it to the invoking user, since actions/cache saves it without root.
 finish() {
 	if [ -n "$cache_dir" ]; then
 		sudo touch "$cache_dir/complete"
-		sudo chown -R "$(id -u):$(id -g)" "$cache_dir"
 	fi
 	exit 0
 }
 
 # --no-download fails rather than fetch when a package is missing from the
 # restored directory (a runner image that no longer ships one of its
-# dependencies, say), and the install then falls through to the network.
+# dependencies, say). The marker is dropped so a failed fetch below is not
+# saved as complete, and the install falls through to the network.
 if [ -n "$cache_dir" ] && [ -e "$cache_dir/complete" ]; then
 	if sudo apt-get "${apt_options[@]}" install -y --no-install-recommends --no-download "$@"; then
 		finish
 	fi
+	sudo rm -f "$cache_dir/complete"
 	echo "atago: the cached snapshot packages could not install '$*'; fetching from the snapshot" >&2
 fi
 

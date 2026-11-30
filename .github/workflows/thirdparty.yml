@@ -527,27 +527,42 @@ jobs:
         run: go build -o ./dist/atago .
 
       # Legs that install from the Ubuntu snapshot keep its package lists and
-      # .deb files in the Actions cache (see ATAGO_APT_CACHE_DIR in the script),
-      # so a slow snapshot host only costs the run that fills the cache. The key
-      # carries the runner image version because the packages an install has
-      # to download depend on what the image already ships.
+      # .deb files in the Actions cache (see ATAGO_APT_CACHE_DIR in the script).
+      # A run restores the newest entry for its prefix and, unless that entry
+      # was complete and installed, saves what it has under a key of its own,
+      # failed or not, so a snapshot host too slow for one run's deadlines is
+      # outlasted over a few. The prefix carries the runner image version
+      # because the packages an install has to download depend on what the
+      # image already ships.
       - name: Compute the snapshot package cache key
         id: apt-cache-key
         if: contains(matrix.program.install, 'install_ubuntu_snapshot_packages.sh')
         env:
           PROGRAM: ${{ matrix.program.name }}
           SCRIPT_HASH: ${{ hashFiles('scripts/install_ubuntu_snapshot_packages.sh') }}
-        run: echo "key=ubuntu-snapshot-${ATAGO_UBUNTU_SNAPSHOT_ID}-${ImageOS}-${ImageVersion}-${PROGRAM}-${SCRIPT_HASH}" >> "$GITHUB_OUTPUT"
+        run: echo "prefix=ubuntu-snapshot-${ATAGO_UBUNTU_SNAPSHOT_ID}-${ImageOS}-${ImageVersion}-${PROGRAM}-${SCRIPT_HASH}-" >> "$GITHUB_OUTPUT"
 
       - name: Restore the snapshot packages
         id: apt-cache
-        if: steps.apt-cache-key.outputs.key != ''
+        if: steps.apt-cache-key.outputs.prefix != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/ubuntu-snapshot
-          key: ${{ steps.apt-cache-key.outputs.key }}
+          key: ${{ steps.apt-cache-key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ${{ steps.apt-cache-key.outputs.prefix }}
+
+      - name: Check whether the restored packages are complete
+        id: apt-cache-complete
+        if: steps.apt-cache-key.outputs.prefix != ''
+        env:
+          CACHE_DIR: ${{ runner.temp }}/ubuntu-snapshot
+        run: |
+          if [ -e "${CACHE_DIR}/complete" ]; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Install ${{ matrix.program.name }} onto PATH
+        id: install
         env:
           ATAGO_APT_CACHE_DIR: ${{ runner.temp }}/ubuntu-snapshot
         # A hung download should fail this step with a clear name rather than
@@ -565,12 +580,24 @@ jobs:
           ${{ matrix.program.install }}
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
+      # apt leaves the files to root, and some of its partial directories are
+      # private to _apt, while actions/cache archives them as the runner user.
+      - name: Hand the snapshot packages to the runner user
+        if: >-
+          !cancelled() && steps.apt-cache-key.outputs.prefix != '' &&
+          !(steps.apt-cache-complete.outputs.complete == 'true' && steps.install.outcome == 'success')
+        env:
+          CACHE_DIR: ${{ runner.temp }}/ubuntu-snapshot
+        run: sudo chown -R "$(id -u):$(id -g)" "${CACHE_DIR}"
+
       - name: Save the snapshot packages
-        if: steps.apt-cache-key.outputs.key != '' && steps.apt-cache.outputs.cache-hit != 'true'
+        if: >-
+          !cancelled() && steps.apt-cache-key.outputs.prefix != '' &&
+          !(steps.apt-cache-complete.outputs.complete == 'true' && steps.install.outcome == 'success')
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/ubuntu-snapshot
-          key: ${{ steps.apt-cache-key.outputs.key }}
+          key: ${{ steps.apt-cache-key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Run the ${{ matrix.program.name }} suite
         # --retry-failed 1 re-runs a failed scenario once, in a fresh workdir and
