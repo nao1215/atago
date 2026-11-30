@@ -60,6 +60,7 @@ apt_options=(
 cache_dir="${ATAGO_APT_CACHE_DIR:-}"
 if [ -n "$cache_dir" ]; then
 	sudo mkdir -p "$cache_dir/lists/partial" "$cache_dir/archives/partial"
+	sudo rm -f "$cache_dir/offline-install"
 	apt_options+=(
 		-o "Dir::State::Lists=$cache_dir/lists"
 		-o "Dir::Cache::Archives=$cache_dir/archives"
@@ -79,6 +80,8 @@ finish() {
 # saved as complete, and the install falls through to the network.
 if [ -n "$cache_dir" ] && [ -e "$cache_dir/complete" ]; then
 	if sudo apt-get "${apt_options[@]}" install -y --no-install-recommends --no-download "$@"; then
+		# Tells CI the directory is unchanged and need not be saved again.
+		sudo touch "$cache_dir/offline-install"
 		finish
 	fi
 	sudo rm -f "$cache_dir/complete"
