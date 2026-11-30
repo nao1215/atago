@@ -47,6 +47,47 @@ apt_options=(
 	-o "DPkg::Lock::Timeout=60"
 )
 
+# ATAGO_APT_CACHE_DIR, when set, holds the package lists and the downloaded
+# .deb files instead of apt's own directories, so CI can keep them between runs
+# with actions/cache. A snapshot never changes, so lists and packages fetched
+# from it once stay correct for as long as the snapshot ID does. On 2026-11-30
+# the snapshot host served 80 to 360 KB/s: `apt-get update` alone passed its 90
+# second deadline, ffmpeg needed 63 MB of packages, and the leg failed all three
+# attempts in three runs in a row. CI saves the directory even when the install
+# fails, and apt resumes from the lists, packages and partial files already in
+# it, so a slow host only delays the run that finishes filling it. A directory
+# marked complete installs without contacting the host at all.
+cache_dir="${ATAGO_APT_CACHE_DIR:-}"
+if [ -n "$cache_dir" ]; then
+	sudo mkdir -p "$cache_dir/lists/partial" "$cache_dir/archives/partial"
+	sudo rm -f "$cache_dir/offline-install"
+	apt_options+=(
+		-o "Dir::State::Lists=$cache_dir/lists"
+		-o "Dir::Cache::Archives=$cache_dir/archives"
+	)
+fi
+
+finish() {
+	if [ -n "$cache_dir" ]; then
+		sudo touch "$cache_dir/complete"
+	fi
+	exit 0
+}
+
+# --no-download fails rather than fetch when a package is missing from the
+# restored directory (a runner image that no longer ships one of its
+# dependencies, say). The marker is dropped so a failed fetch below is not
+# saved as complete, and the install falls through to the network.
+if [ -n "$cache_dir" ] && [ -e "$cache_dir/complete" ]; then
+	if sudo apt-get "${apt_options[@]}" install -y --no-install-recommends --no-download "$@"; then
+		# Tells CI the directory is unchanged and need not be saved again.
+		sudo touch "$cache_dir/offline-install"
+		finish
+	fi
+	sudo rm -f "$cache_dir/complete"
+	echo "atago: the cached snapshot packages could not install '$*'; fetching from the snapshot" >&2
+fi
+
 # The snapshot host still 5xxes under load, so the whole update + download is
 # retried as well. Each network phase also has a deadline: a transfer that
 # trickles along never trips the connection timeout, and without a deadline it
@@ -61,15 +102,25 @@ apt_options=(
 # partial package list then fails with "has no installation candidate" however
 # often it is retried. --error-on=any makes a partial update a failure, and the
 # retry repeats the update rather than the install alone.
+#
+# Lists that one update fetched in full are marked, and a cached directory that
+# carries the mark skips the update: the snapshot cannot change under them, and
+# re-checking every index against a slow host spent a whole 90 second deadline
+# that the package download needed.
 fetch_once() {
-	sudo timeout --kill-after=10 90 apt-get "${apt_options[@]}" update --error-on=any &&
-		sudo timeout --kill-after=10 150 apt-get "${apt_options[@]}" install -y --no-install-recommends --download-only "$@"
+	if [ -z "$cache_dir" ] || [ ! -e "$cache_dir/lists-complete" ]; then
+		sudo timeout --kill-after=10 90 apt-get "${apt_options[@]}" update --error-on=any || return 1
+		if [ -n "$cache_dir" ]; then
+			sudo touch "$cache_dir/lists-complete"
+		fi
+	fi
+	sudo timeout --kill-after=10 150 apt-get "${apt_options[@]}" install -y --no-install-recommends --download-only "$@"
 }
 
 for attempt in 1 2 3; do
 	if fetch_once "$@"; then
 		sudo apt-get "${apt_options[@]}" install -y --no-install-recommends "$@"
-		exit 0
+		finish
 	fi
 	if [ "$attempt" -lt 3 ]; then
 		echo "atago: apt update + download of '$*' failed or passed its deadline (attempt $attempt/3); retrying in $((attempt * 15))s" >&2

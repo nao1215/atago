@@ -526,7 +526,35 @@ jobs:
       - name: Build atago
         run: go build -o ./dist/atago .
 
+      # Legs that install from the Ubuntu snapshot keep its package lists and
+      # .deb files in the Actions cache (see ATAGO_APT_CACHE_DIR in the script).
+      # A run restores the newest entry for its prefix and, unless the install
+      # came entirely from that entry, saves what it has under a key of its own,
+      # failed or not, so a snapshot host too slow for one run's deadlines is
+      # outlasted over a few. The prefix carries the runner image version
+      # because the packages an install has to download depend on what the
+      # image already ships.
+      - name: Compute the snapshot package cache key
+        id: apt-cache-key
+        if: contains(matrix.program.install, 'install_ubuntu_snapshot_packages.sh')
+        env:
+          PROGRAM: ${{ matrix.program.name }}
+          SCRIPT_HASH: ${{ hashFiles('scripts/install_ubuntu_snapshot_packages.sh') }}
+        run: echo "prefix=ubuntu-snapshot-${ATAGO_UBUNTU_SNAPSHOT_ID}-${ImageOS}-${ImageVersion}-${PROGRAM}-${SCRIPT_HASH}-" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the snapshot packages
+        id: apt-cache
+        if: steps.apt-cache-key.outputs.prefix != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ubuntu-snapshot
+          key: ${{ steps.apt-cache-key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ${{ steps.apt-cache-key.outputs.prefix }}
+
       - name: Install ${{ matrix.program.name }} onto PATH
+        id: install
+        env:
+          ATAGO_APT_CACHE_DIR: ${{ runner.temp }}/ubuntu-snapshot
         # A hung download should fail this step with a clear name rather than
         # hold the job until its 20-minute timeout cancels it. The apt script
         # bounds its three attempts to 825 seconds, so 15 minutes covers its worst case.
@@ -541,6 +569,39 @@ jobs:
           mkdir -p "$(go env GOPATH)/bin"
           ${{ matrix.program.install }}
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      # The script marks an install that the restored directory satisfied
+      # without the network. Only that leaves nothing new to save: a run that
+      # fell back to the snapshot (a runner image that dropped one of the
+      # cached dependencies, say) saves what it fetched.
+      - name: Check whether the install needed the network
+        id: apt-cache-offline
+        if: always() && steps.apt-cache-key.outputs.prefix != ''
+        env:
+          CACHE_DIR: ${{ runner.temp }}/ubuntu-snapshot
+        run: |
+          if [ -e "${CACHE_DIR}/offline-install" ]; then
+            echo "offline=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # apt leaves the files to root, and some of its partial directories are
+      # private to _apt, while actions/cache archives them as the runner user.
+      - name: Hand the snapshot packages to the runner user
+        if: >-
+          always() && steps.apt-cache-key.outputs.prefix != '' &&
+          steps.apt-cache-offline.outputs.offline != 'true'
+        env:
+          CACHE_DIR: ${{ runner.temp }}/ubuntu-snapshot
+        run: sudo chown -R "$(id -u):$(id -g)" "${CACHE_DIR}"
+
+      - name: Save the snapshot packages
+        if: >-
+          always() && steps.apt-cache-key.outputs.prefix != '' &&
+          steps.apt-cache-offline.outputs.offline != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ubuntu-snapshot
+          key: ${{ steps.apt-cache-key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Run the ${{ matrix.program.name }} suite
         # --retry-failed 1 re-runs a failed scenario once, in a fresh workdir and
