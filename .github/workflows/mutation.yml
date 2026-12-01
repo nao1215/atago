@@ -1,19 +1,14 @@
 name: Mutation
 
-# Mutation testing rewrites one expression at a time (a comparison, an
+# Mutation testing changes one expression at a time (a comparison, an
 # arithmetic operator, an increment) and checks that some test fails. A mutant
-# that survives marks logic no assertion looks at. It reruns the package tests
-# once per mutant, so it is too slow for every pull request:
+# that survives marks logic no assertion looks at. gomagi holds every mutant of
+# a package in one test binary and runs only the tests that reach each one.
 #
-# - Weekly, each package below is mutated in full, one job per package so the
-#   timeout follows that package's own test time. The list holds the packages
-#   that compute something (the report formats, assertions, the spec loader and
-#   YAML, snapshots, expansion, the security policy); the process runners, the
-#   engine and the CLI wiring are left out because their tests start real
-#   processes and terminals, which makes a run per mutant take hours.
-# - On a pull request, only the lines it changes are mutated. gremlins compares
-#   the paths `git diff` prints with the files it mutates as given, so this run
-#   starts from the module root; started from ./internal/<pkg> it finds 0 mutants.
+# - On a pull request, only the lines it changes are mutated (--diff).
+# - Weekly, the whole module is mutated, split into four shards that run in
+#   parallel. A full run takes about 24 minutes with 4 workers on a 32-CPU
+#   workstation, so it is too slow for every pull request.
 #
 # The scores are measured, not gated: doc/testing.md records the first full run.
 on:
@@ -36,17 +31,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  GREMLINS_VERSION: v0.6.0
-  # Address-space cap per process, in KiB (4 GiB). Some mutants turn a loop
-  # that appends into an endless one (internal/security's masker writes "***"
-  # forever when its inner bound is negated). Uncapped, two such test binaries
-  # fill the runner's memory long before the per-mutant timeout, and the
-  # runner is shut down mid-job with no log. Capped, the binary dies with
-  # "out of memory" within a second and gremlins records the mutant as killed.
-  # The unit tests of every package here pass well under this cap.
-  MUTANT_MEMORY_KIB: "4194304"
-
 jobs:
   diff:
     name: mutation (changed lines)
@@ -61,56 +45,27 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
-      - name: Install gremlins
-        timeout-minutes: 5
-        run: bash ./scripts/retry.sh go install "github.com/go-gremlins/gremlins/cmd/gremlins@${GREMLINS_VERSION}"
-      # gremlins v0.6.0 runs a plain `git diff --merge-base` and treats each
-      # hunk's added lines as one contiguous range starting after the leading
-      # context, so with the default 3 lines of context a second edit further
-      # down the same hunk falls outside that range and is never mutated.
-      # Zero context makes every run of added lines its own hunk.
+      - uses: nao1215/setup-gomagi@9477e2d6387b7f41b36c6ec184284d5c1b5a9676 # v0.1.0
       - name: Mutate the lines this pull request changes
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          git config diff.context 0
-          ulimit -v "$MUTANT_MEMORY_KIB"
-          gremlins unleash --diff "$BASE_SHA" --workers 2 --timeout-coefficient 10 --output mutation.json .
+        run: gomagi run --workers 4 --diff "$BASE_SHA" --output mutation.html ./...
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: mutation-diff
-          path: mutation.json
+          path: mutation.html
           if-no-files-found: ignore
 
-  package:
-    name: mutation (${{ matrix.pkg }})
+  full:
+    name: mutation (shard ${{ matrix.shard }}/4)
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 4
       matrix:
-        pkg:
-          - artifact
-          - assert
-          - assertdesc
-          - diag
-          - explain
-          - fixture
-          - fsdelta
-          - generator
-          - loader
-          - manifest
-          - plural
-          - report
-          - scrub
-          - security
-          - snapshot
-          - spec
-          - store
-          - yaml
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -118,18 +73,14 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
-      - name: Install gremlins
-        timeout-minutes: 5
-        run: bash ./scripts/retry.sh go install "github.com/go-gremlins/gremlins/cmd/gremlins@${GREMLINS_VERSION}"
-      - name: Mutate the package
+      - uses: nao1215/setup-gomagi@9477e2d6387b7f41b36c6ec184284d5c1b5a9676 # v0.1.0
+      - name: Mutate one shard of the module
         env:
-          PKG: ${{ matrix.pkg }}
-        run: |
-          ulimit -v "$MUTANT_MEMORY_KIB"
-          gremlins unleash --workers 2 --timeout-coefficient 10 --output "mutation-${PKG}.json" "./internal/${PKG}"
+          SHARD: ${{ matrix.shard }}
+        run: gomagi run --workers 4 --shard "${SHARD}/4" --output "mutation-${SHARD}.html" ./...
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: mutation-${{ matrix.pkg }}
-          path: mutation-${{ matrix.pkg }}.json
+          name: mutation-shard-${{ matrix.shard }}
+          path: mutation-${{ matrix.shard }}.html
           if-no-files-found: ignore

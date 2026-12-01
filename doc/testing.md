@@ -47,37 +47,17 @@ Go fuzz targets cover the inputs atago parses: spec YAML and the loader, `${...}
 
 ## Mutation testing
 
-[gremlins](https://github.com/go-gremlins/gremlins) v0.6.0 rewrites one expression at a time (a comparison, an arithmetic operator, an increment) and reruns the package tests. A mutant that no test notices "lived" and marks logic no assertion looks at; some of them are equivalent (the rewrite changes nothing observable), so the score is not expected to reach 100%.
+[gomagi](https://github.com/nao1215/gomagi) rewrites one expression at a time (a comparison, an arithmetic operator, an increment) and checks that some test fails. It holds every mutant of a package in one test binary and runs only the tests whose coverage reaches each mutant. A mutant that no test notices "lived" and marks logic no assertion looks at; some of them are equivalent (the rewrite changes nothing observable), so the score is not expected to reach 100%.
 
-The [Mutation workflow](../.github/workflows/mutation.yml) mutates every line a pull request changes, from the module root, and mutates the packages below in full every week, one job per package. The process runners, the engine and the CLI wiring are not in the weekly list: their tests start real processes and terminals, so a run per mutant would take hours. Neither run is a gate yet; the numbers below are the baseline a later gate must not fall under.
+The [Mutation workflow](../.github/workflows/mutation.yml) mutates every line a pull request changes, and mutates the whole module every week in four shards. Neither run is a gate yet; the numbers below are the baseline a later gate must not fall under.
 
-Reproduce one package locally with `gremlins unleash --workers 4 --timeout-coefficient 10 ./internal/<pkg>`, and a change with `gremlins unleash --diff origin/main .` (run from the root: started from `./internal/<pkg>`, `--diff` matches no file and reports 0 mutants).
+Reproduce the whole module locally with `gomagi run ./...`, one package with `gomagi run ./internal/<pkg>`, and a change with `gomagi run --diff origin/main ./...` (install it with `go install github.com/nao1215/gomagi/cmd/gomagi@latest`).
 
-First full measurement, 2026-11-19, on main between v0.26.1 and v0.26.2 (4 workers, timeout coefficient 10). Score is killed / (killed + lived); not covered mutants sit on lines no test executes.
+First full measurement with gomagi v0.1.0, 2026-12-01, on main at 7b07674 (4 workers on a 32-CPU machine, about 24 minutes). Score is killed / (killed + lived); not covered mutants sit on lines no test executes.
 
-| Package | Killed | Lived | Not covered | Score |
-|---|---:|---:|---:|---:|
-| `internal/artifact` | 12 | 0 | 8 | 100.0% |
-| `internal/assert` | 615 | 103 | 119 | 85.7% |
-| `internal/assertdesc` | 123 | 2 | 78 | 98.4% |
-| `internal/diag` | 9 | 0 | 33 | 100.0% |
-| `internal/explain` | 84 | 26 | 12 | 76.4% |
-| `internal/fixture` | 18 | 4 | 3 | 81.8% |
-| `internal/fsdelta` | 14 | 1 | 2 | 93.3% |
-| `internal/generator` | 40 | 6 | 1 | 87.0% |
-| `internal/loader` | 785 | 105 | 62 | 88.2% |
-| `internal/manifest` | 47 | 3 | 5 | 94.0% |
-| `internal/plural` | 6 | 0 | 4 | 100.0% |
-| `internal/report` | 295 | 45 | 21 | 86.8% |
-| `internal/scrub` | 4 | 0 | 0 | 100.0% |
-| `internal/security` | 56 | 5 | 2 | 91.8% |
-| `internal/snapshot` | 22 | 1 | 0 | 95.7% |
-| `internal/spec` | 319 | 22 | 143 | 93.5% |
-| `internal/store` | 16 | 3 | 0 | 84.2% |
-| `internal/yaml` | 514 | 123 | 82 | 80.7% |
-| Total | 2979 | 449 | 575 | 86.9% |
-
-With the generated properties above, `internal/report` kills 297 and leaves 43 (87.4%): the two extra kills are the JUnit counters for unloadable specs and security violations.
+| Killed | Lived | Not covered | Timed out | Score |
+|---:|---:|---:|---:|---:|
+| 5862 | 1620 | 566 | 156 | 78.3% |
 
 ## Benchmarks
 
