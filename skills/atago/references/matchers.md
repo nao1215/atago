@@ -24,10 +24,14 @@ scenarios:
             contains: ready
             not_contains: [error, panic]
             matches: '[0-9]+\.[0-9]+\.[0-9]+'
-      # equals is the whole stream, without the trailing newline.
+      # equals is the whole stream, with CRLF read as LF and one trailing
+      # newline ignored. equals_bytes compares the bytes as captured.
       - assert:
           stdout:
             equals: release 1.2.3 ready
+      - assert:
+          stdout:
+            equals_bytes: "release 1.2.3 ready\n"
       # line narrows the stream to one 1-based line before matching.
       - assert:
           stdout:
@@ -57,26 +61,46 @@ scenarios:
           path: out/report.json
           content: |
             {"name":"ada","items":[1,2,3]}
+      # A file takes the stdout matchers; the text matchers combine with
+      # each other and with exists.
       - assert:
           file:
             path: out/report.json
             exists: true
+            contains: ada
+            not_contains: error
+      # A whole-file comparison is byte for byte: equals_bytes, not_equals_bytes.
       - assert:
           file:
             path: out/report.json
-            contains: ada
-      # json takes a JSONPath and a check, or a list of them.
+            not_equals_bytes: ""
+      # json takes a JSONPath and a check, or a list of them. A lower bound
+      # (gt/gte) and an upper bound (lt/lte) can bound a range together.
       - assert:
           file:
             path: out/report.json
             json:
               - {path: "$.name", equals: ada}
               - {path: "$.items", length: 3}
+              - {path: "$.items[0]", gte: 1, lt: 10}
       - assert:
           dir:
             path: out
             contains: [report.json]
             not_contains: [secret.key]
+
+  - name: permission bits
+    skip: {os: windows}   # Windows keeps no POSIX permission bits
+    steps:
+      - fixture:
+          path: deploy.sh
+          content: "#!/bin/sh\n"
+          mode: "0750"
+      - assert:
+          file:
+            path: deploy.sh
+            mode: "0750"
+            executable: true
 ```
 
 <!-- verify: run -->
@@ -89,6 +113,7 @@ More matchers, one runnable spec each:
 - `snapshot:` and `scrub:`, golden files: examples/snapshot.atago.yaml, examples/scrub.atago.yaml.
 - `permutation_of` and `subset_of`, lines in any order: examples/run_and_assert.atago.yaml.
 - `size`, `min_count`, `max_count`: examples/count_and_size.atago.yaml.
+- `screen.images` with `min_count`/`max_count`, `min_frames`/`max_frames`, `min_fps`/`max_fps` (`max_frames: 0` means the image holds still): examples/pty_screen.atago.yaml and the reference.
 - `json` with `gt`, `lt`, and `yaml`: examples/json_and_yaml.atago.yaml.
 - `pty:` sessions and `screen:` for prompts and TUIs: examples/pty.atago.yaml, examples/pty_screen.atago.yaml.
 - `store:` and `${name}`, a value from one step used in a later one: examples/store_and_variables.atago.yaml.
@@ -98,6 +123,11 @@ The examples live at https://github.com/nao1215/atago/tree/main/examples.
 Traps:
 
 - `matches`, `not_matches`, and a pty `expect:` are Go regular expressions. Escape `[`, `(`, `.`, and `?` when you mean them literally. Write them in single quotes so YAML keeps the backslashes.
-- A `file:` assert takes the `stdout:` matchers plus `exists`, `executable`, `equals_file`, and the size bounds. `contains`, `not_contains`, `matches`, and `not_matches` combine, and `exists` and `executable` combine with them. Any other content matcher (`equals`, `json`, `snapshot`, ...) stands alone (`ATG2104`). The text matchers read a file as written, CRLF and a trailing newline included. For a whole-file comparison write `equals_bytes` (byte for byte); `equals` on a file is byte-exact today but warns (ATG2109), because from v1.0.0 it ignores CRLF and one trailing newline as on `stdout:`. `equals_bytes` also works on `stdout:` and the other streams when the bytes themselves are the contract.
+- A `file:` assert takes the `stdout:` matchers plus `exists`, `executable`, `mode`, `equals_file`, and the size bounds. `contains`, `not_contains`, `matches`, and `not_matches` combine, and `exists` and `executable` combine with them. Any other content matcher (`equals_bytes`, `json`, `snapshot`, ...) stands alone (`ATG2104`). The text matchers read a file as written, CRLF and a trailing newline included. Compare a whole file with `equals_bytes` or `not_equals_bytes`. `mode: "0644"` checks the permission bits exactly (POSIX only).
+- `equals`/`not_equals` are the convenient comparison (CRLF read as LF, one trailing newline ignored); `equals_bytes`/`not_equals_bytes` are the exact one. Both pairs work on every stream and on a file.
+- Range keys: a count (`count`, `size`, entries, pages, images, frames) uses inclusive `min_*`/`max_*`; a compared value (`json`/`yaml` numbers, `duration`) uses `gt`/`gte`/`lt`/`lte`. One lower and one upper bound may be set together; two of the same side are refused.
+- `rows` and `message` are one line of JSON: check them with `json` or `equals`, not `line`, `empty`, `permutation_of`, `subset_of`, or `json_lines` (`ATG2110`).
+- Look-alike keys differ by block, and an unknown-key error names the right one: `stdin`/`upload`/`ready` take `file` (not `path`); a pty `repeat` takes `count`/`max_count`, `retry` and `send` take `times`; `json` measures with `length`, `dir` and images count with `count`; runners take `base_url` (http), `target` (grpc), `host` (ssh).
+- Relative paths: `fixture.from` and a mock's `body_file` read beside the spec; everything else (`http.body_file`, `stdin.file`, `equals_file`, ...) reads the scenario workdir. To use a committed file there, copy it in with `fixture: {path: x, from: x}`.
 - `empty: false` asserts the stream is not empty.
 - A list under `contains` is one matcher: every element must be present.
