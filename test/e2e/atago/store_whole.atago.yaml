@@ -32,7 +32,7 @@ scenarios:
   - name: text captures a whole multi-line file verbatim
     steps:
       - fixture:
-          file: blob.txt
+          path: blob.txt
           content: |
             first line
             second line
@@ -45,7 +45,7 @@ scenarios:
       # A later step receives the multi-line content unchanged: re-expanding
       # ${blob} into a new file must reproduce both lines.
       - fixture:
-          file: copy.txt
+          path: copy.txt
           content: "${blob}"
       - assert:
           file:

@@ -23,7 +23,7 @@ scenarios:
       command: pandoc --version
     steps:
       - fixture:
-          file: doc.md
+          path: doc.md
           content: |
             # Title
 
@@ -64,7 +64,7 @@ scenarios:
       command: pandoc --version
     steps:
       - fixture:
-          file: snippet.md
+          path: snippet.md
           content: "**strong** and _italic_\n"
       # stdin: {file:} (#18) feeds the document without an inline duplicate —
       # the natural shape for a conversion filter.
@@ -84,7 +84,7 @@ scenarios:
       command: pandoc --version
     steps:
       - fixture:
-          file: doc.md
+          path: doc.md
           content: |
             # Heading One
 
@@ -109,7 +109,7 @@ scenarios:
       command: pandoc --version
     steps:
       - fixture:
-          file: doc.md
+          path: doc.md
           content: "# Body\n"
       - run:
           command: pandoc --metadata title=Atago -s doc.md -o standalone.html
@@ -124,7 +124,7 @@ scenarios:
       command: pandoc --version
     steps:
       - fixture:
-          file: doc.md
+          path: doc.md
           content: "# X\n"
       - run:
           command: pandoc -t nosuchformat doc.md
@@ -144,7 +144,7 @@ scenarios:
       # markup. Converting there and back is a stronger contract than a single
       # fixed output.
       - fixture:
-          file: doc.md
+          path: doc.md
           content: |
             Some *emphasis* and **bold text**.
       - run:

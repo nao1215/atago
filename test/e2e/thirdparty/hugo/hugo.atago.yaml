@@ -65,13 +65,13 @@ scenarios:
       # template system): home for /, single for leaf pages, list for
       # sections/taxonomies.
       - fixture:
-          file: mysite/layouts/home.html
+          path: mysite/layouts/home.html
           content: '<!DOCTYPE html><html><body><h1>HOME</h1>{{ range site.RegularPages }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</body></html>'
       - fixture:
-          file: mysite/layouts/single.html
+          path: mysite/layouts/single.html
           content: '<!DOCTYPE html><html><body><article><h1>{{ .Title }}</h1>{{ .Content }}</article></body></html>'
       - fixture:
-          file: mysite/layouts/list.html
+          path: mysite/layouts/list.html
           content: '<html><body>{{ range .Pages }}{{ .Title }}{{ end }}</body></html>'
       - run:
           command: hugo new content posts/hello.md
@@ -125,7 +125,7 @@ scenarios:
       command: hugo version
     steps:
       - fixture:
-          file: occupied/keep.txt
+          path: occupied/keep.txt
           content: |
             not written by hugo
       - run:
@@ -184,13 +184,13 @@ scenarios:
       - run:
           command: hugo new site mysite --quiet
       - fixture:
-          file: mysite/layouts/home.html
+          path: mysite/layouts/home.html
           content: '<!DOCTYPE html><html><body><h1>HOME</h1></body></html>'
       - fixture:
-          file: mysite/layouts/single.html
+          path: mysite/layouts/single.html
           content: '<html><body><h1>{{ .Title }}</h1></body></html>'
       - fixture:
-          file: mysite/layouts/list.html
+          path: mysite/layouts/list.html
           content: '<html><body>list</body></html>'
       - run:
           command: hugo new content posts/draft-post.md
@@ -232,7 +232,7 @@ scenarios:
       - run:
           command: hugo new site mysite --quiet
       - fixture:
-          file: mysite/layouts/home.html
+          path: mysite/layouts/home.html
           content: '<!DOCTYPE html><html><body><h1>HOME</h1></body></html>'
       - run:
           command: hugo --quiet

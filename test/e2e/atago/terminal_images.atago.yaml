@@ -5,7 +5,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -15,7 +15,7 @@ scenarios:
                 skip: {os: windows}
                 steps:
                   - fixture:
-                      file: picture.sh
+                      path: picture.sh
                       content: |
                         printf '+--------+\r\n|Photos  |\r\n|        |\r\n+--------+\033[3;2H'
                         printf '\033_Ga=T,f=24,s=1,v=1,c=2,r=1;AAAA\033\\'
@@ -38,7 +38,7 @@ scenarios:
                 skip: {os: windows}
                 steps:
                   - fixture:
-                      file: frames.sh
+                      path: frames.sh
                       content: |
                         printf ready
                         read -r start
@@ -71,7 +71,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite: {name: overflow}
@@ -97,7 +97,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite: {name: image maximums}
@@ -106,7 +106,7 @@ scenarios:
                 skip: {os: windows}
                 steps:
                   - fixture:
-                      file: frames.sh
+                      path: frames.sh
                       content: |
                         printf ready
                         read -r start
@@ -133,7 +133,7 @@ scenarios:
                       screen:
                         images: {min_count: 1, max_count: 2}
       - fixture:
-          file: over.atago.yaml
+          path: over.atago.yaml
           content: |
             version: "1"
             suite: {name: image maximums}
@@ -142,7 +142,7 @@ scenarios:
                 skip: {os: windows}
                 steps:
                   - fixture:
-                      file: frames.sh
+                      path: frames.sh
                       content: |
                         printf ready
                         read -r start

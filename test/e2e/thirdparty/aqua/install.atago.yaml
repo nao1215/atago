@@ -47,13 +47,13 @@ scenarios:
     steps:
       # The "tool" is a one-line script that prints a marker when run.
       - fixture:
-          file: dist/mytool
+          path: dist/mytool
           mode: "0755"
           content: |
             #!/bin/sh
             echo installed-tool-ran-ok
       - fixture:
-          file: registry.yaml
+          path: registry.yaml
           content: |
             packages:
               - type: http
@@ -62,7 +62,7 @@ scenarios:
                 files:
                   - name: mytool
       - fixture:
-          file: aqua.yaml
+          path: aqua.yaml
           content: |
             checksum:
               enabled: false
@@ -76,7 +76,7 @@ scenarios:
       # The policy allows the local registry (aqua refuses unpoliced local
       # registries by default — a security feature).
       - fixture:
-          file: aqua-policy.yaml
+          path: aqua-policy.yaml
           content: |
             ---
             registries:

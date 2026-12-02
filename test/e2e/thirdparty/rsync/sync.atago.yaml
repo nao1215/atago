@@ -30,8 +30,8 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/a.txt, content: "alpha\n"}
-      - fixture: {file: src/sub/b.txt, content: "bravo\n"}
+      - fixture: {path: src/a.txt, content: "alpha\n"}
+      - fixture: {path: src/sub/b.txt, content: "bravo\n"}
       - run:
           command: rsync -a src dir_itself
       - assert:
@@ -53,8 +53,8 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/a.txt, content: "alpha\n"}
-      - fixture: {file: src/sub/b.txt, content: "bravo\n"}
+      - fixture: {path: src/a.txt, content: "alpha\n"}
+      - fixture: {path: src/sub/b.txt, content: "bravo\n"}
       - run:
           command: rsync -a src/ dst/
       - assert:
@@ -75,10 +75,10 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/new.txt, content: "new\n"}
-      - fixture: {file: src/same.txt, content: "same\n"}
-      - fixture: {file: dst/same.txt, content: "same\n"}
-      - fixture: {file: dst/stale.txt, content: "stale\n"}
+      - fixture: {path: src/new.txt, content: "new\n"}
+      - fixture: {path: src/same.txt, content: "same\n"}
+      - fixture: {path: dst/same.txt, content: "same\n"}
+      - fixture: {path: dst/stale.txt, content: "stale\n"}
       # Give both copies of same.txt one mtime, so the quick check skips it and
       # the plan is only the addition and the deletion.
       - run:
@@ -116,12 +116,12 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/keep.txt, content: "keep\n"}
-      - fixture: {file: src/sub/keep.txt, content: "keep\n"}
-      - fixture: {file: dst/keep.txt, content: "keep\n"}
-      - fixture: {file: dst/sub/keep.txt, content: "keep\n"}
-      - fixture: {file: dst/sub/gone.txt, content: "gone\n"}
-      - fixture: {file: dst/olddir/deep/gone.txt, content: "gone\n"}
+      - fixture: {path: src/keep.txt, content: "keep\n"}
+      - fixture: {path: src/sub/keep.txt, content: "keep\n"}
+      - fixture: {path: dst/keep.txt, content: "keep\n"}
+      - fixture: {path: dst/sub/keep.txt, content: "keep\n"}
+      - fixture: {path: dst/sub/gone.txt, content: "gone\n"}
+      - fixture: {path: dst/olddir/deep/gone.txt, content: "gone\n"}
       - run:
           command: rsync -a --delete src/ dst/
       - assert:
@@ -140,8 +140,8 @@ scenarios:
       command: rsync --mkpath --version
     steps:
       # The negative space of the --delete case: the default never removes.
-      - fixture: {file: src/keep.txt, content: "keep\n"}
-      - fixture: {file: dst/extra.txt, content: "mine\n"}
+      - fixture: {path: src/keep.txt, content: "keep\n"}
+      - fixture: {path: dst/extra.txt, content: "mine\n"}
       - run:
           command: rsync -a src/ dst/
       - assert:
@@ -155,8 +155,8 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/f.txt, content: "AAAA\n"}
-      - fixture: {file: dst/f.txt, content: "BBBB\n"}
+      - fixture: {path: src/f.txt, content: "AAAA\n"}
+      - fixture: {path: dst/f.txt, content: "BBBB\n"}
       - run:
           command: touch -r src/f.txt dst/f.txt
       - run:
@@ -192,7 +192,7 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/f.txt, content: "payload\n"}
+      - fixture: {path: src/f.txt, content: "payload\n"}
       # An mtime far in the past, so a copy stamped "now" can never tie with it.
       - run:
           command: touch -t 202001020304.05 src/f.txt
@@ -223,8 +223,8 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/f.txt, content: "old source\n"}
-      - fixture: {file: dst/f.txt, content: "newer edit\n"}
+      - fixture: {path: src/f.txt, content: "old source\n"}
+      - fixture: {path: dst/f.txt, content: "newer edit\n"}
       - run:
           command: touch -t 202001020304.05 src/f.txt
       - run:
@@ -253,9 +253,9 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/exists.txt, content: "from source\n"}
-      - fixture: {file: src/fresh.txt, content: "fresh\n"}
-      - fixture: {file: dst/exists.txt, content: "hand edited\n"}
+      - fixture: {path: src/exists.txt, content: "from source\n"}
+      - fixture: {path: src/fresh.txt, content: "fresh\n"}
+      - fixture: {path: dst/exists.txt, content: "hand edited\n"}
       - run:
           command: rsync -a --ignore-existing src/ dst/
       - assert:
@@ -276,8 +276,8 @@ scenarios:
       # Different sizes on purpose: with equal sizes and fixtures written in the
       # same second, the quick check would skip the file and there would be
       # nothing to back up.
-      - fixture: {file: src/f.txt, content: "version two, longer\n"}
-      - fixture: {file: dst/f.txt, content: "version one\n"}
+      - fixture: {path: src/f.txt, content: "version two, longer\n"}
+      - fixture: {path: dst/f.txt, content: "version one\n"}
       - run:
           command: rsync -a --backup --suffix=.bak src/ dst/
       - assert:
@@ -299,8 +299,8 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/one.txt, content: "1\n"}
-      - fixture: {file: src/sub/two.txt, content: "2\n"}
+      - fixture: {path: src/one.txt, content: "1\n"}
+      - fixture: {path: src/sub/two.txt, content: "2\n"}
       - run:
           command: rsync -a --remove-source-files src/ dst/
       - assert:
@@ -320,10 +320,10 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/empty.bin, content: ""}
-      - fixture: {file: src/nul.bin, base64: "AAECAAP//wA="}
-      - fixture: {file: src/mixed.txt, content: "unix\nwindows\r\nno trailing newline"}
-      - fixture: {file: "src/with space/日本語 ファイル.txt", content: "名前\n"}
+      - fixture: {path: src/empty.bin, content: ""}
+      - fixture: {path: src/nul.bin, base64: "AAECAAP//wA="}
+      - fixture: {path: src/mixed.txt, content: "unix\nwindows\r\nno trailing newline"}
+      - fixture: {path: "src/with space/日本語 ファイル.txt", content: "名前\n"}
       - run:
           command: rsync -a src/ dst/
       - assert:

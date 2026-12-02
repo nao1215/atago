@@ -61,7 +61,7 @@ scenarios:
   - name: an unresolved variable is a hard error, not a silent empty
     steps:
       - fixture:
-          file: typo.atago.yaml
+          path: typo.atago.yaml
           content: |
             version: "1"
             suite: {name: typo}
@@ -80,7 +80,7 @@ scenarios:
   - name: an unset env reference names the missing variable
     steps:
       - fixture:
-          file: unsetenv.atago.yaml
+          path: unsetenv.atago.yaml
           content: |
             version: "1"
             suite: {name: unsetenv}
@@ -103,7 +103,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: ptytypo.atago.yaml
+          path: ptytypo.atago.yaml
           content: |
             version: "1"
             suite: {name: ptytypo}
@@ -128,7 +128,7 @@ scenarios:
     # run step, so `atago explain` could answer for one and not the other.
     steps:
       - fixture:
-          file: coded.atago.yaml
+          path: coded.atago.yaml
           content: |
             version: "1"
             suite: {name: coded}
@@ -156,7 +156,7 @@ scenarios:
       # scenario its own label (a coverage record name, a log prefix) without
       # the spec repeating each name.
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:

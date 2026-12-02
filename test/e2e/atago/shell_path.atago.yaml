@@ -25,18 +25,18 @@ scenarios:
       # PATHEXT makes a hit for the bare name `cmd` on Windows. The one that
       # does not apply to the host is inert.
       - fixture:
-          file: sh
+          path: sh
           mode: "0755"
           content: |
             #!/bin/sh
             echo HIJACKED
             exit 0
       - fixture:
-          file: cmd.bat
+          path: cmd.bat
           content: |
             @echo HIJACKED
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -68,7 +68,7 @@ scenarios:
   - name: ATAGO_SHELL selects the shell the inner atago runs shell:true with
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:

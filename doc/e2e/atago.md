@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-98 suites · 777 scenarios
+98 suites · 780 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -164,7 +164,7 @@
   - [file not_contains passes when the substring is absent](#scenario-file-not_contains-passes-when-the-substring-is-absent)
   - [not_contains fails when the substring is present](#scenario-not_contains-fails-when-the-substring-is-present)
   - [a shell metacharacter without shell is a load-time error](#scenario-a-shell-metacharacter-without-shell-is-a-load-time-error)
-- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 85 scenarios
+- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 86 scenarios
   - [ATG2001 is a spec file that cannot be read](#scenario-atg2001-is-a-spec-file-that-cannot-be-read)
   - [ATG2002 is a spec file with no YAML document in it](#scenario-atg2002-is-a-spec-file-with-no-yaml-document-in-it)
   - [ATG2003 is a document that is not valid YAML](#scenario-atg2003-is-a-document-that-is-not-valid-yaml)
@@ -182,6 +182,7 @@
   - [ATG2106 is a block at the wrong level of the spec](#scenario-atg2106-is-a-block-at-the-wrong-level-of-the-spec)
   - [ATG2107 is an assertion with no step to describe](#scenario-atg2107-is-an-assertion-with-no-step-to-describe)
   - [ATG2108 is a key whose companion key is not set](#scenario-atg2108-is-a-key-whose-companion-key-is-not-set)
+  - [ATG2109 is a deprecated key, which warns and changes nothing](#scenario-atg2109-is-a-deprecated-key-which-warns-and-changes-nothing)
   - [ATG2201 is a required key that is absent](#scenario-atg2201-is-a-required-key-that-is-absent)
   - [ATG2202 is a list that must hold an entry and holds none](#scenario-atg2202-is-a-list-that-must-hold-an-entry-and-holds-none)
   - [ATG2203 is a group that needs at least one member and got none](#scenario-atg2203-is-a-group-that-needs-at-least-one-member-and-got-none)
@@ -313,13 +314,15 @@
   - [an ordinary difference keeps its plain form](#scenario-an-ordinary-difference-keeps-its-plain-form)
   - [the byte-exact matchers expand ${name} like every other matcher](#scenario-the-byte-exact-matchers-expand-name-like-every-other-matcher)
   - [a variable in equals_file is reported as a variable the scenario uses](#scenario-a-variable-in-equals_file-is-reported-as-a-variable-the-scenario-uses)
-- [atago self-hosting / file takes the stream matchers](#atago-self-hosting--file-takes-the-stream-matchers) — 6 scenarios
+- [atago self-hosting / file takes the stream matchers](#atago-self-hosting--file-takes-the-stream-matchers) — 8 scenarios
   - [the text matchers combine in one file block](#scenario-the-text-matchers-combine-in-one-file-block)
   - [line, empty, and not_equals read the file as written](#scenario-line-empty-and-not_equals-read-the-file-as-written)
   - [the line relations and yaml apply to a file](#scenario-the-line-relations-and-yaml-apply-to-a-file)
   - [matches counts its occurrences in a file](#scenario-matches-counts-its-occurrences-in-a-file)
   - [a file matcher that does not hold fails the inner run](#scenario-a-file-matcher-that-does-not-hold-fails-the-inner-run)
   - [two whole-content matchers on one file are refused](#scenario-two-whole-content-matchers-on-one-file-are-refused)
+  - [mode compares the permission bits exactly](#scenario-mode-compares-the-permission-bits-exactly)
+  - [a different mode fails and names both](#scenario-a-different-mode-fails-and-names-both)
 - [atago self-hosting / fixture from (copy committed testdata)](#atago-self-hosting--fixture-from-copy-committed-testdata) — 2 scenarios
   - [a committed binary blob is copied verbatim into the workdir](#scenario-a-committed-binary-blob-is-copied-verbatim-into-the-workdir)
   - [copying from a missing source errors the scenario](#scenario-copying-from-a-missing-source-errors-the-scenario)
@@ -1059,7 +1062,7 @@ suite: {name: filefail}
 scenarios:
   - name: file drifts
     steps:
-      - fixture: {file: out.txt, content: "written-bytes"}
+      - fixture: {path: out.txt, content: "written-bytes"}
       - assert: {file: {path: out.txt, equals: "wanted-bytes"}}
 ```
 #### When
@@ -2391,7 +2394,7 @@ scenarios:
   - name: the file carries a trailing newline
     steps:
       - fixture:
-          file: nl.txt
+          path: nl.txt
           content: "abc\n"
       - assert:
           file:
@@ -2901,8 +2904,8 @@ runners:
 scenarios:
   - name: the step lands in the runner's directory
     steps:
-      - fixture: {file: from-defaults/keep, content: keep}
-      - fixture: {file: from-runner/keep, content: keep}
+      - fixture: {path: from-defaults/keep, content: keep}
+      - fixture: {path: from-runner/keep, content: keep}
       - run: {runner: located, command: "echo here > made.txt"}
       - assert: {exit_code: 0}
       - assert: {file: {path: from-runner/made.txt, exists: true}}
@@ -3092,7 +3095,7 @@ scenarios:
   - name: each run appends to the file it prints
     steps:
       - fixture:
-          file: log.txt
+          path: log.txt
           content: "start\n"
       - run:
           shell: true
@@ -3293,8 +3296,8 @@ suite:
 scenarios:
   - name: the generator produced the wrong tree
     steps:
-      - fixture: {file: out/index.html, content: "x"}
-      - fixture: {file: out/app.js, content: "x"}
+      - fixture: {path: out/index.html, content: "x"}
+      - fixture: {path: out/app.js, content: "x"}
       - run: {command: echo built}
       - assert:
           dir:
@@ -3322,7 +3325,7 @@ suite:
 scenarios:
   - name: the count is off
     steps:
-      - fixture: {file: out/only.txt, content: "x"}
+      - fixture: {path: out/only.txt, content: "x"}
       - run: {command: echo built}
       - assert:
           dir:
@@ -3350,8 +3353,8 @@ suite:
 scenarios:
   - name: the nested path is missing
     steps:
-      - fixture: {file: out/assets/app.css, content: "x"}
-      - fixture: {file: out/index.html, content: "x"}
+      - fixture: {path: out/assets/app.css, content: "x"}
+      - fixture: {path: out/index.html, content: "x"}
       - run: {command: echo built}
       - assert:
           dir:
@@ -3379,7 +3382,7 @@ suite: {name: mistaken}
 scenarios:
   - name: out is a file, not a directory
     steps:
-      - fixture: {file: out, content: "report\n"}
+      - fixture: {path: out, content: "report\n"}
       - run: {command: echo built}
       - assert:
           dir:
@@ -3468,10 +3471,10 @@ scenarios:
   - name: tree matches its golden
     steps:
       - fixture:
-          file: site/hugo.toml
+          path: site/hugo.toml
           content: "baseURL = 'x'\n"
       - fixture:
-          file: site/content/posts/hello.md
+          path: site/content/posts/hello.md
           content: "# hello\n"
       - assert:
           dir:
@@ -3487,13 +3490,13 @@ scenarios:
   - name: tree matches its golden
     steps:
       - fixture:
-          file: site/hugo.toml
+          path: site/hugo.toml
           content: "baseURL = 'x'\n"
       - fixture:
-          file: site/content/posts/hello.md
+          path: site/content/posts/hello.md
           content: "# CHANGED\n"
       - fixture:
-          file: site/extra.txt
+          path: site/extra.txt
           content: "new\n"
       - assert:
           dir:
@@ -3553,10 +3556,10 @@ scenarios:
   - name: tree file count misses
     steps:
       - fixture:
-          file: out/kept.txt
+          path: out/kept.txt
           content: "kept\n"
       - fixture:
-          file: out/sub/nested.txt
+          path: out/sub/nested.txt
           content: "nested\n"
       - assert:
           dir:
@@ -3671,7 +3674,7 @@ scenarios:
     tags: [smoke]
     steps:
       - fixture:
-          file: data.csv
+          path: data.csv
           content: "id,name\n1,ada\n"
       - run:
           command: cat data.csv
@@ -3911,7 +3914,7 @@ version: "1"
 suite:
   name: narrative
   setup:
-    - fixture: {file: seed.json, content: "{}"}
+    - fixture: {path: seed.json, content: "{}"}
 permissions:
   network:
     allow: [api.example.com]
@@ -4052,7 +4055,7 @@ suite: {name: invalid expanded duration}
 scenarios:
   - name: bad bound
     steps:
-      - fixture: {file: bound.txt, content: later}
+      - fixture: {path: bound.txt, content: later}
       - store: {name: bound, from: {file: {path: bound.txt, text: true}}}
       - run:
           command: >-
@@ -4209,7 +4212,7 @@ suite: {name: badjson}
 scenarios:
   - name: json on broken bytes
     steps:
-      - fixture: {file: broken.json, content: '{"":f,"":0 0'}
+      - fixture: {path: broken.json, content: '{"":f,"":0 0'}
       - assert: {file: {path: broken.json, json: {path: "$.x", equals: 1}}}
 ```
 #### When
@@ -4504,7 +4507,7 @@ scenarios:
   - name: a
     steps:
       - run: {command: echo}
-        fixture: {file: f, content: c}
+        fixture: {path: f, content: c}
 ```
 #### When
 ```shell
@@ -4646,6 +4649,34 @@ ${atago} run bad.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `ATG2108`
+
+### Scenario: ATG2109 is a deprecated key, which warns and changes nothing
+#### Given
+- Fixture file `old.atago.yaml` is created.
+
+#### Inputs
+_Fixture `old.atago.yaml`:_
+```text
+version: "1"
+suite: {name: x}
+scenarios:
+  - name: a
+    steps:
+      - fixture: {file: in.txt, content: hi}
+      - assert: {file: {path: in.txt, contains: hi}}
+```
+#### When
+```shell
+${atago} run --ci old.atago.yaml
+${atago} run --report json old.atago.yaml
+```
+#### Then
+- after `${atago} run --ci old.atago.yaml`:
+  - exit code is `0`
+  - stderr contains `old.atago.yaml:6:19: warning: ATG2109: "file" is deprecated; use "path" instead`
+- after `${atago} run --report json old.atago.yaml`:
+  - exit code is `0`
+  - stdout at `$.warnings[0].code` equals `ATG2109`; at `$.suites[0].status` equals `passed`
 
 ### Scenario: ATG2201 is a required key that is absent
 #### Given
@@ -5003,7 +5034,7 @@ suite: {name: x}
 scenarios:
   - name: a
     steps:
-      - fixture: {file: f, content: c, mode: "99"}
+      - fixture: {path: f, content: c, mode: "99"}
 ```
 #### When
 ```shell
@@ -7023,7 +7054,7 @@ scenarios:
   - name: no secret leaked
     steps:
       - fixture:
-          file: out.txt
+          path: out.txt
           content: "public\n"
       - run:
           command: echo hi
@@ -7034,7 +7065,7 @@ scenarios:
   - name: installer stays executable
     steps:
       - fixture:
-          file: install.sh
+          path: install.sh
           content: "#!/bin/sh\n"
 … (truncated, 7 more lines)
 ```
@@ -7184,7 +7215,7 @@ scenarios:
   - name: reads the environment from quiet corners
     steps:
       - fixture:
-          file: seed.txt
+          path: seed.txt
           content: "token=$${env:SEED_TOKEN}"
       - run:
           command: echo ready
@@ -7388,10 +7419,10 @@ scenarios:
   - name: two files differ by one byte
     steps:
       - fixture:
-          file: a.hex
+          path: a.hex
           content: "DEADBEEF"
       - fixture:
-          file: b.hex
+          path: b.hex
           content: "DEADBEEE"
       - assert:
           file:
@@ -7420,10 +7451,10 @@ scenarios:
   - name: LF and CRLF files are not byte-identical
     steps:
       - fixture:
-          file: lf.txt
+          path: lf.txt
           base64: "bGluZQo="
       - fixture:
-          file: crlf.txt
+          path: crlf.txt
           base64: "bGluZQ0K"
       - assert:
           file:
@@ -7504,11 +7535,11 @@ scenarios:
   - name: a real executable file
     steps:
       - fixture:
-          file: tool.bat
+          path: tool.bat
           content: "@echo hi\n"
           mode: "0755"
       - fixture:
-          file: notes.txt
+          path: notes.txt
           content: "plain\n"
           mode: "0644"
       - run: {command: echo hi}
@@ -7542,7 +7573,7 @@ scenarios:
   - name: a POSIX script is not runnable by name on Windows
     steps:
       - fixture:
-          file: tool.sh
+          path: tool.sh
           content: "echo hi\n"
           mode: "0755"
       - assert:
@@ -7569,7 +7600,7 @@ scenarios:
   - name: the file ends with CRLF, the expectation with LF
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           base64: c2hhcmVkDQo=
       - run: {command: echo hi}
       - assert:
@@ -7778,7 +7809,7 @@ scenarios:
   - name: matches fails
     steps:
       - fixture:
-          file: out.txt
+          path: out.txt
           content: "alpha\n"
       - assert:
           file:
@@ -7808,7 +7839,7 @@ scenarios:
   - name: refused
     steps:
       - fixture:
-          file: out.txt
+          path: out.txt
           content: "alpha\n"
       - assert:
           file:
@@ -7823,6 +7854,45 @@ ${atago} run inner.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `ATG2104`
+
+### Scenario: mode compares the permission bits exactly
+_skipped on Windows_
+#### Given
+- Fixture file `deploy.sh` is created.
+
+#### Inputs
+_Fixture `deploy.sh`:_
+```text
+#!/bin/sh
+echo ok
+```
+#### Then
+- file `deploy.sh` is executable, has mode 0750, line `1` equals exact bytes
+
+### Scenario: a different mode fails and names both
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: mode differs
+    steps:
+      - fixture: {path: key.pem, content: secret, mode: "0644"}
+      - assert: {file: {path: key.pem, mode: "0600"}}
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `mode 0600`, `file "key.pem" has mode 0644, not 0600`
 
 ## atago self-hosting / fixture from (copy committed testdata)
 Source: `test/e2e/atago/fixture_from.atago.yaml`
@@ -7853,7 +7923,7 @@ scenarios:
   - name: missing source
     steps:
       - fixture:
-          file: x.bin
+          path: x.bin
           from: testdata/does-not-exist.bin
       - run:
           command: "true"
@@ -8628,7 +8698,7 @@ scenarios:
   - name: a red 2x2 png
     steps:
       - fixture:
-          file: red.png
+          path: red.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGL5zwACTGCSARAAAP//DUcBBkxXt5sAAAAASUVORK5CYII=
       - assert:
           image:
@@ -8665,7 +8735,7 @@ scenarios:
   - name: output matches the committed baseline
     steps:
       - fixture:
-          file: out.png
+          path: out.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAGUlEQVR4nGJJSUlhwAaYsIoOWglAAAAA///xaAE/jf0lQAAAAABJRU5ErkJggg==
       - assert:
           image:
@@ -8694,7 +8764,7 @@ scenarios:
   - name: width does not match
     steps:
       - fixture:
-          file: red.png
+          path: red.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGL5zwACTGCSARAAAP//DUcBBkxXt5sAAAAASUVORK5CYII=
       - assert:
           image:
@@ -8724,7 +8794,7 @@ scenarios:
   - name: output differs from the baseline
     steps:
       - fixture:
-          file: out.png
+          path: out.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGElEQVR4nGJhYPjPAANMDEgANwcQAAD//zJvAQo6fkx6AAAAAElFTkSuQmCC
       - assert:
           image:
@@ -8763,7 +8833,7 @@ scenarios:
   - name: a copy of the output matches it pixel for pixel
     steps:
       - fixture:
-          file: source.png
+          path: source.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAGUlEQVR4nGJJSUlhwAaYsIoOWglAAAAA///xaAE/jf0lQAAAAABJRU5ErkJggg==
       - run:
           shell: true
@@ -8796,10 +8866,10 @@ scenarios:
   - name: a different image is not the baseline
     steps:
       - fixture:
-          file: source.png
+          path: source.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFUlEQVR4nGL5z4AATAxEcQABAAD//zRtAQqfxpGAAAAAAElFTkSuQmCC
       - fixture:
-          file: other.png
+          path: other.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGElEQVR4nGJhYPjPAANMDEgANwcQAAD//zJvAQo6fkx6AAAAAElFTkSuQmCC
       - run:
           command: echo compared
@@ -8830,7 +8900,7 @@ scenarios:
   - name: the baseline was never produced
     steps:
       - fixture:
-          file: out.png
+          path: out.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFUlEQVR4nGL5z4AATAxEcQABAAD//zRtAQqfxpGAAAAAAElFTkSuQmCC
       - run:
           command: echo compared
@@ -9275,11 +9345,11 @@ scenarios:
   - name: compare an export with inline file and stored reference sets
     steps:
       - fixture:
-          file: events.jsonl
+          path: events.jsonl
           content: |
             {"id":1,"at":"2026-01-01T00:00:00Z"}
             {"id":2,"at":"2026-01-01T00:00:01Z"}
-      - fixture: {file: ids.json, content: '[2,1]'}
+      - fixture: {path: ids.json, content: '[2,1]'}
       - store: {name: ids, from: {file: {path: ids.json, text: true}}}
       - assert:
           file:
@@ -9310,7 +9380,7 @@ suite: {name: duplicate}
 scenarios:
   - name: duplicates
     steps:
-      - fixture: {file: events.jsonl, content: "{\"id\":1}\n{\"id\":1}\n"}
+      - fixture: {path: events.jsonl, content: "{\"id\":1}\n{\"id\":1}\n"}
       - assert: {file: {path: events.jsonl, json_lines: {path: $.id, unique: true}}}
 ```
 #### When
@@ -9443,7 +9513,7 @@ scenarios:
   - name: one listed path is wrong
     steps:
       - fixture:
-          file: data.json
+          path: data.json
           content: '{"a": 1, "b": 2}'
       - assert:
           file:
@@ -10372,7 +10442,7 @@ scenarios:
   - name: a
     steps:
       - run: {command: echo}
-        fixture: {file: f, content: c}
+        fixture: {path: f, content: c}
 ```
 #### When
 ```shell
@@ -10542,7 +10612,7 @@ _Fixture `bad.atago.yaml`:_
 ```text
 version: "1"
 suite: {name: x}
-scenarios: [{name: a, steps: [{fixture: {file: f, content: c, base64: "QQ=="}}]}]
+scenarios: [{name: a, steps: [{fixture: {path: f, content: c, base64: "QQ=="}}]}]
 ```
 #### When
 ```shell
@@ -12353,7 +12423,7 @@ scenarios:
   - name: the title lives in a Flate-compressed object stream
     steps:
       - fixture:
-          file: compressed.pdf
+          path: compressed.pdf
           base64: JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvUGFnZSA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvT2JqU3RtIC9OIDEgL0ZpcnN0IDAgL0ZpbHRlciAvRmxhdGVEZWNvZGUgL0xlbmd0aCA1MCA+PgpzdHJlYW0KeJyzsdEPySzJSdVwzs8tKEotLk5NUQALaOo7lpZk5BdpBJcUpSbmKkB4mnZ2AMDhEaAKZW5kc3RyZWFtCmVuZG9iagp0cmFpbGVyCjw8IC9Sb290IDEgMCBSID4+CiUlRU9GCg==
       - run: {command: echo produced}
       - assert:
@@ -12384,7 +12454,7 @@ scenarios:
   - name: the title is not what the spec claims
     steps:
       - fixture:
-          file: compressed.pdf
+          path: compressed.pdf
           base64: JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvUGFnZSA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvT2JqU3RtIC9OIDEgL0ZpcnN0IDAgL0ZpbHRlciAvRmxhdGVEZWNvZGUgL0xlbmd0aCA1MCA+PgpzdHJlYW0KeJyzsdEPySzJSdVwzs8tKEotLk5NUQALaOo7lpZk5BdpBJcUpSbmKkB4mnZ2AMDhEaAKZW5kc3RyZWFtCmVuZG9iagp0cmFpbGVyCjw8IC9Sb290IDEgMCBSID4+CiUlRU9GCg==
       - run: {command: echo produced}
       - assert:
@@ -12414,7 +12484,7 @@ scenarios:
   - name: both pages contribute their text
     steps:
       - fixture:
-          file: two-pages.pdf
+          path: two-pages.pdf
           base64: JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvUGFnZSA+PgplbmRvYmoKMiAwIG9iago8PCAvRmlsdGVyIC9GbGF0ZURlY29kZSA+PgpzdHJlYW0KeJxzClHQcMssKi5RKEhMT1Uozy9KKdZUCMlScA0BAHn8CLNlbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0ZpbHRlciAvRmxhdGVEZWNvZGUgPj4Kc3RyZWFtCniccwpR0AhOTc7PS1EoSExPVSjPL0op1lQIyVJwDQEAgxUJBwplbmRzdHJlYW0KZW5kb2JqCnRyYWlsZXIKPDwgL1Jvb3QgMSAwIFIgPj4KJSVFT0YK
       - run: {command: echo produced}
       - assert:
@@ -13585,7 +13655,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: list.sh
+          path: list.sh
           content: |
             printf 'item ready\n'
             read -r first
@@ -15496,7 +15566,7 @@ scenarios:
       - assert: {stdout: {equals: "[007]"}}
   - name: a fixture keeps the digits it was written with
     steps:
-      - fixture: {file: version.txt, content: 1.10}
+      - fixture: {path: version.txt, content: 1.10}
       - assert: {file: {path: version.txt, equals: "1.10"}}
   - name: a boolean-looking command still names the program
     steps:
@@ -15560,7 +15630,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: layout.sh
+          path: layout.sh
           content: |
             printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
             read -r done
@@ -15598,7 +15668,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: layout.sh
+          path: layout.sh
           content: |
             printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
             read -r done
@@ -15638,7 +15708,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: posts.sh
+          path: posts.sh
           content: |
             printf 'Post one\033[4;1HPost two\033[7;1HFooter'
             printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
@@ -15676,7 +15746,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: posts.sh
+          path: posts.sh
           content: |
             printf 'Post one\033[4;1HPost two\033[7;1HFooter'
             printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
@@ -15714,7 +15784,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: placeholders.sh
+          path: placeholders.sh
           content: |
             printf 'Post one\033[4;1HPost two\033[7;1HFooter'
             # U=1 uploads an invisible prototype. These two visible copies share its ID.
@@ -15748,7 +15818,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: placeholders.sh
+          path: placeholders.sh
           content: |
             printf 'Post one\033[4;1HPost two\033[7;1HFooter'
             # U=1 uploads an invisible prototype. These two visible copies share its ID.
@@ -15782,7 +15852,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: posts.sh
+          path: posts.sh
           content: |
             printf 'Post one\033[4;1HPost two\033[7;1HFooter'
             printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
@@ -15831,7 +15901,7 @@ scenarios:
   - name: denied before retry
     steps:
       - run: {shell: true, command: "echo ready"}
-      - fixture: {file: source.txt, from: "${workdir}/retry_source.txt"}
+      - fixture: {path: source.txt, from: "${workdir}/retry_source.txt"}
       - http: {runner: api, method: GET, path: /}
     teardown:
       - run: {shell: true, command: "rm -f '${workdir}/retry_source.txt'"}
@@ -15863,7 +15933,7 @@ scenarios:
   - name: denied on second iteration
     steps:
       - run: {shell: true, command: "echo ready"}
-      - fixture: {file: source.txt, from: "${workdir}/source.txt"}
+      - fixture: {path: source.txt, from: "${workdir}/source.txt"}
       - http: {runner: api, method: GET, path: /}
     teardown:
       - run: {shell: true, command: "touch '${workdir}/source.txt'"}
@@ -18843,7 +18913,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: picture.sh
+          path: picture.sh
           content: |
             printf '+--------+\r\n|Photos  |\r\n|        |\r\n+--------+\033[3;2H'
             printf '\033_Ga=T,f=24,s=1,v=1,c=2,r=1;AAAA\033\\'
@@ -18911,7 +18981,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: frames.sh
+          path: frames.sh
           content: |
             printf ready
             read -r start
@@ -18935,7 +19005,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: frames.sh
+          path: frames.sh
           content: |
             printf ready
             read -r start
@@ -19095,7 +19165,7 @@ scenarios:
   - name: the assert reads a file the step did not produce
     steps:
       - fixture:
-          file: made.txt
+          path: made.txt
           content: |
             hi
       - run:
@@ -19733,7 +19803,7 @@ scenarios:
   - name: command emits yaml and the matcher reads it
     steps:
       - fixture:
-          file: data.yaml
+          path: data.yaml
           content: |
             name: alice
             items:
@@ -19771,7 +19841,7 @@ scenarios:
   - name: wrong expected value
     steps:
       - fixture:
-          file: data.yaml
+          path: data.yaml
           content: |
             name: alice
       - run:

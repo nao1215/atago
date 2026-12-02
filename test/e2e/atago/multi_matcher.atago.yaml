@@ -53,7 +53,7 @@ scenarios:
   - name: a failing member fails the inner spec and names the offender
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -78,7 +78,7 @@ scenarios:
   - name: mixing a whole-stream matcher with a text matcher is a load error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:

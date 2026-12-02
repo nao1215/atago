@@ -31,10 +31,10 @@ scenarios:
       command: fx --version
     steps:
       - fixture:
-          file: config.json
+          path: config.json
           content: '{"b":2,"a":1}'
       - fixture:
-          file: untouched.json
+          path: untouched.json
           content: '{"keep":true}'
       - run:
           command: fx config.json sortKeys save
@@ -62,7 +62,7 @@ scenarios:
       # rendering, not of a guard inside fx: the second run produces the same
       # bytes and the content-based delta comes back empty.
       - fixture:
-          file: config.json
+          path: config.json
           content: '{"b":2,"a":1}'
       - run:
           command: fx config.json sortKeys save
@@ -87,7 +87,7 @@ scenarios:
       # The negative space around save: selecting a value is not a write, so
       # the delta is empty in all three directions.
       - fixture:
-          file: config.json
+          path: config.json
           content: '{"a":1}'
       - run:
           command: fx config.json .a
@@ -129,10 +129,10 @@ scenarios:
       # refuses, and the assertion checks the refusal where it matters: the
       # target file still holds its original bytes.
       - fixture:
-          file: real.json
+          path: real.json
           content: '{"b":2,"a":1}'
       - fixture:
-          file: link.json
+          path: link.json
           symlink: real.json
       - run:
           command: fx link.json sortKeys save
@@ -157,13 +157,13 @@ scenarios:
       # as a reducer. That also means a file dropped into a repository changes
       # what `fx data.json double` does, which is worth knowing about.
       - fixture:
-          file: .fxrc.js
+          path: .fxrc.js
           content: |
             function double(x) {
               return x * 2
             }
       - fixture:
-          file: data.json
+          path: data.json
           content: '{"n":21}'
       - run:
           command: fx data.json .n double
@@ -188,13 +188,13 @@ scenarios:
       # would land in the workdir delta. The delta is empty, so fx read the
       # config and left no cache or state behind.
       - fixture:
-          file: .atago-home/.fxrc.js
+          path: .atago-home/.fxrc.js
           content: |
             function shout(x) {
               return String(x).toUpperCase()
             }
       - fixture:
-          file: data.json
+          path: data.json
           content: '{"word":"atago"}'
       - run:
           command: fx data.json .word shout

@@ -12,7 +12,7 @@ scenarios:
   - name: two scenarios writing different content to one snapshot path fail the update
     steps:
       - fixture:
-          file: clash.atago.yaml
+          path: clash.atago.yaml
           content: |
             version: "1"
             suite:
@@ -33,7 +33,7 @@ scenarios:
           stdout:
             contains: "already written in this run with different content"
       - fixture:
-          file: shared_golden.atago.yaml
+          path: shared_golden.atago.yaml
           content: |
             version: "1"
             suite:
@@ -70,7 +70,7 @@ scenarios:
   - name: the rewrite count covers teardown and the suite lifecycle
     steps:
       - fixture:
-          file: lifecycle.atago.yaml
+          path: lifecycle.atago.yaml
           content: |
             version: "1"
             suite:
@@ -118,7 +118,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: unstable.atago.yaml
+          path: unstable.atago.yaml
           content: |
             version: "1"
             suite:
@@ -147,7 +147,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: retry.atago.yaml
+          path: retry.atago.yaml
           content: |
             version: "1"
             suite:

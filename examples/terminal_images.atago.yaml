@@ -6,7 +6,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: picture.sh
+          path: picture.sh
           content: |
             printf '+--------+\r\n|Photos  |\r\n|        |\r\n+--------+\033[3;2H'
             printf '\033_Ga=T,f=24,s=1,v=1,c=2,r=1;AAAA\033\\'
@@ -31,7 +31,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: frames.sh
+          path: frames.sh
           content: |
             printf ready
             read -r start

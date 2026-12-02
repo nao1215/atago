@@ -11,7 +11,7 @@ scenarios:
   - name: a known bug that still fails keeps the run green
     steps:
       - fixture:
-          file: inner_xfail.atago.yaml
+          path: inner_xfail.atago.yaml
           content: |
             version: "1"
             suite:
@@ -41,7 +41,7 @@ scenarios:
   - name: a known bug that is fixed fails the run so it gets promoted
     steps:
       - fixture:
-          file: inner_xpass.atago.yaml
+          path: inner_xpass.atago.yaml
           content: |
             version: "1"
             suite:
@@ -71,7 +71,7 @@ scenarios:
   - name: allow-xpass keeps the run green while the spec is promoted
     steps:
       - fixture:
-          file: inner_allow.atago.yaml
+          path: inner_allow.atago.yaml
           content: |
             version: "1"
             suite:
@@ -109,7 +109,7 @@ scenarios:
   - name: fail-fast stops for an xpass and the ledger can rerun it
     steps:
       - fixture:
-          file: inner_ff.atago.yaml
+          path: inner_ff.atago.yaml
           content: |
             version: "1"
             suite:
@@ -156,7 +156,7 @@ scenarios:
   - name: an allowed xpass leaves nothing behind to rerun
     steps:
       - fixture:
-          file: inner_allow_ledger.atago.yaml
+          path: inner_allow_ledger.atago.yaml
           content: |
             version: "1"
             suite:
@@ -185,7 +185,7 @@ scenarios:
   - name: an execution error is still an error, not an expected failure
     steps:
       - fixture:
-          file: inner_error.atago.yaml
+          path: inner_error.atago.yaml
           content: |
             version: "1"
             suite:
@@ -216,7 +216,7 @@ scenarios:
       # decides before expect_fail can classify anything — is the same claim
       # everywhere.
       - fixture:
-          file: inner_skip.atago.yaml
+          path: inner_skip.atago.yaml
           content: |
             version: "1"
             suite:
@@ -245,7 +245,7 @@ scenarios:
   - name: an expected failure is not retried into a flake
     steps:
       - fixture:
-          file: inner_retry.atago.yaml
+          path: inner_retry.atago.yaml
           content: |
             version: "1"
             suite:
@@ -308,7 +308,7 @@ scenarios:
   - name: tap marks both verdicts with a TODO directive
     steps:
       - fixture:
-          file: inner_tap.atago.yaml
+          path: inner_tap.atago.yaml
           content: |
             version: "1"
             suite:
@@ -346,7 +346,7 @@ scenarios:
   - name: junit routes an xfail to skipped and an xpass to failure
     steps:
       - fixture:
-          file: inner_junit.atago.yaml
+          path: inner_junit.atago.yaml
           content: |
             version: "1"
             suite:
@@ -386,7 +386,7 @@ scenarios:
   - name: explain and doc show which scenarios document a known bug
     steps:
       - fixture:
-          file: shown.atago.yaml
+          path: shown.atago.yaml
           content: |
             version: "1"
             suite:
@@ -421,11 +421,11 @@ scenarios:
   - name: update-snapshots keeps the golden of an expected failure
     steps:
       - fixture:
-          file: desired.snap
+          path: desired.snap
           content: |
             the CORRECT output once fixed
       - fixture:
-          file: inner_snap.atago.yaml
+          path: inner_snap.atago.yaml
           content: |
             version: "1"
             suite:
@@ -467,11 +467,11 @@ scenarios:
   - name: update-snapshots still reports the day the documented bug is fixed
     steps:
       - fixture:
-          file: fixed.snap
+          path: fixed.snap
           content: |
             fixed output
       - fixture:
-          file: inner_fixed.atago.yaml
+          path: inner_fixed.atago.yaml
           content: |
             version: "1"
             suite:
@@ -499,15 +499,15 @@ scenarios:
   - name: an ordinary scenario beside an expected failure is still re-recorded
     steps:
       - fixture:
-          file: ordinary.snap
+          path: ordinary.snap
           content: |
             stale
       - fixture:
-          file: frozen.snap
+          path: frozen.snap
           content: |
             desired
       - fixture:
-          file: inner_mixed.atago.yaml
+          path: inner_mixed.atago.yaml
           content: |
             version: "1"
             suite:
@@ -549,7 +549,7 @@ scenarios:
   - name: an expected failure without a reason is a load error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:

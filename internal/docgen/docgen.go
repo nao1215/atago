@@ -369,7 +369,7 @@ func givenBullets(sc *spec.Scenario, expand func(string) string) []string {
 		}
 		switch step.Kind() {
 		case spec.StepFixture:
-			out = append(out, fmt.Sprintf("Fixture file `%s` is created.", step.Fixture.File))
+			out = append(out, fmt.Sprintf("Fixture file `%s` is created.", step.Fixture.Path))
 		case spec.StepRun:
 			if len(step.Run.Env) > 0 {
 				out = append(out, "Environment variables are set: "+strings.Join(sortedEnvKeys(step.Run.Env), ", ")+".")
@@ -449,7 +449,7 @@ func renderSteps(steps []spec.Step, expand func(string) string, runners map[stri
 func narrativeLine(step *spec.Step, expand func(string) string, runners map[string]spec.Runner) (string, bool) {
 	switch step.Kind() {
 	case spec.StepFixture:
-		return "# write fixture " + expand(step.Fixture.File), true
+		return "# write fixture " + expand(step.Fixture.Path), true
 	case spec.StepAssert:
 		if desc := describeAsserts(step.Assert); len(desc) > 0 {
 			return "# expect " + expand(strings.Join(desc, " and ")), true

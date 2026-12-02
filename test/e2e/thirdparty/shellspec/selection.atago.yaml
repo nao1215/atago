@@ -27,10 +27,10 @@ scenarios:
   - name: counting and listing report the suite without running it
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/side_effect_spec.sh
+          path: spec/side_effect_spec.sh
           content: |
             Describe 'side effects'
               It 'writes a file'
@@ -86,10 +86,10 @@ scenarios:
   - name: a dry run prints the report a run would print, and runs nothing
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/side_effect_spec.sh
+          path: spec/side_effect_spec.sh
           content: |
             Describe 'side effects'
               It 'writes a file and would fail'
@@ -120,10 +120,10 @@ scenarios:
   - name: the name filter matches each name as a pattern, not as a substring
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/names_spec.sh
+          path: spec/names_spec.sh
           content: |
             Describe 'arithmetic'
               It 'adds numbers'
@@ -176,10 +176,10 @@ scenarios:
   - name: tags select by name and by value
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/tagged_spec.sh
+          path: spec/tagged_spec.sh
           content: |
             Describe 'tagged'
               It 'fast one' speed:fast
@@ -223,10 +223,10 @@ scenarios:
   - name: a focused example narrows the run only when focus is asked for
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/focused_spec.sh
+          path: spec/focused_spec.sh
           content: |
             Describe 'focus'
               fIt 'the one being worked on'
@@ -263,10 +263,10 @@ scenarios:
   - name: a specfile can be addressed by line number or by example id
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/ranges_spec.sh
+          path: spec/ranges_spec.sh
           content: |
             Describe 'ranges'
               It 'first'
@@ -311,10 +311,10 @@ scenarios:
   - name: which files count as specfiles is a pattern
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/normal_spec.sh
+          path: spec/normal_spec.sh
           content: |
             Describe 'normal'
               It 'is collected by default'
@@ -323,7 +323,7 @@ scenarios:
               End
             End
       - fixture:
-          file: spec/unusual_test.sh
+          path: spec/unusual_test.sh
           content: |
             Describe 'unusual'
               It 'is collected only under a matching pattern'
@@ -353,10 +353,10 @@ scenarios:
   - name: quick mode remembers what did not pass and forgets it once it does
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/quick_spec.sh
+          path: spec/quick_spec.sh
           content: |
             Describe 'quick'
               It 'always passes'
@@ -405,7 +405,7 @@ scenarios:
               #        got: 4
               # 
       - fixture:
-          file: spec/quick_spec.sh
+          path: spec/quick_spec.sh
           content: |
             Describe 'quick'
               It 'always passes'

@@ -64,7 +64,7 @@ scenarios:
   - name: the wrapped command's status comes back untouched
     steps:
       - fixture:
-          file: mommy.conf
+          path: mommy.conf
           content: |
             MOMMY_COMPLIMENTS="that went well"
             MOMMY_ENCOURAGEMENTS="that did not go well"
@@ -102,7 +102,7 @@ scenarios:
   - name: the message stays off stdout unless it is asked for
     steps:
       - fixture:
-          file: mommy.conf
+          path: mommy.conf
           content: |
             MOMMY_COMPLIMENTS="well done"
       - run:
@@ -132,7 +132,7 @@ scenarios:
   - name: a status can be judged without running anything at all
     steps:
       - fixture:
-          file: mommy.conf
+          path: mommy.conf
           content: |
             MOMMY_COMPLIMENTS="that went well"
             MOMMY_ENCOURAGEMENTS="that did not go well"
@@ -165,7 +165,7 @@ scenarios:
   - name: a pipeline is judged by its last command
     steps:
       - fixture:
-          file: mommy.conf
+          path: mommy.conf
           content: |
             MOMMY_COMPLIMENTS="that went well"
             MOMMY_ENCOURAGEMENTS="that did not go well"
@@ -186,7 +186,7 @@ scenarios:
       command: sh -c "set -o pipefail"
     steps:
       - fixture:
-          file: mommy.conf
+          path: mommy.conf
           content: |
             MOMMY_COMPLIMENTS="that went well"
             MOMMY_ENCOURAGEMENTS="that did not go well"
@@ -203,7 +203,7 @@ scenarios:
       command: sh -c "set -o pipefail"
     steps:
       - fixture:
-          file: mommy.conf
+          path: mommy.conf
           content: |
             MOMMY_COMPLIMENTS="that went well"
             MOMMY_ENCOURAGEMENTS="that did not go well"
@@ -223,7 +223,7 @@ scenarios:
   - name: the message is a template the config fills in
     steps:
       - fixture:
-          file: mommy.conf
+          path: mommy.conf
           content: |
             MOMMY_CAREGIVER="daddy"
             MOMMY_SWEETIE="champ"
@@ -243,7 +243,7 @@ scenarios:
   - name: the environment is not the configuration
     steps:
       - fixture:
-          file: mommy.conf
+          path: mommy.conf
           content: |
             MOMMY_COMPLIMENTS="from the config file"
       - run:
@@ -270,7 +270,7 @@ scenarios:
   - name: the toggle is a file in the user's state directory
     steps:
       - fixture:
-          file: mommy.conf
+          path: mommy.conf
           content: |
             MOMMY_COMPLIMENTS="that went well"
             MOMMY_ENCOURAGEMENTS="that did not go well"

@@ -110,8 +110,8 @@ func buildStep(index int, step *spec.Step, vars map[string]bool, runners map[str
 	spec.CollectStepVars(vars, step, runners)
 	switch step.Kind() {
 	case spec.StepFixture:
-		st.File = step.Fixture.File
-		st.Action = "write fixture " + step.Fixture.File
+		st.File = step.Fixture.Path
+		st.Action = "write fixture " + step.Fixture.Path
 
 	case spec.StepService:
 		svc := step.Service

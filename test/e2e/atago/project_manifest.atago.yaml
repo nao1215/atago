@@ -17,17 +17,17 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             env:
               PROJECT_WIDE: from-manifest
             fixtures_dir: corpus
       - fixture:
-          file: corpus/golden.txt
+          path: corpus/golden.txt
           content: |
             committed corpus
       - fixture:
-          file: deep/nested/inner.atago.yaml
+          path: deep/nested/inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -51,17 +51,17 @@ scenarios:
   - name: the nearest manifest wins
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             env:
               WHICH: outer
       - fixture:
-          file: deep/atago.project.yaml
+          path: deep/atago.project.yaml
           content: |
             env:
               WHICH: inner
       - fixture:
-          file: deep/spec.atago.yaml
+          path: deep/spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -83,7 +83,7 @@ scenarios:
   - name: a spec's own values beat the manifest
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             env:
               SHARED: manifest
@@ -92,7 +92,7 @@ scenarios:
               run:
                 shell: true
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -121,11 +121,11 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: sub/marker.txt
+          path: sub/marker.txt
           content: |
             beside the spec
       - fixture:
-          file: sub/spec.atago.yaml
+          path: sub/spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -147,17 +147,17 @@ scenarios:
   - name: explain names the manifest that applied
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             env:
               SHOWN: yes
             fixtures_dir: corpus
       - fixture:
-          file: corpus/keep.txt
+          path: corpus/keep.txt
           content: |
             x
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -183,11 +183,11 @@ scenarios:
   - name: a manifest pointing at a missing fixtures dir fails to load
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             fixtures_dir: not-there
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -209,11 +209,11 @@ scenarios:
   - name: an unknown manifest key is rejected
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             scenarios: []
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:

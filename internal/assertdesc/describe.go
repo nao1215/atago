@@ -224,6 +224,9 @@ func describeFileMatcher(f *spec.FileAssert, style FileStyle) string {
 			parts = append(parts, "is not executable")
 		}
 	}
+	if f.Mode != nil {
+		parts = append(parts, "has mode "+*f.Mode)
+	}
 	if f.EqualsFile != nil {
 		parts = append(parts, "is byte-identical to "+style.Path(*f.EqualsFile))
 	}

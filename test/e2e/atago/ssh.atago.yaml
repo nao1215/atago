@@ -11,7 +11,7 @@ scenarios:
   - name: an ssh runner without host/user fails validation (exit 2)
     steps:
       - fixture:
-          file: badssh.atago.yaml
+          path: badssh.atago.yaml
           content: |
             version: "1"
             suite:
@@ -35,7 +35,7 @@ scenarios:
   - name: a run step naming an undeclared runner fails validation (exit 2)
     steps:
       - fixture:
-          file: norunner.atago.yaml
+          path: norunner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -59,7 +59,7 @@ scenarios:
       # LOCAL execution only; the ssh runner forwards just the command, so the
       # loader rejects them instead of silently dropping them.
       - fixture:
-          file: sshfield.atago.yaml
+          path: sshfield.atago.yaml
           content: |
             version: "1"
             suite:

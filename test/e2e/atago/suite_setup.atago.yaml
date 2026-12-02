@@ -14,7 +14,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: ok.atago.yaml
+          path: ok.atago.yaml
           content: |
             version: "1"
             suite:
@@ -58,7 +58,7 @@ scenarios:
   - name: a failing setup errors every scenario and none runs (exit 4)
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -92,7 +92,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: svc.atago.yaml
+          path: svc.atago.yaml
           content: |
             version: "1"
             suite:
@@ -122,7 +122,7 @@ scenarios:
   - name: a failing suite teardown is loud but does not flip the verdict
     steps:
       - fixture:
-          file: td.atago.yaml
+          path: td.atago.yaml
           content: |
             version: "1"
             suite:

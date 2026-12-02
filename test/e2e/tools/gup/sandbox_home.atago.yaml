@@ -40,7 +40,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: emptybin/.keep
+          path: emptybin/.keep
           content: ""
       - run:
           sandbox_home: true

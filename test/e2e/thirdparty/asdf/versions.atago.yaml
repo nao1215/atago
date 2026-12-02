@@ -27,19 +27,19 @@ scenarios:
   - name: global writes the file in the home directory and local writes one here
     steps:
       - fixture:
-          file: myplugin/bin/list-all
+          path: myplugin/bin/list-all
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             echo "1.0.0 2.0.0"
       - fixture:
-          file: myplugin/bin/download
+          path: myplugin/bin/download
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             mkdir -p "$ASDF_DOWNLOAD_PATH"
       - fixture:
-          file: myplugin/bin/install
+          path: myplugin/bin/install
           mode: "0755"
           content: |
             #!/usr/bin/env bash
@@ -97,19 +97,19 @@ scenarios:
   - name: the shim runs whatever the directory says, with PATH never changing
     steps:
       - fixture:
-          file: myplugin/bin/list-all
+          path: myplugin/bin/list-all
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             echo "1.0.0 2.0.0"
       - fixture:
-          file: myplugin/bin/download
+          path: myplugin/bin/download
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             mkdir -p "$ASDF_DOWNLOAD_PATH"
       - fixture:
-          file: myplugin/bin/install
+          path: myplugin/bin/install
           mode: "0755"
           content: |
             #!/usr/bin/env bash
@@ -164,19 +164,19 @@ scenarios:
   - name: exec and which agree, and a missing version explains itself
     steps:
       - fixture:
-          file: myplugin/bin/list-all
+          path: myplugin/bin/list-all
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             echo "1.0.0 2.0.0"
       - fixture:
-          file: myplugin/bin/download
+          path: myplugin/bin/download
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             mkdir -p "$ASDF_DOWNLOAD_PATH"
       - fixture:
-          file: myplugin/bin/install
+          path: myplugin/bin/install
           mode: "0755"
           content: |
             #!/usr/bin/env bash

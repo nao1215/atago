@@ -50,7 +50,7 @@ func WalkFixtureStrings(f *Fixture, visit func(string) string) *Fixture {
 		return nil
 	}
 	c := *f
-	c.File = visit(f.File)
+	c.Path = visit(f.Path)
 	c.Content = visit(f.Content)
 	c.From = visit(f.From)
 	c.Symlink = visit(f.Symlink)

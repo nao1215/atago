@@ -7,7 +7,7 @@ scenarios:
   - name: parallel run passes and stays deterministic
     steps:
       - fixture:
-          file: many.atago.yaml
+          path: many.atago.yaml
           content: |
             version: "1"
             suite:
@@ -29,7 +29,7 @@ scenarios:
   - name: fail-fast stops after the first failure
     steps:
       - fixture:
-          file: ff.atago.yaml
+          path: ff.atago.yaml
           content: |
             version: "1"
             suite:
@@ -57,7 +57,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: par-svc.atago.yaml
+          path: par-svc.atago.yaml
           content: |
             version: "1"
             suite:

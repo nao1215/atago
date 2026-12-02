@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -115,6 +116,13 @@ func checkFileMetadata(f *spec.FileAssert, workdir, path string) (last *CheckRes
 		}
 		last = cr
 	}
+	if f.Mode != nil {
+		cr := checkFileMode(f, workdir, path)
+		if !cr.OK {
+			return cr, true
+		}
+		last = cr
+	}
 	return last, false
 }
 
@@ -125,13 +133,13 @@ func checkFileContent(f *spec.FileAssert, data []byte, env Env) *CheckResult {
 	where := strconv.Quote(f.Path)
 	text := string(data)
 	if f.Line != nil {
-		line, ok := selectLine(text, *f.Line)
+		line, ok := selectFileLine(text, *f.Line)
 		if !ok {
 			return &CheckResult{
 				Desc:     fmt.Sprintf("assert file %s line %d", where, *f.Line),
 				Expected: fmt.Sprintf("file %s to have a line %d", where, *f.Line),
 				Actual:   excerpt(text),
-				Hint:     fmt.Sprintf("file %s has only %s; line %d is out of range", where, plural.Count(countLines(text), "line", "lines"), *f.Line),
+				Hint:     fmt.Sprintf("file %s has only %s; line %d is out of range", where, plural.Count(len(fileLines(text)), "line", "lines"), *f.Line),
 			}
 		}
 		text = line
@@ -149,7 +157,22 @@ func checkFileContent(f *spec.FileAssert, data []byte, env Env) *CheckResult {
 		} else {
 			target.Literal = f.Contains[0]
 		}
-		return checkOccurrences(name, text, target, countBounds{Count: f.Count, Min: f.MinCount, Max: f.MaxCount})
+		counted := checkOccurrences(name, text, target, countBounds{Count: f.Count, Min: f.MinCount, Max: f.MaxCount})
+		if !counted.OK {
+			return counted
+		}
+		// The count stands in for its own matcher's presence check, not for
+		// the negative matchers set beside it, which still have to hold.
+		// Presence is not checked again, so count: 0 stays meaningful.
+		for _, r := range []*CheckResult{
+			checkFileNotContains(where, f.NotContains, text),
+			streamNotMatches(name, text, f.NotMatches),
+		} {
+			if r != nil && !r.OK {
+				return r
+			}
+		}
+		return counted
 	}
 
 	switch {
@@ -413,4 +436,84 @@ func checkFileJSON(f *spec.FileAssert, data []byte, env Env) *CheckResult {
 		return checkJSONLines(f.Path, data, f.JSONLines, env)
 	}
 	return checkJSONChecks(fmt.Sprintf("assert file %q json", f.Path), f.Path, data, f.JSON, false)
+}
+
+// checkFileMode compares the file's permission bits, setuid/setgid/sticky
+// included, with the octal mode the spec names. Like executable it reads the
+// path itself, not what a symlink points to.
+func checkFileMode(f *spec.FileAssert, root, path string) *CheckResult {
+	desc := fmt.Sprintf("assert file %q mode %s", f.Path, *f.Mode)
+	want, err := strconv.ParseUint(*f.Mode, 8, 32)
+	if err != nil {
+		return &CheckResult{Desc: desc, Hint: fmt.Sprintf("mode %q is not an octal file mode", *f.Mode)}
+	}
+	info, statErr := security.StatNoFollow(root, path)
+	if statErr != nil {
+		return &CheckResult{
+			Desc:     desc,
+			Expected: fmt.Sprintf("readable file %q", f.Path),
+			Actual:   statErr.Error(),
+			Hint:     fmt.Sprintf("could not stat file %q", f.Path),
+		}
+	}
+	got := permBits(info.Mode())
+	if runtime.GOOS == "windows" {
+		return &CheckResult{
+			Desc:     desc,
+			Expected: fmt.Sprintf("mode %04o", want),
+			Actual:   fmt.Sprintf("mode %04o as Windows reports it", got),
+			Hint:     "Windows keeps no POSIX permission bits, so mode cannot be checked there; skip this step on Windows (skip: {os: windows})",
+		}
+	}
+	if uint64(got) == want {
+		return pass(desc)
+	}
+	return &CheckResult{
+		Desc:     desc,
+		Expected: fmt.Sprintf("mode %04o", want),
+		Actual:   fmt.Sprintf("mode %04o", got),
+		Hint:     fmt.Sprintf("file %q has mode %04o, not %04o", f.Path, got, want),
+	}
+}
+
+// permBits returns the permission bits of m in the octal layout chmod uses:
+// the setuid, setgid, and sticky bits as 04000, 02000, and 01000.
+func permBits(m os.FileMode) uint32 {
+	bits := uint32(m.Perm())
+	if m&os.ModeSetuid != 0 {
+		bits |= 0o4000
+	}
+	if m&os.ModeSetgid != 0 {
+		bits |= 0o2000
+	}
+	if m&os.ModeSticky != 0 {
+		bits |= 0o1000
+	}
+	return bits
+}
+
+// fileLines splits file content into the lines line: N addresses. A line ends
+// at "\n", and a "\r" right before it is part of that line ending; any other
+// carriage return is content and stays, so a file is still read as written.
+// The last line needs no newline.
+func fileLines(s string) []string {
+	if s == "" {
+		return nil
+	}
+	lines := strings.Split(strings.TrimSuffix(s, "\n"), "\n")
+	for i := range lines {
+		if i < len(lines)-1 || strings.HasSuffix(s, "\n") {
+			lines[i] = strings.TrimSuffix(lines[i], "\r")
+		}
+	}
+	return lines
+}
+
+// selectFileLine returns line n (1-based) of file content, by fileLines.
+func selectFileLine(s string, n int) (string, bool) {
+	lines := fileLines(s)
+	if n < 1 || n > len(lines) {
+		return "", false
+	}
+	return lines[n-1], true
 }

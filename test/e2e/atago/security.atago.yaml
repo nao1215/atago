@@ -7,9 +7,9 @@ scenarios:
   - name: retry keeps a security violation from an earlier attempt
     skip: {os: windows}
     steps:
-      - fixture: {file: retry_source.txt, content: ready}
+      - fixture: {path: retry_source.txt, content: ready}
       - fixture:
-          file: retry_policy.atago.yaml
+          path: retry_policy.atago.yaml
           content: |
             version: "1"
             suite: {name: guarded retry}
@@ -22,7 +22,7 @@ scenarios:
               - name: denied before retry
                 steps:
                   - run: {shell: true, command: "echo ready"}
-                  - fixture: {file: source.txt, from: "${workdir}/retry_source.txt"}
+                  - fixture: {path: source.txt, from: "${workdir}/retry_source.txt"}
                   - http: {runner: api, method: GET, path: /}
                 teardown:
                   - run: {shell: true, command: "rm -f '${workdir}/retry_source.txt'"}
@@ -38,7 +38,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: repeat_policy.atago.yaml
+          path: repeat_policy.atago.yaml
           content: |
             version: "1"
             suite: {name: guarded repeat}
@@ -51,7 +51,7 @@ scenarios:
               - name: denied on second iteration
                 steps:
                   - run: {shell: true, command: "echo ready"}
-                  - fixture: {file: source.txt, from: "${workdir}/source.txt"}
+                  - fixture: {path: source.txt, from: "${workdir}/source.txt"}
                   - http: {runner: api, method: GET, path: /}
                 teardown:
                   - run: {shell: true, command: "touch '${workdir}/source.txt'"}
@@ -67,7 +67,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: teardown_policy.atago.yaml
+          path: teardown_policy.atago.yaml
           content: |
             version: "1"
             suite: {name: guarded}
@@ -101,7 +101,7 @@ scenarios:
   - name: declared secrets are masked in failure output
     steps:
       - fixture:
-          file: sec.atago.yaml
+          path: sec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -132,7 +132,7 @@ scenarios:
   - name: a file assertion path may not escape the scenario workdir
     steps:
       - fixture:
-          file: escape.atago.yaml
+          path: escape.atago.yaml
           content: |
             version: "1"
             suite:
@@ -164,7 +164,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: link_read.atago.yaml
+          path: link_read.atago.yaml
           content: |
             version: "1"
             suite:
@@ -192,7 +192,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: link_write.atago.yaml
+          path: link_write.atago.yaml
           content: |
             version: "1"
             suite:
@@ -221,7 +221,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: link_ok.atago.yaml
+          path: link_ok.atago.yaml
           content: |
             version: "1"
             suite:
@@ -249,7 +249,7 @@ scenarios:
   - name: a snapshot path may not escape the spec directory
     steps:
       - fixture:
-          file: snap_escape.atago.yaml
+          path: snap_escape.atago.yaml
           content: |
             version: "1"
             suite:

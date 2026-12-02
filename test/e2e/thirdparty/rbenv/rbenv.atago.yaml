@@ -90,13 +90,13 @@ scenarios:
   - name: installed versions are listed and the selected one is marked
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.2.0"
       - fixture:
-          file: root/versions/3.3.1/bin/ruby
+          path: root/versions/3.3.1/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
@@ -130,7 +130,7 @@ scenarios:
   - name: global writes one file in the root and nothing else
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
@@ -170,13 +170,13 @@ scenarios:
   - name: local wins over global, and the environment wins over both
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.2.0"
       - fixture:
-          file: root/versions/3.3.1/bin/ruby
+          path: root/versions/3.3.1/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
@@ -221,19 +221,19 @@ scenarios:
   - name: unsetting the local version falls back to the global one
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.2.0"
       - fixture:
-          file: root/versions/3.3.1/bin/ruby
+          path: root/versions/3.3.1/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.3.1"
       - fixture:
-          file: .ruby-version
+          path: .ruby-version
           content: |
             3.3.1
       - run:
@@ -260,13 +260,13 @@ scenarios:
   - name: a version that is not installed is refused and nothing is written
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.2.0"
       - fixture:
-          file: .ruby-version
+          path: .ruby-version
           content: |
             3.2.0
       - run:
@@ -304,13 +304,13 @@ scenarios:
   - name: a version file naming an uninstalled version says which file to fix
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.2.0"
       - fixture:
-          file: .ruby-version
+          path: .ruby-version
           content: |
             9.9.9
       - run:
@@ -329,13 +329,13 @@ scenarios:
   - name: which, prefix, version-name and version-origin agree on the selection
     steps:
       - fixture:
-          file: root/versions/3.3.1/bin/ruby
+          path: root/versions/3.3.1/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.3.1"
       - fixture:
-          file: .ruby-version
+          path: .ruby-version
           content: |
             3.3.1
       - run:

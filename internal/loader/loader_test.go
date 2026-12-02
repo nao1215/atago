@@ -595,7 +595,7 @@ func TestLoadBytes_Errors(t *testing.T) {
 		},
 		{
 			name:     "invalid fixture mode fails at load",
-			src:      "version: \"1\"\nsuite:\n  name: x\nscenarios:\n  - name: a\n    steps:\n      - fixture: {file: f.txt, content: x, mode: \"rw-r--r--\"}\n      - run: {command: echo}",
+			src:      "version: \"1\"\nsuite:\n  name: x\nscenarios:\n  - name: a\n    steps:\n      - fixture: {path: f.txt, content: x, mode: \"rw-r--r--\"}\n      - run: {command: echo}",
 			wantKind: KindValidation,
 			wantMsg:  "is not an octal file mode",
 		},
@@ -667,7 +667,7 @@ func TestLoadBytes_Errors(t *testing.T) {
 		},
 		{
 			name:     "invalid fixture mtime fails at load",
-			src:      "version: \"1\"\nsuite:\n  name: x\nscenarios:\n  - name: a\n    steps:\n      - fixture: {file: f.txt, content: x, mtime: \"yesterday\"}\n      - run: {command: echo}",
+			src:      "version: \"1\"\nsuite:\n  name: x\nscenarios:\n  - name: a\n    steps:\n      - fixture: {path: f.txt, content: x, mtime: \"yesterday\"}\n      - run: {command: echo}",
 			wantKind: KindValidation,
 			wantMsg:  "is not an RFC3339 timestamp",
 		},
@@ -1199,7 +1199,7 @@ func TestBugHunt_Rejections(t *testing.T) {
 
 		// ---- validateFile ----
 		{"file path required", specSteps("assert: {file: {exists: true}}"), "file.path is required"},
-		{"file no matcher", specSteps("assert: {file: {path: out.txt}}"), "must set one of exists/executable/empty/contains/not_contains/matches/not_matches/equals/not_equals/permutation_of/subset_of/json_lines/json/yaml/snapshot/equals_file/size/min_size/max_size"},
+		{"file no matcher", specSteps("assert: {file: {path: out.txt}}"), "must set one of exists/executable/mode/empty/contains/not_contains/matches/not_matches/equals/not_equals/permutation_of/subset_of/json_lines/json/yaml/snapshot/equals_file/size/min_size/max_size"},
 		{"file two whole-content matchers", specSteps("assert: {file: {path: out.txt, equals: x, snapshot: s}}"), "cannot be combined with another content matcher"},
 		{"file whole-content matcher with a text matcher", specSteps("assert: {file: {path: out.txt, json: {path: $.a, exists: true}, contains: a}}"), "cannot be combined with another content matcher"},
 		{"file exists false with content", specSteps("assert: {file: {path: out.txt, exists: false, contains: a}}"), "exists: false cannot be combined"},
@@ -1256,6 +1256,8 @@ func TestBugHunt_Rejections(t *testing.T) {
 		{"json bad matches", specSteps("assert: {stdout: {json: {path: \"$.a\", matches: \"a[\"}}}"), "is not a valid regexp"},
 		{"json exists with equals", specSteps("assert: {stdout: {json: {path: \"$.a\", exists: false, equals: 1}}}"), "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"},
 		{"json exists with length", specSteps("assert: {stdout: {json: {path: \"$.a\", exists: true, length: 0}}}"), "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"},
+		{"file mode not octal", specSteps("assert: {file: {path: a, mode: \"0899\"}}"), "is not an octal file mode"},
+		{"file mode with exists false", specSteps("assert: {file: {path: a, exists: false, mode: \"0644\"}}"), "exists: false cannot be combined"},
 		{"json two lower bounds", specSteps("assert: {stdout: {json: {path: \"$.a\", gt: 1, gte: 2}}}"), "gt and gte cannot be combined"},
 		{"json two upper bounds", specSteps("assert: {stdout: {json: {path: \"$.a\", lt: 1, lte: 2}}}"), "lt and lte cannot be combined"},
 		{"json range with equals", specSteps("assert: {stdout: {json: {path: \"$.a\", gte: 1, lt: 5, equals: 2}}}"), "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"},
@@ -1332,11 +1334,11 @@ func TestBugHunt_Rejections(t *testing.T) {
 		{"cdp download incomplete", withRunner(browserRunner, specSteps("cdp: {runner: b, actions: [{download: {}}]}")), "download requires a click selector"},
 
 		// ---- validateFixture ----
-		{"fixture file required", specSteps("fixture: {content: hi}"), "fixture.file is required"},
-		{"fixture two sources", specSteps("fixture: {file: a.txt, content: x, base64: eA==}"), "set only one of content, base64, from, or symlink"},
-		{"fixture symlink with mode", specSteps("fixture: {file: a, symlink: b, mode: \"0644\"}"), "mode cannot be applied to a symlink"},
-		{"fixture bad mode", specSteps("fixture: {file: a, mode: \"999\"}"), "is not an octal file mode"},
-		{"fixture bad mtime", specSteps("fixture: {file: a, mtime: nope}"), "is not an RFC3339 timestamp"},
+		{"fixture path required", specSteps("fixture: {content: hi}"), "fixture.path is required"},
+		{"fixture two sources", specSteps("fixture: {path: a.txt, content: x, base64: eA==}"), "set only one of content, base64, from, or symlink"},
+		{"fixture symlink with mode", specSteps("fixture: {path: a, symlink: b, mode: \"0644\"}"), "mode cannot be applied to a symlink"},
+		{"fixture bad mode", specSteps("fixture: {path: a, mode: \"999\"}"), "is not an octal file mode"},
+		{"fixture bad mtime", specSteps("fixture: {path: a, mtime: nope}"), "is not an RFC3339 timestamp"},
 
 		// ---- validateSignal ----
 		{"signal service required", svcScenario("signal: {signal: TERM}"), "signal.service is required"},
@@ -1470,6 +1472,9 @@ func TestBugHunt_Acceptances(t *testing.T) {
 		{"file exists", specSteps("assert: {file: {path: out.txt, exists: true}}")},
 		{"header equals", withRunner("runners:\n  api: {type: http, base_url: \"http://127.0.0.1:1\"}\n", specSteps("http: {runner: api, method: GET, path: /}", "assert: {header: {name: Content-Type, equals: text/html}}"))},
 		{"json gt", specSteps("run: {command: echo}", "assert: {stdout: {json: {path: \"$.count\", gt: 5}}}")},
+		{"file contains LF and not_contains CRLF", specSteps("assert: {file: {path: a, contains: \"\\n\", not_contains: \"\\r\\n\"}}")},
+		{"file mode", specSteps("assert: {file: {path: out.sh, mode: \"0755\", contains: x}}")},
+		{"file mode with setuid digit", specSteps("assert: {file: {path: out.sh, mode: \"4755\"}}")},
 		{"json range", specSteps("run: {command: echo}", "assert: {stdout: {json: {path: \"$.count\", gte: 5, lt: 10}}}")},
 		{"json closed range on one value", specSteps("run: {command: echo}", "assert: {stdout: {json: {path: \"$.count\", gte: 5, lte: 5}}}")},
 		{"yaml range", specSteps("run: {command: echo}", "assert: {stdout: {yaml: {path: \"$.n\", gt: 0, lte: 1}}}")},
@@ -1480,7 +1485,7 @@ func TestBugHunt_Acceptances(t *testing.T) {
 		{"signal valid", svcScenario("signal: {service: s, signal: TERM}")},
 		{"signal var target", svcScenario("signal: {service: \"${svc}\", signal: KILL}")},
 		{"cdp navigate", withRunner(browserRunner, specSteps("cdp: {runner: b, actions: [{navigate: \"https://x\"}, {click: \"#go\"}]}"))},
-		{"fixture content", specSteps("fixture: {file: a.txt, content: hello}")},
+		{"fixture content", specSteps("fixture: {path: a.txt, content: hello}")},
 		{"pty valid", specSteps("pty: {command: sh, session: [{expect: \"[$] \"}, {send: \"ls\\n\"}]}")},
 		{"pty expect_screen valid", specSteps("pty: {command: sh, session: [{expect_screen: {contains: hi, stable_for: \"20ms\"}}]}")},
 		{"assert message", withRunner("runners:\n  rpc: {type: grpc, target: \"127.0.0.1:1\"}\n", specSteps("grpc: {runner: rpc, method: pkg.S/M}", "assert: {message: {equals: ok}}"))},
@@ -1512,7 +1517,7 @@ func TestBugHunt_Acceptances(t *testing.T) {
 		{"gates on one field with different values", scenarioTop("skip: {os: windows}\n    only: {os: linux}", "run: {command: echo}")},
 		{"deterministic compare listed", specSteps("run: {command: echo, deterministic: {compare: [stdout]}}")},
 		{"deterministic without compare", specSteps("run: {command: echo, deterministic: {runs: 3}}")},
-		{"suite setup kinds", "version: \"1\"\nsuite:\n  name: x\n  setup:\n    - fixture: {file: seed.txt, content: hi}\n    - run: {command: echo}\n    - store: {name: v, from: {stdout: {json: {path: \"$.a\"}}}}\n    - assert: {exit_code: 0}\nscenarios:\n  - name: a\n    steps:\n      - run: {command: echo}\n"},
+		{"suite setup kinds", "version: \"1\"\nsuite:\n  name: x\n  setup:\n    - fixture: {path: seed.txt, content: hi}\n    - run: {command: echo}\n    - store: {name: v, from: {stdout: {json: {path: \"$.a\"}}}}\n    - assert: {exit_code: 0}\nscenarios:\n  - name: a\n    steps:\n      - run: {command: echo}\n"},
 	}
 
 	for _, tt := range tests {
@@ -1531,7 +1536,7 @@ func TestBugHunt_RoundTrip(t *testing.T) {
 	srcs := []string{
 		specSteps("run: {command: echo}", "assert: {exit_code: {in: [0, 1]}}"),
 		specSteps("run: {command: echo}", "store: {name: v, from: {stdout: {json: {path: \"$.a\"}}}}"),
-		specSteps("fixture: {file: a.txt, content: hello}"),
+		specSteps("fixture: {path: a.txt, content: hello}"),
 		specSteps("run: {command: echo}", "assert: {stdout: {contains: [\"a\", \"b\"]}}"),
 	}
 	for i, src := range srcs {
@@ -1973,7 +1978,7 @@ func TestLoadBytes_AssertAfterItsProducingStepLoads(t *testing.T) {
 		specSteps("query: {runner: db, sql: \"SELECT 1\"}", "assert: {rows: {contains: x}}"),
 		specSteps("grpc: {runner: rpc, method: pkg.S/M}", "assert: {grpc_status: 0}"),
 		// An assert fed by a step two positions earlier is still fed.
-		specSteps("run: {command: echo}", "fixture: {file: f.txt, content: x}", "assert: {exit_code: 0}"),
+		specSteps("run: {command: echo}", "fixture: {path: f.txt, content: x}", "assert: {exit_code: 0}"),
 		// A teardown assert is fed by the scenario's own steps.
 		"version: \"1\"\nsuite:\n  name: x\nrunners:\n  api: {type: http, base_url: \"http://127.0.0.1:1\"}\nscenarios:\n  - name: a\n    steps:\n      - run: {command: echo}\n    teardown:\n      - assert: {exit_code: 0}\n",
 	}
@@ -2016,7 +2021,7 @@ func TestLoadBytes_SuiteBlockAssertNeedsItsProducingStep(t *testing.T) {
 	}{
 		{
 			"setup stdout with no command",
-			suiteBlockSteps("setup", "fixture: {file: f.txt, content: x}", "assert: {stdout: {contains: hi}}"),
+			suiteBlockSteps("setup", "fixture: {path: f.txt, content: x}", "assert: {stdout: {contains: hi}}"),
 			"suite.setup[1].assert.stdout requires a preceding run step",
 		},
 		{
@@ -2058,7 +2063,7 @@ func TestLoadBytes_SuiteBlockAssertAfterItsRunLoads(t *testing.T) {
 		suiteBlockSteps("setup", "run: {command: echo}", "assert: {stdout: {contains: hi}}"),
 		suiteBlockSteps("teardown", "run: {command: echo}", "assert: {stdout: {contains: hi}}"),
 		// A filesystem assertion has no unambiguous producer and is unaffected.
-		suiteBlockSteps("setup", "fixture: {file: f.txt, content: x}", "assert: {file: {path: f.txt, contains: x}}"),
+		suiteBlockSteps("setup", "fixture: {path: f.txt, content: x}", "assert: {file: {path: f.txt, contains: x}}"),
 	}
 	for i, src := range ok {
 		if _, err := LoadBytes("s.atago.yaml", []byte(src)); err != nil {
@@ -2129,7 +2134,7 @@ func TestLoadBytes_StoreAfterItsProducingStepLoads(t *testing.T) {
 		specSteps("query: {runner: db, sql: \"SELECT 1\"}", "store: {name: v, from: {rows: {matches: \"(.+)\"}}}"),
 		specSteps("grpc: {runner: rpc, method: pkg.S/M}", "store: {name: v, from: {message: {matches: \"(.+)\"}}}"),
 		// A file source may read what a fixture wrote, so it needs no command.
-		specSteps("fixture: {file: f.txt, content: \"{}\"}", "store: {name: v, from: {file: {path: f.txt, text: true}}}"),
+		specSteps("fixture: {path: f.txt, content: \"{}\"}", "store: {name: v, from: {file: {path: f.txt, text: true}}}"),
 		// A suite.setup store reading the block's own run output is the ordinary
 		// bootstrap and must keep loading.
 		suiteBlockSteps("setup", "run: {command: echo}", "store: {name: v, from: {stdout: {matches: \"(.+)\"}}}"),

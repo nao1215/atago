@@ -7,7 +7,7 @@ scenarios:
   - name: a stored JSON value is reusable in later commands
     steps:
       - fixture:
-          file: store.atago.yaml
+          path: store.atago.yaml
           content: |
             version: "1"
             suite:
@@ -40,7 +40,7 @@ scenarios:
   - name: storing from a missing JSON path is an execution error
     steps:
       - fixture:
-          file: bad-store.atago.yaml
+          path: bad-store.atago.yaml
           content: |
             version: "1"
             suite:

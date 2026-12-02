@@ -23,7 +23,7 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "the quick brown fox\n"
       - run:
           sandbox_home: true
@@ -42,7 +42,7 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "line one\nline two\ttabbed\n"
       - run:
           command: zstd -q payload.txt -o payload.zst
@@ -63,7 +63,7 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: empty.txt
+          path: empty.txt
           content: ""
       - run:
           command: zstd -q empty.txt -o empty.zst
@@ -83,7 +83,7 @@ scenarios:
     steps:
       # Raw bytes YAML cannot carry inline: 00 01 02 ff fe 00 41 42.
       - fixture:
-          file: binary.dat
+          path: binary.dat
           base64: AAEC//4AQUI=
       - run:
           command: zstd -q binary.dat -o binary.zst
@@ -142,7 +142,7 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "throwaway\n"
       - run:
           command: zstd -q --rm payload.txt -o payload.zst
@@ -158,10 +158,10 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "new data\n"
       - fixture:
-          file: payload.zst
+          path: payload.zst
           content: "PRECIOUS EXISTING FILE\n"
       # --rm is asked for as well: a refused compression must not delete the
       # input it never compressed.
@@ -190,10 +190,10 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "new data\n"
       - fixture:
-          file: payload.zst
+          path: payload.zst
           content: "OLD CONTENT\n"
       - run:
           command: zstd -q -f payload.txt -o payload.zst
@@ -216,7 +216,7 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "integrity matters\n"
       - run:
           command: zstd -q payload.txt -o good.zst
@@ -227,7 +227,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: broken.zst
+          path: broken.zst
           content: "this is not a zstd frame\n"
       - run:
           command: zstd -t broken.zst
@@ -243,7 +243,7 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: broken.zst
+          path: broken.zst
           content: "this is not a zstd frame\n"
       - run:
           command: zstd -dq broken.zst -o restored.txt
@@ -310,7 +310,7 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "data\n"
       - run:
           command: zstd --not-a-real-option payload.txt
@@ -340,7 +340,7 @@ scenarios:
       command: zstd --version
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "listed archive\n"
       - run:
           command: zstd -q payload.txt -o listed.zst

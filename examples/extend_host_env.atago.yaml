@@ -16,7 +16,7 @@ scenarios:
       PATH: "${workdir}/stub:${env:PATH}"
     steps:
       - fixture:
-          file: stub/foo
+          path: stub/foo
           content: |
             #!/bin/sh
             echo stubbed-foo

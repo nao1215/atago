@@ -33,10 +33,10 @@ scenarios:
       # Seed inputs. These land before the measured step's pre-scan, so they are
       # the baseline — not counted as "created".
       - fixture:
-          file: config.yaml
+          path: config.yaml
           content: "theme: light\n"
       - fixture:
-          file: stale.html
+          path: stale.html
           content: "<!-- old -->\n"
       # The generator rewrites config.yaml, deletes the stale page, and emits a
       # fresh site/ tree.
@@ -93,7 +93,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: deploy.sh
+          path: deploy.sh
           content: "#!/bin/sh\necho deploying\n"
       - run:
           shell: true

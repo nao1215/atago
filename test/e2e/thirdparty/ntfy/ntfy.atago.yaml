@@ -75,7 +75,7 @@ scenarios:
       # ntfy requires its cache/auth directory to exist before it boots; this
       # leading fixture is applied before the service starts.
       - fixture:
-          file: data/.keep
+          path: data/.keep
           content: ""
       - http:
           runner: ntfy
@@ -145,7 +145,7 @@ scenarios:
       # ntfy requires its cache/auth directory to exist before it boots; this
       # leading fixture is applied before the service starts.
       - fixture:
-          file: data/.keep
+          path: data/.keep
           content: ""
       - run:
           command: ntfy publish http://127.0.0.1:18181/atago-deploys "deploy one"
@@ -182,7 +182,7 @@ scenarios:
       # ntfy requires its cache/auth directory to exist before it boots; this
       # leading fixture is applied before the service starts.
       - fixture:
-          file: data/.keep
+          path: data/.keep
           content: ""
       # Anonymous publishing is denied outright.
       - http:

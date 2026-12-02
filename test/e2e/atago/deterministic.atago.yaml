@@ -11,7 +11,7 @@ scenarios:
   - name: a read-only command satisfies the default check
     steps:
       - fixture:
-          file: rows.csv
+          path: rows.csv
           content: |
             id,name
             1,alice
@@ -56,7 +56,7 @@ scenarios:
   - name: output that changes between runs fails with a diff
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -84,7 +84,7 @@ scenarios:
   - name: a command that rewrites its own input is called out, not blamed
     steps:
       - fixture:
-          file: inner_mutating.atago.yaml
+          path: inner_mutating.atago.yaml
           content: |
             version: "1"
             suite:
@@ -93,7 +93,7 @@ scenarios:
               - name: each run appends to the file it prints
                 steps:
                   - fixture:
-                      file: log.txt
+                      path: log.txt
                       content: "start\n"
                   - run:
                       shell: true
@@ -111,7 +111,7 @@ scenarios:
   - name: explain shows that the command runs more than once
     steps:
       - fixture:
-          file: shown.atago.yaml
+          path: shown.atago.yaml
           content: |
             version: "1"
             suite:
@@ -134,7 +134,7 @@ scenarios:
   - name: deterministic next to retry is a load error
     steps:
       - fixture:
-          file: bad_retry.atago.yaml
+          path: bad_retry.atago.yaml
           content: |
             version: "1"
             suite:
@@ -159,7 +159,7 @@ scenarios:
   - name: a single run and an unknown observable are load errors
     steps:
       - fixture:
-          file: bad_runs.atago.yaml
+          path: bad_runs.atago.yaml
           content: |
             version: "1"
             suite:
@@ -178,7 +178,7 @@ scenarios:
           stderr:
             contains: "must be at least 2"
       - fixture:
-          file: bad_compare.atago.yaml
+          path: bad_compare.atago.yaml
           content: |
             version: "1"
             suite:

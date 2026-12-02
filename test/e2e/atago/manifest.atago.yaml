@@ -7,7 +7,7 @@ scenarios:
   - name: manifest emits a stable JSON summary without running the spec
     steps:
       - fixture:
-          file: sample.atago.yaml
+          path: sample.atago.yaml
           content: |
             version: "1"
             suite:
@@ -94,7 +94,7 @@ scenarios:
   - name: manifest does not execute the spec's commands
     steps:
       - fixture:
-          file: side_effect.atago.yaml
+          path: side_effect.atago.yaml
           content: |
             version: "1"
             suite:
@@ -125,7 +125,7 @@ scenarios:
   - name: manifest carries the declarative fields of steps and runners
     steps:
       - fixture:
-          file: fields.atago.yaml
+          path: fields.atago.yaml
           content: |
             version: "1"
             suite:
@@ -178,7 +178,7 @@ scenarios:
   - name: manifest describes the suite lifecycle outputs and the subject build
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -187,7 +187,7 @@ scenarios:
                 command: "curl -s https://build.example/prebuilt > $${artifact}"
                 shell: true
       - fixture:
-          file: suitegen.atago.yaml
+          path: suitegen.atago.yaml
           content: |
             version: "1"
             suite:
@@ -237,7 +237,7 @@ scenarios:
   - name: an assert step carries the assertion, not only its target
     steps:
       - fixture:
-          file: strong.atago.yaml
+          path: strong.atago.yaml
           content: |
             version: "1"
             suite: {name: same}
@@ -249,7 +249,7 @@ scenarios:
                       exit_code: 0
                       stdout: {equals: "hi\n"}
       - fixture:
-          file: weak.atago.yaml
+          path: weak.atago.yaml
           content: |
             version: "1"
             suite: {name: same}
@@ -300,7 +300,7 @@ scenarios:
   - name: explain and manifest substitute a matrix row into the step text
     steps:
       - fixture:
-          file: rows.atago.yaml
+          path: rows.atago.yaml
           content: |
             version: "1"
             suite: {name: rows}

@@ -5,7 +5,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite: {name: JSON Lines page contracts}
@@ -37,7 +37,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: JSON Lines page contracts}

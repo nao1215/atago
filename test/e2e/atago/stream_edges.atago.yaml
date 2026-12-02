@@ -67,7 +67,7 @@ scenarios:
   - name: an empty-false failure reveals whitespace-only bytes
     steps:
       - fixture:
-          file: inner_ws.atago.yaml
+          path: inner_ws.atago.yaml
           content: |
             version: "1"
             suite:

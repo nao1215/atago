@@ -13,7 +13,7 @@ scenarios:
   - name: defaults.run.shell applies to every run step without repeating it
     steps:
       - fixture:
-          file: shell.atago.yaml
+          path: shell.atago.yaml
           content: |
             version: "1"
             suite:
@@ -41,7 +41,7 @@ scenarios:
   - name: defaults.scenario.env is merged and an explicit scenario env wins
     steps:
       - fixture:
-          file: env.atago.yaml
+          path: env.atago.yaml
           content: |
             version: "1"
             suite:
@@ -81,7 +81,7 @@ scenarios:
       # the pty step reads it back from the SAME .atago-home, proving the default
       # reached the interactive step instead of leaving it on the host home.
       - fixture:
-          file: sandbox.atago.yaml
+          path: sandbox.atago.yaml
           content: |
             version: "1"
             suite:
@@ -119,7 +119,7 @@ scenarios:
   - name: an unsupported defaults field is a load-time error (exit 2)
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -142,7 +142,7 @@ scenarios:
   - name: defaults.run.env merges per key and a step env wins the collisions
     steps:
       - fixture:
-          file: env.atago.yaml
+          path: env.atago.yaml
           content: |
             version: "1"
             suite:
@@ -170,7 +170,7 @@ scenarios:
   - name: a step opts out of defaults.run.shell with an explicit shell false
     steps:
       - fixture:
-          file: optout.atago.yaml
+          path: optout.atago.yaml
           content: |
             version: "1"
             suite:
@@ -202,7 +202,7 @@ scenarios:
   - name: a runner's cwd beats defaults.run.cwd
     steps:
       - fixture:
-          file: cwd.atago.yaml
+          path: cwd.atago.yaml
           content: |
             version: "1"
             suite:
@@ -218,23 +218,23 @@ scenarios:
             scenarios:
               - name: the step lands in the runner's directory
                 steps:
-                  - fixture: {file: from-defaults/keep, content: keep}
-                  - fixture: {file: from-runner/keep, content: keep}
+                  - fixture: {path: from-defaults/keep, content: keep}
+                  - fixture: {path: from-runner/keep, content: keep}
                   - run: {runner: located, command: "echo here > made.txt"}
                   - assert: {exit_code: 0}
                   - assert: {file: {path: from-runner/made.txt, exists: true}}
                   - assert: {file: {path: from-defaults/made.txt, exists: false}}
               - name: a step's own cwd still beats both
                 steps:
-                  - fixture: {file: from-defaults/keep, content: keep}
-                  - fixture: {file: from-runner/keep, content: keep}
-                  - fixture: {file: from-step/keep, content: keep}
+                  - fixture: {path: from-defaults/keep, content: keep}
+                  - fixture: {path: from-runner/keep, content: keep}
+                  - fixture: {path: from-step/keep, content: keep}
                   - run: {runner: located, cwd: from-step, command: "echo here > made.txt"}
                   - assert: {exit_code: 0}
                   - assert: {file: {path: from-step/made.txt, exists: true}}
               - name: defaults still apply when no runner names a cwd
                 steps:
-                  - fixture: {file: from-defaults/keep, content: keep}
+                  - fixture: {path: from-defaults/keep, content: keep}
                   - run: {command: "echo here > made.txt"}
                   - assert: {exit_code: 0}
                   - assert: {file: {path: from-defaults/made.txt, exists: true}}
@@ -250,7 +250,7 @@ scenarios:
   - name: defaults.scenario.only gates every scenario that states no gate
     steps:
       - fixture:
-          file: gated.atago.yaml
+          path: gated.atago.yaml
           content: |
             version: "1"
             suite:
@@ -280,7 +280,7 @@ scenarios:
   - name: a scenario's own gate replaces the default rather than combining
     steps:
       - fixture:
-          file: own.atago.yaml
+          path: own.atago.yaml
           content: |
             version: "1"
             suite:
@@ -312,7 +312,7 @@ scenarios:
   - name: defaults.scenario.skip excludes every scenario that states no skip
     steps:
       - fixture:
-          file: skipped.atago.yaml
+          path: skipped.atago.yaml
           content: |
             version: "1"
             suite:

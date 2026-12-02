@@ -53,7 +53,7 @@ scenarios:
       # Write the input image into the isolated workdir. base64 carries raw
       # bytes that inline YAML cannot.
       - fixture:
-          file: in.png
+          path: in.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNocFBoAAADhQFhC+q+qAAAAABJRU5ErkJggg==
       - run:
           command: mytool convert --format jpeg in.png out.jpg
@@ -128,7 +128,7 @@ scenarios:
   - name: a round-trip is byte-identical
     steps:
       - fixture:
-          file: in.dat
+          path: in.dat
           content: "DEADBEEF"
       - run:
           shell: true
@@ -146,7 +146,9 @@ in one block all have to hold. The text matchers (`contains`, `not_contains`,
 `matches`, `not_matches`) combine, `exists` and `executable` combine with a
 content matcher, and `line: N` narrows the matchers to one line. A file is
 compared as written: `equals`, `not_equals`, and the text matchers see CRLF and
-a trailing newline as bytes, where the stream matchers normalize them.
+a trailing newline as bytes, where the stream matchers normalize them. `mode: "0600"`
+compares the permission bits exactly (POSIX only; skip the step on Windows),
+where `executable` asks only whether the file runs.
 
 ```yaml
 version: "1"
@@ -189,7 +191,7 @@ scenarios:
   - name: build touches only its outputs
     steps:
       - fixture:
-          file: config.yaml
+          path: config.yaml
           content: "theme: dark\n"
       - run:
           command: mytool build
@@ -332,7 +334,7 @@ scenarios:
   - name: filter a document from stdin to stdout
     steps:
       - fixture:
-          file: input.txt
+          path: input.txt
           content: |
             beta
             alpha
@@ -409,7 +411,7 @@ scenarios:
   - name: import lands the rows
     steps:
       - fixture:
-          file: users.csv
+          path: users.csv
           content: |
             id,name
             1,alice
@@ -605,7 +607,7 @@ suite:
 scenarios:
   - name: the thumbnails are drawn
     steps:
-      - fixture: { file: photo.png, from: testdata/photo.png }
+      - fixture: { path: photo.png, from: testdata/photo.png }
       - pty:
           command: myviewer photo.png
           graphics: kitty
@@ -1948,7 +1950,7 @@ scenarios:
   - name: the fast engine matches the classic engine byte for byte
     steps:
       - fixture:
-          file: scene.json
+          path: scene.json
           content: |
             {"width": 4, "height": 4, "shapes": ["box"]}
       - run:
@@ -2063,7 +2065,7 @@ scenarios:
             body: "binary-payload-v1"
     steps:
       - fixture:
-          file: expected.bin
+          path: expected.bin
           content: "binary-payload-v1"
       - run:
           command: mytool fetch ${files.url}/release/tool.bin --out tool.bin
@@ -2101,7 +2103,7 @@ scenarios:
           timeout: 10s
     steps:
       - fixture:
-          file: draft.md
+          path: draft.md
           content: "# Hello"
       - run:
           command: mytool publish draft.md
@@ -2215,13 +2217,13 @@ scenarios:
   - name: a real sample file drives the parser
     steps:
       - fixture:
-          file: sample.dat
+          path: sample.dat
           from: testdata/sample.dat     # committed beside the spec
       - fixture:
-          file: header.bin
+          path: header.bin
           base64: iVBORw0KGgo=          # exact bytes, safe for any content
       - fixture:
-          file: run.sh
+          path: run.sh
           content: "#!/bin/sh\necho ok\n"
           mode: "0755"                  # executable fixture
       - run:
@@ -2248,10 +2250,10 @@ scenarios:
       os: windows      # symlink creation needs privileges on Windows
     steps:
       - fixture:
-          file: real.txt
+          path: real.txt
           content: "payload"
       - fixture:
-          file: link.txt
+          path: link.txt
           symlink: real.txt
       - run:
           command: mytool scan link.txt
@@ -2305,10 +2307,10 @@ scenarios:
   - name: a stale output is rebuilt, a fresh one is left alone
     steps:
       - fixture:
-          file: src/page.md
+          path: src/page.md
           content: "# v2"
       - fixture:
-          file: out/page.html
+          path: out/page.html
           content: "<h1>v1</h1>"
           mtime: "2020-01-01T00:00:00Z"   # older than the source
       - run:
@@ -2339,7 +2341,7 @@ scenarios:
   - name: pass-through preserves every byte
     steps:
       - fixture:
-          file: expected.bin
+          path: expected.bin
           base64: AAEC/wDerg==
       - run:
           command: mytool passthrough
@@ -2369,7 +2371,7 @@ scenarios:
   - name: an empty file is a clean no-op, not a crash
     steps:
       - fixture:
-          file: empty.csv
+          path: empty.csv
           content: ""
       - run:
           command: mytool convert empty.csv out.json
@@ -2500,7 +2502,7 @@ scenarios:
       os: windows       # POSIX permission semantics
     steps:
       - fixture:
-          file: locked.txt
+          path: locked.txt
           content: "cannot read me"
           mode: "0000"
       - run:
@@ -2531,10 +2533,10 @@ scenarios:
   - name: the tool finds the project root from a nested directory
     steps:
       - fixture:
-          file: mytool.yaml
+          path: mytool.yaml
           content: "name: demo"
       - fixture:
-          file: src/deep/keep.txt
+          path: src/deep/keep.txt
           content: ""
       - run:
           command: mytool status
@@ -2602,7 +2604,7 @@ scenarios:
       - bin: mytool-v2
     steps:
       - fixture:
-          file: input.txt
+          path: input.txt
           content: "hello"
       - run:
           command: ${bin} convert input.txt
@@ -2928,7 +2930,7 @@ scenarios:
       and wrote an empty file, so a pipeline downstream saw success.
     steps:
       - fixture:
-          file: broken.csv
+          path: broken.csv
           content: "id,name\n1,\"unterminated\n"
       - run:
           command: mytool convert broken.csv --out out.json
@@ -3095,7 +3097,7 @@ scenarios:
   - name: --dry-run reports the plan but touches nothing
     steps:
       - fixture:
-          file: notes/draft.txt
+          path: notes/draft.txt
           content: "keep me\n"
       - run:
           command: mytool clean --dry-run .
@@ -3128,7 +3130,7 @@ scenarios:
   - name: the config file sets the default
     steps:
       - fixture:
-          file: config.toml
+          path: config.toml
           content: |
             region = "eu-west-1"
       - run:
@@ -3144,7 +3146,7 @@ scenarios:
   - name: an environment variable overrides the file
     steps:
       - fixture:
-          file: config.toml
+          path: config.toml
           content: |
             region = "eu-west-1"
       - run:
@@ -3161,7 +3163,7 @@ scenarios:
   - name: a flag overrides both
     steps:
       - fixture:
-          file: config.toml
+          path: config.toml
           content: |
             region = "eu-west-1"
       - run:
@@ -3193,7 +3195,7 @@ scenarios:
   - name: answering no leaves every file in place
     steps:
       - fixture:
-          file: data.db
+          path: data.db
           content: "precious\n"
       - pty:
           command: mytool purge

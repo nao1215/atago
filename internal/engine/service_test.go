@@ -96,7 +96,7 @@ scenarios:
           timeout: 5s
     steps:
       - fixture:
-          file: app.conf
+          path: app.conf
           content: "listen=127.0.0.1:0"
       - run:
           shell: true
@@ -142,10 +142,10 @@ scenarios:
           timeout: 5s
     steps:
       - fixture:
-          file: app.conf
+          path: app.conf
           content: "listen=127.0.0.1:0"
       - fixture:
-          file: client.conf
+          path: client.conf
           content: "server=${conf}"
       - run:
           shell: true
@@ -208,10 +208,10 @@ scenarios:
           timeout: 5s
     steps:
       - fixture:
-          file: app.conf
+          path: app.conf
           content: "listen=127.0.0.1:0"
       - fixture:
-          file: client.conf
+          path: client.conf
           content: "server=${conf}"
       - run:
           shell: true

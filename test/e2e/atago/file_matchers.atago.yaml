@@ -11,7 +11,7 @@ scenarios:
   - name: the text matchers combine in one file block
     steps:
       - fixture:
-          file: out.txt
+          path: out.txt
           content: "alpha\nbeta 42\n"
       - assert:
           file:
@@ -25,10 +25,10 @@ scenarios:
   - name: line, empty, and not_equals read the file as written
     steps:
       - fixture:
-          file: out.txt
+          path: out.txt
           content: "alpha\nbeta\n"
       - fixture:
-          file: blank.txt
+          path: blank.txt
           content: "  \n"
       - assert:
           file: {path: out.txt, line: 2, equals: beta}
@@ -46,10 +46,10 @@ scenarios:
   - name: the line relations and yaml apply to a file
     steps:
       - fixture:
-          file: list.txt
+          path: list.txt
           content: "b\na\nc\n"
       - fixture:
-          file: conf.yaml
+          path: conf.yaml
           content: "name: demo\nreplicas: 3\n"
       - assert:
           file: {path: list.txt, permutation_of: "a\nb\nc\n"}
@@ -65,7 +65,7 @@ scenarios:
   - name: matches counts its occurrences in a file
     steps:
       - fixture:
-          file: log.txt
+          path: log.txt
           content: "warn: a\nwarn: b\ninfo: c\n"
       - assert:
           file: {path: log.txt, matches: 'warn: ', count: 2}
@@ -73,7 +73,7 @@ scenarios:
   - name: a file matcher that does not hold fails the inner run
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -82,7 +82,7 @@ scenarios:
               - name: matches fails
                 steps:
                   - fixture:
-                      file: out.txt
+                      path: out.txt
                       content: "alpha\n"
                   - assert:
                       file:
@@ -99,7 +99,7 @@ scenarios:
   - name: two whole-content matchers on one file are refused
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -108,7 +108,7 @@ scenarios:
               - name: refused
                 steps:
                   - fixture:
-                      file: out.txt
+                      path: out.txt
                       content: "alpha\n"
                   - assert:
                       file:
@@ -121,3 +121,41 @@ scenarios:
           exit_code: 2
           stderr:
             contains: "ATG2104"
+
+  - name: mode compares the permission bits exactly
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: deploy.sh
+          content: "#!/bin/sh\necho ok\n"
+          mode: "0750"
+      - assert:
+          file:
+            path: deploy.sh
+            mode: "0750"
+            executable: true
+            line: 1
+            equals: "#!/bin/sh"
+
+  - name: a different mode fails and names both
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: inner.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: inner
+            scenarios:
+              - name: mode differs
+                steps:
+                  - fixture: {path: key.pem, content: secret, mode: "0644"}
+                  - assert: {file: {path: key.pem, mode: "0600"}}
+      - run:
+          command: ${atago} run inner.atago.yaml
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "mode 0600"
+              - 'file "key.pem" has mode 0644, not 0600'

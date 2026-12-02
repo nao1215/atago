@@ -14,7 +14,7 @@ scenarios:
   - name: unpacks a nested TLV to its leaf path
     steps:
       - fixture:
-          file: spec.json
+          path: spec.json
           content: &spec_tlv |
             {
               "name": "Constructed TLV",
@@ -36,7 +36,7 @@ scenarios:
               }
             }
       - fixture:
-          file: a.json
+          path: a.json
           content: '{"mti":"0110","fields":{"11":"123456"},"binary_fields":{"55.70.9F02":"000000005000"}}'
       - run:
           command: "iso8583tool convert a.json --to hex --spec spec.json --output a.hex"
@@ -53,10 +53,10 @@ scenarios:
   - name: selects a nested TLV leaf with --filter
     steps:
       - fixture:
-          file: spec.json
+          path: spec.json
           content: *spec_tlv
       - fixture:
-          file: a.json
+          path: a.json
           content: '{"mti":"0110","fields":{"11":"123456"},"binary_fields":{"55.70.9F02":"000000005000"}}'
       - run:
           command: "iso8583tool convert a.json --to hex --spec spec.json --output a.hex"
@@ -73,13 +73,13 @@ scenarios:
   - name: diffs at the nested TLV leaf tag
     steps:
       - fixture:
-          file: spec.json
+          path: spec.json
           content: *spec_tlv
       - fixture:
-          file: a.json
+          path: a.json
           content: '{"mti":"0110","fields":{"11":"123456"},"binary_fields":{"55.70.9F02":"000000005000"}}'
       - fixture:
-          file: b.json
+          path: b.json
           content: '{"mti":"0110","fields":{"11":"123456"},"binary_fields":{"55.70.9F02":"000000009999"}}'
       - run:
           command: "iso8583tool convert a.json --to hex --spec spec.json --output a.hex"
@@ -97,7 +97,7 @@ scenarios:
     # must round-trip both; the flat tag previously overwrote the whole composite.
     steps:
       - fixture:
-          file: spec.json
+          path: spec.json
           content: *spec_tlv
       - run:
           shell: true
@@ -117,10 +117,10 @@ scenarios:
     # nested header as F55.70 and the leaf as 55.70.9F02, not F70 / 70.9F02.
     steps:
       - fixture:
-          file: spec.json
+          path: spec.json
           content: *spec_tlv
       - fixture:
-          file: a.json
+          path: a.json
           content: '{"mti":"0110","fields":{"11":"123456"},"binary_fields":{"55.70.9F02":"000000005000"}}'
       - run:
           command: "iso8583tool convert a.json --to hex --spec spec.json --output a.hex"

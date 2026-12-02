@@ -73,7 +73,7 @@ scenarios:
   - name: pass_env without clear_env is a load-time error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:

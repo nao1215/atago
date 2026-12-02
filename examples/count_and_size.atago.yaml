@@ -19,7 +19,7 @@ scenarios:
       os: windows   # `cat` is POSIX; the bounds themselves work everywhere
     steps:
       - fixture:
-          file: log.txt
+          path: log.txt
           content: |
             starting
             error: cannot open input
@@ -39,7 +39,7 @@ scenarios:
       os: windows   # `cat` is POSIX
     steps:
       - fixture:
-          file: rows.csv
+          path: rows.csv
           content: |
             id,name
             1,alice
@@ -67,7 +67,7 @@ scenarios:
       os: windows   # `cp`/`printf` are POSIX
     steps:
       - fixture:
-          file: seed.txt
+          path: seed.txt
           content: "abcde"
       - run:
           shell: true
@@ -90,7 +90,7 @@ scenarios:
   - name: a bound catches output that grew without changing shape
     steps:
       - fixture:
-          file: report.json
+          path: report.json
           content: |
             {"rows": 3}
       - assert:

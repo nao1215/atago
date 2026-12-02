@@ -15,7 +15,7 @@ import (
 // walker's Decides test until the author either wires the walker or records a
 // reasoned exception — the decision the walk-forgetting bugs all skipped.
 var stepSpecimens = map[StepKind]*Step{
-	StepFixture: {Fixture: &Fixture{File: "seed-${probe}.txt", Content: "token=${env:PROBE_ENV}"}},
+	StepFixture: {Fixture: &Fixture{Path: "seed-${probe}.txt", Content: "token=${env:PROBE_ENV}"}},
 	StepRun:     {Run: &Run{Command: "tool --who ${probe} --token ${env:PROBE_ENV}", StdoutTo: "run-out.txt"}},
 	StepHTTP:    {HTTP: &HTTP{Runner: "api", Method: "GET", Path: "/v1/${probe}?t=${env:PROBE_ENV}", BodyTo: "resp.bin"}},
 	StepQuery:   {Query: &Query{Runner: "db", SQL: "SELECT ${probe}, '${env:PROBE_ENV}'"}},

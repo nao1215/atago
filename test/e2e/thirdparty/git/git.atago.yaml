@@ -34,7 +34,7 @@ scenarios:
   - name: add and commit make the working tree clean
     steps:
       - fixture:
-          file: repo-src/hello.txt
+          path: repo-src/hello.txt
           content: "hello from atago"
       - run:
           command: git init -q repo-src
@@ -60,7 +60,7 @@ scenarios:
   - name: a captured commit hash flows into a later command
     steps:
       - fixture:
-          file: r/f.txt
+          path: r/f.txt
           content: "v1"
       - run:
           command: git init -q r

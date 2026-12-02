@@ -55,7 +55,7 @@ scenarios:
   - name: comparators apply to rows and file json targets too
     steps:
       - fixture:
-          file: metrics.json
+          path: metrics.json
           content: |
             {"processed": 1200, "errors": 0}
       - assert:
@@ -85,7 +85,7 @@ scenarios:
   - name: a value outside the range names the bound it broke
     steps:
       - fixture:
-          file: cmp.atago.yaml
+          path: cmp.atago.yaml
           content: |
             version: "1"
             suite:
@@ -112,7 +112,7 @@ scenarios:
   - name: two lower bounds or an empty range are refused
     steps:
       - fixture:
-          file: two.atago.yaml
+          path: two.atago.yaml
           content: |
             version: "1"
             suite:
@@ -126,7 +126,7 @@ scenarios:
                       stdout:
                         json: {path: "$.ms", gt: 1, gte: 2}
       - fixture:
-          file: empty.atago.yaml
+          path: empty.atago.yaml
           content: |
             version: "1"
             suite:
@@ -155,7 +155,7 @@ scenarios:
   - name: a value below the gt bound fails the inner spec
     steps:
       - fixture:
-          file: cmp.atago.yaml
+          path: cmp.atago.yaml
           content: |
             version: "1"
             suite:
@@ -181,7 +181,7 @@ scenarios:
   - name: a non-numeric value cannot be compared and fails
     steps:
       - fixture:
-          file: cmp.atago.yaml
+          path: cmp.atago.yaml
           content: |
             version: "1"
             suite:

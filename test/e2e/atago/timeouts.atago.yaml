@@ -14,7 +14,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: hang.atago.yaml
+          path: hang.atago.yaml
           content: |
             version: "1"
             suite:
@@ -43,7 +43,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: step_wins.atago.yaml
+          path: step_wins.atago.yaml
           content: |
             version: "1"
             suite:
@@ -73,7 +73,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: optout.atago.yaml
+          path: optout.atago.yaml
           content: |
             version: "1"
             suite:
@@ -99,7 +99,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: unobserved.atago.yaml
+          path: unobserved.atago.yaml
           content: |
             version: "1"
             suite:
@@ -127,7 +127,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: file_assert.atago.yaml
+          path: file_assert.atago.yaml
           content: |
             version: "1"
             suite:
@@ -136,7 +136,7 @@ scenarios:
               - name: the assert reads a file the step did not produce
                 steps:
                   - fixture:
-                      file: made.txt
+                      path: made.txt
                       content: |
                         hi
                   - run:
@@ -162,7 +162,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: observed.atago.yaml
+          path: observed.atago.yaml
           content: |
             version: "1"
             suite:
@@ -188,7 +188,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: optout_bare.atago.yaml
+          path: optout_bare.atago.yaml
           content: |
             version: "1"
             suite:
@@ -210,7 +210,7 @@ scenarios:
   - name: an invalid suite.timeout is a load-time error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -237,7 +237,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: outlived.atago.yaml
+          path: outlived.atago.yaml
           content: |
             version: "1"
             suite: {name: outlived}
@@ -271,7 +271,7 @@ scenarios:
       # timeout, where a longer budget can be the answer, and it keeps its own
       # message naming the pattern.
       - fixture:
-          file: nomatch.atago.yaml
+          path: nomatch.atago.yaml
           content: |
             version: "1"
             suite: {name: nomatch}
@@ -307,7 +307,7 @@ scenarios:
       # which is exactly the race a loaded Windows runner loses with a 50ms
       # budget. No `sleep` here, so unlike its neighbours this runs on every OS.
       - fixture:
-          file: prestart.atago.yaml
+          path: prestart.atago.yaml
           content: |
             version: "1"
             suite:

@@ -42,7 +42,7 @@ func inputPreviews(sc *spec.Scenario) []previewBlock {
 			f := step.Fixture
 			if f.Content != "" {
 				out = append(out, previewBlock{
-					label: fmt.Sprintf("Fixture `%s`", f.File),
+					label: fmt.Sprintf("Fixture `%s`", f.Path),
 					lang:  "",
 					body:  truncatePreview(f.Content),
 				})

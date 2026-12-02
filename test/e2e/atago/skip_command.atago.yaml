@@ -10,7 +10,7 @@ scenarios:
   - name: skip command that succeeds skips the scenario
     steps:
       - fixture:
-          file: skip.atago.yaml
+          path: skip.atago.yaml
           content: |
             version: "1"
             suite:
@@ -36,7 +36,7 @@ scenarios:
   - name: only command that fails skips the scenario
     steps:
       - fixture:
-          file: only.atago.yaml
+          path: only.atago.yaml
           content: |
             version: "1"
             suite:
@@ -62,7 +62,7 @@ scenarios:
   - name: only command that succeeds runs the scenario
     steps:
       - fixture:
-          file: run.atago.yaml
+          path: run.atago.yaml
           content: |
             version: "1"
             suite:

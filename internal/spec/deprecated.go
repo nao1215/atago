@@ -37,7 +37,11 @@ type DeprecatedKey struct {
 // here and nowhere else in Go: the decoder, the loader's warning, `atago
 // explain`, and the drift tests over the schema and the docs all read it. An
 // entry is not removed before v1.0.0 (see DeprecationPolicy).
-var deprecatedKeys = []DeprecatedKey{}
+var deprecatedKeys = []DeprecatedKey{
+	// The file a fixture writes is named by path, as on the file, dir, and
+	// image assertions and the http step.
+	{Owner: reflect.TypeFor[Fixture](), Def: "fixture", Old: "file", New: "path", Since: "v0.31.0"},
+}
 
 var (
 	deprecatedMu sync.RWMutex

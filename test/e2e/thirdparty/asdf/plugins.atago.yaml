@@ -48,13 +48,13 @@ scenarios:
   - name: a plugin is a repository, added from wherever it lives
     steps:
       - fixture:
-          file: myplugin/bin/list-all
+          path: myplugin/bin/list-all
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             echo "1.0.0 1.1.0 2.0.0"
       - fixture:
-          file: myplugin/bin/download
+          path: myplugin/bin/download
           mode: "0755"
           content: |
             #!/usr/bin/env bash
@@ -63,7 +63,7 @@ scenarios:
           # asdf hands the plugin its paths and the version in the environment;
           # the plugin does the rest.
       - fixture:
-          file: myplugin/bin/install
+          path: myplugin/bin/install
           mode: "0755"
           content: |
             #!/usr/bin/env bash
@@ -121,20 +121,20 @@ scenarios:
   - name: installing runs the plugin and lands a real program
     steps:
       - fixture:
-          file: myplugin/bin/list-all
+          path: myplugin/bin/list-all
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             echo "1.0.0 1.1.0"
       - fixture:
-          file: myplugin/bin/download
+          path: myplugin/bin/download
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             mkdir -p "$ASDF_DOWNLOAD_PATH"
             echo "downloaded $ASDF_INSTALL_VERSION" > "$ASDF_DOWNLOAD_PATH/payload"
       - fixture:
-          file: myplugin/bin/install
+          path: myplugin/bin/install
           mode: "0755"
           content: |
             #!/usr/bin/env bash
@@ -197,19 +197,19 @@ scenarios:
   - name: removing the plugin takes its versions with it
     steps:
       - fixture:
-          file: myplugin/bin/list-all
+          path: myplugin/bin/list-all
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             echo "1.0.0"
       - fixture:
-          file: myplugin/bin/download
+          path: myplugin/bin/download
           mode: "0755"
           content: |
             #!/usr/bin/env bash
             mkdir -p "$ASDF_DOWNLOAD_PATH"
       - fixture:
-          file: myplugin/bin/install
+          path: myplugin/bin/install
           mode: "0755"
           content: |
             #!/usr/bin/env bash

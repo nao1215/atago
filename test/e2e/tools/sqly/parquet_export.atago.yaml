@@ -12,7 +12,7 @@ scenarios:
   - name: writes a parquet file that re-imports with the same rows
     steps:
       - fixture: &user
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1

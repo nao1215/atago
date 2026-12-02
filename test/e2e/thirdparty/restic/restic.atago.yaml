@@ -64,10 +64,10 @@ scenarios:
   - name: backup, list as JSON, and restore round-trip user data
     steps:
       - fixture:
-          file: data/hello.txt
+          path: data/hello.txt
           content: "hello from atago"
       - fixture:
-          file: data/sub/notes.md
+          path: data/sub/notes.md
           content: "# notes kept safe"
       - run:
           command: restic init
@@ -115,14 +115,14 @@ scenarios:
   - name: diff names exactly the file added between two snapshots
     steps:
       - fixture:
-          file: data/base.txt
+          path: data/base.txt
           content: "first generation"
       - run:
           command: restic init
       - run:
           command: restic backup data
       - fixture:
-          file: data/added-later.txt
+          path: data/added-later.txt
           content: "second generation"
       - run:
           command: restic backup data
@@ -159,7 +159,7 @@ scenarios:
   - name: check reports a healthy repository as error-free
     steps:
       - fixture:
-          file: data/precious.txt
+          path: data/precious.txt
           content: "verify me"
       - run:
           command: restic init
@@ -175,14 +175,14 @@ scenarios:
   - name: forget --keep-last 1 --prune drops the older snapshot
     steps:
       - fixture:
-          file: data/gen.txt
+          path: data/gen.txt
           content: "one"
       - run:
           command: restic init
       - run:
           command: restic backup data
       - fixture:
-          file: data/gen.txt
+          path: data/gen.txt
           content: "two"
       - run:
           command: restic backup data

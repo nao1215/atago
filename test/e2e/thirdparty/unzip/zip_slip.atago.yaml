@@ -28,7 +28,7 @@ scenarios:
       # An archive holding three entries: "../escaped.txt", "/abs.txt", and a
       # well-behaved "good.txt".
       - fixture:
-          file: hostile.zip
+          path: hostile.zip
           base64: "UEsDBBQAAAAAAFGL+1xnyqEzCAAAAAgAAAAOAAAALi4vZXNjYXBlZC50eHRFU0NBUEVEClBLAwQUAAAAAABRi/tcAxPVzwkAAAAJAAAACAAAAC9hYnMudHh0QUJTT0xVVEUKUEsDBBQAAAAAAFGL+1zNkoDgBQAAAAUAAAAIAAAAZ29vZC50eHRHT09EClBLAQIUAxQAAAAAAFGL+1xnyqEzCAAAAAgAAAAOAAAAAAAAAAAAAACAAQAAAAAuLi9lc2NhcGVkLnR4dFBLAQIUAxQAAAAAAFGL+1wDE9XPCQAAAAkAAAAIAAAAAAAAAAAAAACAATQAAAAvYWJzLnR4dFBLAQIUAxQAAAAAAFGL+1zNkoDgBQAAAAUAAAAIAAAAAAAAAAAAAACAAWMAAABnb29kLnR4dFBLBQYAAAAAAwADAKgAAACOAAAAAAA="
       # Listing first: the archive really does carry the hostile names, so the
       # scenario is testing what it claims to test.
@@ -85,9 +85,9 @@ scenarios:
       # remaining relative path is kept, so the entry lands at "tmp/pwned.txt"
       # UNDER the destination — contained, but not flattened to its basename.
       - fixture:
-          file: deep.zip
+          path: deep.zip
           base64: "UEsDBBQAAAAAAPyL+1xAmeL/BwAAAAcAAAAZAAAALi4vLi4vLi4vLi4vdG1wL3B3bmVkLnR4dFBXTkVEIQpQSwECFAMUAAAAAAD8i/tcQJni/wcAAAAHAAAAGQAAAAAAAAAAAAAAgAEAAAAALi4vLi4vLi4vLi4vdG1wL3B3bmVkLnR4dFBLBQYAAAAAAQABAEcAAAA+AAAAAAA="
-      - fixture: {file: dest/placeholder.txt, content: "kept\n"}
+      - fixture: {path: dest/placeholder.txt, content: "kept\n"}
       - run:
           sandbox_home: true
           command: unzip -o deep.zip -d dest
@@ -121,7 +121,7 @@ scenarios:
       # test passes and writes nothing. Testing an archive is not a safe way to
       # find out whether extracting it is safe, and this pins that distinction.
       - fixture:
-          file: hostile.zip
+          path: hostile.zip
           base64: "UEsDBBQAAAAAAFGL+1xnyqEzCAAAAAgAAAAOAAAALi4vZXNjYXBlZC50eHRFU0NBUEVEClBLAwQUAAAAAABRi/tcAxPVzwkAAAAJAAAACAAAAC9hYnMudHh0QUJTT0xVVEUKUEsDBBQAAAAAAFGL+1zNkoDgBQAAAAUAAAAIAAAAZ29vZC50eHRHT09EClBLAQIUAxQAAAAAAFGL+1xnyqEzCAAAAAgAAAAOAAAAAAAAAAAAAACAAQAAAAAuLi9lc2NhcGVkLnR4dFBLAQIUAxQAAAAAAFGL+1wDE9XPCQAAAAkAAAAIAAAAAAAAAAAAAACAATQAAAAvYWJzLnR4dFBLAQIUAxQAAAAAAFGL+1zNkoDgBQAAAAUAAAAIAAAAAAAAAAAAAACAAWMAAABnb29kLnR4dFBLBQYAAAAAAwADAKgAAACOAAAAAAA="
       - run:
           sandbox_home: true

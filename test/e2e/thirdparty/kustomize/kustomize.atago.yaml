@@ -35,7 +35,7 @@ scenarios:
       command: kustomize version
     steps:
       - fixture:
-          file: base/deploy.yaml
+          path: base/deploy.yaml
           content: |
             apiVersion: apps/v1
             kind: Deployment
@@ -49,7 +49,7 @@ scenarios:
                   - name: web
                     image: nginx:1.0
       - fixture:
-          file: base/kustomization.yaml
+          path: base/kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -89,7 +89,7 @@ scenarios:
       # data change forces a rollout. The suffix is deterministic; the exact
       # alphabet is kustomize's, so the name is pinned by pattern.
       - fixture:
-          file: kustomization.yaml
+          path: kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -117,7 +117,7 @@ scenarios:
       # with generatorOptions.disableNameSuffixHash yields the bare name, so a
       # static reference stays valid. The name is exactly "settings" — no suffix.
       - fixture:
-          file: kustomization.yaml
+          path: kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -146,7 +146,7 @@ scenarios:
       # the plaintext literal must not appear in the rendered output. The value
       # is a plain, non-secret word chosen only to make the encoding observable.
       - fixture:
-          file: kustomization.yaml
+          path: kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -179,7 +179,7 @@ scenarios:
       # JSON6902 patch bumping replicas to 5. The base file is never mutated —
       # only the rendered output changes.
       - fixture:
-          file: base/deploy.yaml
+          path: base/deploy.yaml
           content: |
             apiVersion: apps/v1
             kind: Deployment
@@ -193,14 +193,14 @@ scenarios:
                   - name: web
                     image: nginx:1.0
       - fixture:
-          file: base/kustomization.yaml
+          path: base/kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
             resources:
             - deploy.yaml
       - fixture:
-          file: overlay/kustomization.yaml
+          path: overlay/kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -236,7 +236,7 @@ scenarios:
       # untouched container image is preserved from the base — the merge is
       # additive, not a wholesale replace.
       - fixture:
-          file: deploy.yaml
+          path: deploy.yaml
           content: |
             apiVersion: apps/v1
             kind: Deployment
@@ -250,7 +250,7 @@ scenarios:
                   - name: web
                     image: nginx:1.0
       - fixture:
-          file: replicas-patch.yaml
+          path: replicas-patch.yaml
           content: |
             apiVersion: apps/v1
             kind: Deployment
@@ -259,7 +259,7 @@ scenarios:
             spec:
               replicas: 4
       - fixture:
-          file: kustomization.yaml
+          path: kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -284,7 +284,7 @@ scenarios:
       # empty document on stdout with exit 0 — the empty input maps to empty
       # output, not an error.
       - fixture:
-          file: kustomization.yaml
+          path: kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -304,7 +304,7 @@ scenarios:
       # resources in opposite order; kustomize renders both to the same bytes,
       # so the input ordering is not observable in the output.
       - fixture:
-          file: a/cm-a.yaml
+          path: a/cm-a.yaml
           content: |
             apiVersion: v1
             kind: ConfigMap
@@ -313,7 +313,7 @@ scenarios:
             data:
               k: v
       - fixture:
-          file: a/cm-b.yaml
+          path: a/cm-b.yaml
           content: |
             apiVersion: v1
             kind: ConfigMap
@@ -322,7 +322,7 @@ scenarios:
             data:
               k: v
       - fixture:
-          file: a/kustomization.yaml
+          path: a/kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -330,7 +330,7 @@ scenarios:
             - cm-a.yaml
             - cm-b.yaml
       - fixture:
-          file: b/cm-a.yaml
+          path: b/cm-a.yaml
           content: |
             apiVersion: v1
             kind: ConfigMap
@@ -339,7 +339,7 @@ scenarios:
             data:
               k: v
       - fixture:
-          file: b/cm-b.yaml
+          path: b/cm-b.yaml
           content: |
             apiVersion: v1
             kind: ConfigMap
@@ -348,7 +348,7 @@ scenarios:
             data:
               k: v
       - fixture:
-          file: b/kustomization.yaml
+          path: b/kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -375,7 +375,7 @@ scenarios:
       # Metamorphic contract: building the same target twice must yield
       # byte-identical output. Render to two files and diff them with cmp.
       - fixture:
-          file: kustomization.yaml
+          path: kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -404,7 +404,7 @@ scenarios:
       # No kustomization.yaml: kustomize reports the error on stderr, writes
       # nothing to stdout, and exits 1 (input error, not a crash).
       - fixture:
-          file: empty/.keep
+          path: empty/.keep
           content: ""
       - run:
           command: kustomize build empty
@@ -420,7 +420,7 @@ scenarios:
       command: kustomize version
     steps:
       - fixture:
-          file: kustomization.yaml
+          path: kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization
@@ -442,7 +442,7 @@ scenarios:
       # "security" error and exit 1, so a kustomization cannot silently pull in
       # files from outside its own tree.
       - fixture:
-          file: outside.yaml
+          path: outside.yaml
           content: |
             apiVersion: v1
             kind: ConfigMap
@@ -451,7 +451,7 @@ scenarios:
             data:
               k: v
       - fixture:
-          file: root/kustomization.yaml
+          path: root/kustomization.yaml
           content: |
             apiVersion: kustomize.config.k8s.io/v1beta1
             kind: Kustomization

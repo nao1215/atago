@@ -10,7 +10,7 @@ scenarios:
   - name: infers parquet from the destination extension without a flag
     steps:
       - fixture: &user
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -55,7 +55,7 @@ scenarios:
   - name: re-imports a gzip-compressed csv it wrote
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -95,7 +95,7 @@ scenarios:
     steps:
       - fixture: *user
       - fixture:
-          file: outdir/.keep
+          path: outdir/.keep
           content: ""
       - run:
           command: sqly --sql "SELECT identifier FROM user LIMIT 1" user.csv --output outdir
@@ -111,7 +111,7 @@ scenarios:
     steps:
       - fixture: *user
       - fixture:
-          file: outdir/.keep
+          path: outdir/.keep
           content: ""
       - run:
           command: sqly user.csv
@@ -168,7 +168,7 @@ scenarios:
   - name: keeps --json --output result.json writing json
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1

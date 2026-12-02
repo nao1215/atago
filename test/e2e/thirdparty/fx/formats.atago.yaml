@@ -61,7 +61,7 @@ scenarios:
       # The implicit branch: fx picks the parser from the file name, so the
       # same command line works for JSON and YAML inputs.
       - fixture:
-          file: config.yaml
+          path: config.yaml
           content: |
             service:
               name: api
@@ -78,7 +78,7 @@ scenarios:
       command: fx --version
     steps:
       - fixture:
-          file: config.toml
+          path: config.toml
           content: |
             [package]
             name = "atago"
@@ -96,7 +96,7 @@ scenarios:
       # The boundary of the rule above: .YAML is matched case-insensitively,
       # which matters on any checkout that came from a case-preserving archive.
       - fixture:
-          file: CONFIG.YAML
+          path: CONFIG.YAML
           content: |
             service:
               name: api
@@ -114,7 +114,7 @@ scenarios:
       # The negative side of extension detection: only the three suffixes flip
       # the parser, so a JSON document in a .txt file still reads as JSON.
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: '{"a":1}'
       - run:
           command: fx payload.txt .a
@@ -187,7 +187,7 @@ scenarios:
       # fx reads the JSON people actually write, which is why the --strict
       # scenarios below exist as the opposite contract.
       - fixture:
-          file: loose.json
+          path: loose.json
           content: |
             {
               // the service this config belongs to
@@ -206,7 +206,7 @@ scenarios:
       command: fx --version
     steps:
       - fixture:
-          file: loose.json
+          path: loose.json
           content: |
             {
               // the service this config belongs to
@@ -226,7 +226,7 @@ scenarios:
       command: fx --version
     steps:
       - fixture:
-          file: trailing.json
+          path: trailing.json
           content: |
             {
               "name": "api",
@@ -280,7 +280,7 @@ scenarios:
       # decode with another reading the encoded line as raw text, and the value
       # that comes back must be the one that went in.
       - fixture:
-          file: secret.json
+          path: secret.json
           content: '{"token":"s3cr3t value"}'
       - run:
           shell: true
@@ -299,7 +299,7 @@ scenarios:
       # original rendering exactly, which `equals_file` states without naming
       # any of the bytes.
       - fixture:
-          file: source.json
+          path: source.json
           content: '{"name":"atago","nums":[1,2,3],"nested":{"leaf":true}}'
       - run:
           command: fx source.json .
@@ -328,7 +328,7 @@ scenarios:
       # inlined; --no-inline is the machine-friendly opposite, one value per
       # line, and the pair pins that the flag changes formatting only.
       - fixture:
-          file: doc.json
+          path: doc.json
           content: '{"nums":[1,2],"nested":{"leaf":1}}'
       - run:
           command: fx doc.json .
@@ -363,7 +363,7 @@ scenarios:
       # exception, and the assertion records it as it is rather than as it
       # ought to be.
       - fixture:
-          file: broken.yaml
+          path: broken.yaml
           content: |
             service:
              name: api
@@ -385,7 +385,7 @@ scenarios:
       # document today — it aborts with a Go runtime panic. The assertion pins
       # only what a fix would keep true: a non-zero exit and a clean stdout.
       - fixture:
-          file: broken.toml
+          path: broken.toml
           content: "a = \n"
       - run:
           command: fx broken.toml .

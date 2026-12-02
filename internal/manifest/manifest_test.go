@@ -469,7 +469,7 @@ func TestBuildStep_EveryKind(t *testing.T) {
 			Name:        "all",
 			SourceIndex: 0,
 			Steps: []spec.Step{
-				{Fixture: &spec.Fixture{File: "in.txt", Content: "hi"}},
+				{Fixture: &spec.Fixture{Path: "in.txt", Content: "hi"}},
 				{Run: &spec.Run{Command: "echo hi", Shell: spec.Bool(true), ClearEnv: bp(true), PassEnv: []string{"HOME"}, Runner: "cmd", Retry: &spec.Retry{Times: 3, Interval: "1s"}}},
 				{HTTP: &spec.HTTP{Runner: "api", Method: "POST", Path: "/x", Retry: &spec.Retry{Times: 2, Interval: "500ms"}}},
 				{Query: &spec.Query{Runner: "db", SQL: "SELECT 1"}},

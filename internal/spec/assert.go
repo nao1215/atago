@@ -438,6 +438,10 @@ type FileAssert struct {
 	// Executable asserts the POSIX execute bit. A directory fails: every
 	// directory has that bit, and it means "can be entered", not "is a program".
 	Executable    *bool      `yaml:"executable,omitempty"`
+	// Mode asserts the file's permission bits exactly, as an octal string
+	// ("0644", or four digits with setuid/setgid/sticky). POSIX only: Windows
+	// keeps no permission bits, so there the check fails and says so.
+	Mode *string `yaml:"mode,omitempty"`
 	Equals        *string    `yaml:"equals,omitempty"`
 	NotEquals     *string    `yaml:"not_equals,omitempty"`
 	PermutationOf *string    `yaml:"permutation_of,omitempty"`
@@ -507,7 +511,7 @@ func (f *FileAssert) HasContentMatcher() bool {
 	if f == nil {
 		return false
 	}
-	return f.Exists != nil || f.Executable != nil || f.EqualsFile != nil || f.HasStreamMatcher()
+	return f.Exists != nil || f.Executable != nil || f.Mode != nil || f.EqualsFile != nil || f.HasStreamMatcher()
 }
 
 // HasStreamMatcher reports whether the assert sets one of the content

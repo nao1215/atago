@@ -1261,7 +1261,7 @@ scenarios:
   - name: under-specified created list
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             n,v
             a,1

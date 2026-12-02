@@ -7,7 +7,7 @@ scenarios:
   - name: explain summarizes a spec without running it
     steps:
       - fixture:
-          file: target.atago.yaml
+          path: target.atago.yaml
           content: |
             version: "1"
             suite:
@@ -38,7 +38,7 @@ scenarios:
   - name: explain describes every matcher of a composed stream assertion
     steps:
       - fixture:
-          file: composed.atago.yaml
+          path: composed.atago.yaml
           content: |
             version: "1"
             suite:
@@ -62,7 +62,7 @@ scenarios:
       # The composed assertion really is enforced: dropping the forbidden text
       # into stdout fails the run.
       - fixture:
-          file: broken.atago.yaml
+          path: broken.atago.yaml
           content: |
             version: "1"
             suite:
@@ -89,7 +89,7 @@ scenarios:
   - name: explain names the line a line-scoped matcher inspects
     steps:
       - fixture:
-          file: lined.atago.yaml
+          path: lined.atago.yaml
           content: |
             version: "1"
             suite:
@@ -117,7 +117,7 @@ scenarios:
   - name: explain describes file not_contains and executable matchers
     steps:
       - fixture:
-          file: filematch.atago.yaml
+          path: filematch.atago.yaml
           content: |
             version: "1"
             suite:
@@ -126,7 +126,7 @@ scenarios:
               - name: no secret leaked
                 steps:
                   - fixture:
-                      file: out.txt
+                      path: out.txt
                       content: "public\n"
                   - run:
                       command: echo hi
@@ -137,7 +137,7 @@ scenarios:
               - name: installer stays executable
                 steps:
                   - fixture:
-                      file: install.sh
+                      path: install.sh
                       content: "#!/bin/sh\n"
                       mode: "0755"
                   - run:
@@ -164,7 +164,7 @@ scenarios:
   - name: explain names ssh and remote-database egress
     steps:
       - fixture:
-          file: remote.atago.yaml
+          path: remote.atago.yaml
           content: |
             version: "1"
             suite:
@@ -229,7 +229,7 @@ scenarios:
   - name: explain names pty and teardown egress
     steps:
       - fixture:
-          file: pty_teardown.atago.yaml
+          path: pty_teardown.atago.yaml
           # $${env:...} writes a literal ${env:...} into the fixture; a single
           # $ would be expanded while writing it.
           content: |
@@ -277,7 +277,7 @@ scenarios:
   - name: explain names suite lifecycle egress
     steps:
       - fixture:
-          file: suite_egress.atago.yaml
+          path: suite_egress.atago.yaml
           content: |
             version: "1"
             suite:
@@ -326,7 +326,7 @@ scenarios:
   - name: explain names environment reads in fixtures asserts and cdp actions
     steps:
       - fixture:
-          file: env_reads.atago.yaml
+          path: env_reads.atago.yaml
           # $${env:...} writes a literal ${env:...} into the fixture; a single
           # $ would be expanded while writing it.
           content: |
@@ -339,7 +339,7 @@ scenarios:
               - name: reads the environment from quiet corners
                 steps:
                   - fixture:
-                      file: seed.txt
+                      path: seed.txt
                       content: "token=$${env:SEED_TOKEN}"
                   - run:
                       command: echo ready
@@ -367,7 +367,7 @@ scenarios:
   - name: explain lists pdf and teardown outputs under generates
     steps:
       - fixture:
-          file: gen.atago.yaml
+          path: gen.atago.yaml
           content: |
             version: "1"
             suite:
@@ -415,7 +415,7 @@ scenarios:
   - name: explain names an http runner and describes a retry
     steps:
       - fixture:
-          file: httpretry.atago.yaml
+          path: httpretry.atago.yaml
           content: |
             version: "1"
             suite:
@@ -469,7 +469,7 @@ scenarios:
   - name: explain names a runner definition's host environment reads
     steps:
       - fixture:
-          file: runnerenv.atago.yaml
+          path: runnerenv.atago.yaml
           content: |
             version: "1"
             suite:
@@ -504,7 +504,7 @@ scenarios:
   - name: explain names env and command gates
     steps:
       - fixture:
-          file: gates.atago.yaml
+          path: gates.atago.yaml
           content: |
             version: "1"
             suite:

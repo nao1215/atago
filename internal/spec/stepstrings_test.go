@@ -41,7 +41,7 @@ func TestWalkStepStrings_VisitsEveryExpandedField(t *testing.T) {
 		{
 			"fixture",
 			func(v func(string) string) {
-				WalkFixtureStrings(&Fixture{File: "file", Content: "content", From: "from", Symlink: "symlink"}, v)
+				WalkFixtureStrings(&Fixture{Path: "file", Content: "content", From: "from", Symlink: "symlink"}, v)
 			},
 			[]string{"content", "file", "from", "symlink"},
 		},
@@ -211,8 +211,8 @@ func TestWalkStepStrings_IdentityKeepsEverything(t *testing.T) {
 		got  any
 		want any
 	}{
-		{"fixture", WalkFixtureStrings(&Fixture{File: "f", Content: "c", From: "fr", Symlink: "s", Mode: "0644"}, identity),
-			&Fixture{File: "f", Content: "c", From: "fr", Symlink: "s", Mode: "0644"}},
+		{"fixture", WalkFixtureStrings(&Fixture{Path: "f", Content: "c", From: "fr", Symlink: "s", Mode: "0644"}, identity),
+			&Fixture{Path: "f", Content: "c", From: "fr", Symlink: "s", Mode: "0644"}},
 		{"run", WalkRunStrings(&Run{Command: "c", Shell: boolp(true), Cwd: "d", Timeout: "1s", Env: map[string]string{"K": "v"}, Retry: &Retry{Times: 2}}, identity),
 			&Run{Command: "c", Shell: boolp(true), Cwd: "d", Timeout: "1s", Env: map[string]string{"K": "v"}, Retry: &Retry{Times: 2}}},
 		{"pty action", func() any {

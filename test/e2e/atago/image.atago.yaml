@@ -13,7 +13,7 @@ scenarios:
   - name: format, dimension and alpha assertions pass on a PNG
     steps:
       - fixture:
-          file: img.atago.yaml
+          path: img.atago.yaml
           content: |
             version: "1"
             suite:
@@ -22,7 +22,7 @@ scenarios:
               - name: a red 2x2 png
                 steps:
                   - fixture:
-                      file: red.png
+                      path: red.png
                       base64: iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGL5zwACTGCSARAAAP//DUcBBkxXt5sAAAAASUVORK5CYII=
                   - assert:
                       image:
@@ -45,10 +45,10 @@ scenarios:
   - name: a pixel comparison against an identical baseline passes
     steps:
       - fixture:
-          file: baseline.png
+          path: baseline.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAGUlEQVR4nGJJSUlhwAaYsIoOWglAAAAA///xaAE/jf0lQAAAAABJRU5ErkJggg==
       - fixture:
-          file: sim.atago.yaml
+          path: sim.atago.yaml
           content: |
             version: "1"
             suite:
@@ -57,7 +57,7 @@ scenarios:
               - name: output matches the committed baseline
                 steps:
                   - fixture:
-                      file: out.png
+                      path: out.png
                       base64: iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAGUlEQVR4nGJJSUlhwAaYsIoOWglAAAAA///xaAE/jf0lQAAAAABJRU5ErkJggg==
                   - assert:
                       image:
@@ -73,7 +73,7 @@ scenarios:
   - name: a wrong dimension assertion fails with a clear diff
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -82,7 +82,7 @@ scenarios:
               - name: width does not match
                 steps:
                   - fixture:
-                      file: red.png
+                      path: red.png
                       base64: iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGL5zwACTGCSARAAAP//DUcBBkxXt5sAAAAASUVORK5CYII=
                   - assert:
                       image:
@@ -98,10 +98,10 @@ scenarios:
   - name: a failing similar_to writes visual diff artifacts
     steps:
       - fixture:
-          file: baseline.png
+          path: baseline.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFUlEQVR4nGL5z4AATAxEcQABAAD//zRtAQqfxpGAAAAAAElFTkSuQmCC
       - fixture:
-          file: diff.atago.yaml
+          path: diff.atago.yaml
           content: |
             version: "1"
             suite:
@@ -110,7 +110,7 @@ scenarios:
               - name: output differs from the baseline
                 steps:
                   - fixture:
-                      file: out.png
+                      path: out.png
                       base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGElEQVR4nGJhYPjPAANMDEgANwcQAAD//zJvAQo6fkx6AAAAAElFTkSuQmCC
                   - assert:
                       image:
@@ -157,7 +157,7 @@ scenarios:
   - name: a similar_to baseline resolves in the scenario workdir
     steps:
       - fixture:
-          file: roundtrip.atago.yaml
+          path: roundtrip.atago.yaml
           content: |
             version: "1"
             suite:
@@ -166,7 +166,7 @@ scenarios:
               - name: a copy of the output matches it pixel for pixel
                 steps:
                   - fixture:
-                      file: source.png
+                      path: source.png
                       base64: iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAGUlEQVR4nGJJSUlhwAaYsIoOWglAAAAA///xaAE/jf0lQAAAAABJRU5ErkJggg==
                   - run:
                       shell: true
@@ -186,7 +186,7 @@ scenarios:
   - name: a workdir baseline still fails when the images differ
     steps:
       - fixture:
-          file: differ.atago.yaml
+          path: differ.atago.yaml
           content: |
             version: "1"
             suite:
@@ -195,10 +195,10 @@ scenarios:
               - name: a different image is not the baseline
                 steps:
                   - fixture:
-                      file: source.png
+                      path: source.png
                       base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFUlEQVR4nGL5z4AATAxEcQABAAD//zRtAQqfxpGAAAAAAElFTkSuQmCC
                   - fixture:
-                      file: other.png
+                      path: other.png
                       base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGElEQVR4nGJhYPjPAANMDEgANwcQAAD//zJvAQo6fkx6AAAAAElFTkSuQmCC
                   - run:
                       command: echo compared
@@ -216,7 +216,7 @@ scenarios:
   - name: a baseline that exists nowhere names both places it was looked for
     steps:
       - fixture:
-          file: missing.atago.yaml
+          path: missing.atago.yaml
           content: |
             version: "1"
             suite:
@@ -225,7 +225,7 @@ scenarios:
               - name: the baseline was never produced
                 steps:
                   - fixture:
-                      file: out.png
+                      path: out.png
                       base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFUlEQVR4nGL5z4AATAxEcQABAAD//zRtAQqfxpGAAAAAAElFTkSuQmCC
                   - run:
                       command: echo compared

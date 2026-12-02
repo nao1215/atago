@@ -129,7 +129,7 @@ scenarios:
       # which resolves a command against the config offline; an unmanaged
       # command is a runtime error (exit 1) with a clear message on stderr.
       - fixture:
-          file: aqua.yaml
+          path: aqua.yaml
           content: |
             registries:
             - type: standard

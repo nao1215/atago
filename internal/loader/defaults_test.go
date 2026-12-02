@@ -660,7 +660,7 @@ suite:
 scenarios:
   - name: s
     steps:
-      - fixture: {file: a.txt, content: x}
+      - fixture: {path: a.txt, content: x}
       - assert:
           duration: {lt: 2s}
 `,

@@ -70,14 +70,14 @@ scenarios:
       # writes out.txt (the real side effect), so the response body and the
       # filesystem are two independent windows onto the same execution.
       - fixture:
-          file: handler.sh
+          path: handler.sh
           mode: "0755"
           content: |
             #!/bin/sh
             printf 'handled %s\n' "$1" > out.txt
             printf 'ran for %s' "$1"
       - fixture:
-          file: hooks.json
+          path: hooks.json
           content: |
             [
               {
@@ -124,14 +124,14 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: handler.sh
+          path: handler.sh
           mode: "0755"
           content: |
             #!/bin/sh
             printf 'executed\n' > ran.txt
             printf 'ok'
       - fixture:
-          file: hooks.json
+          path: hooks.json
           content: |
             [
               {
@@ -194,14 +194,14 @@ scenarios:
       # so a passing request proves webhook computes the same MAC, not just that
       # some header is present. The secret is a throwaway test value.
       - fixture:
-          file: handler.sh
+          path: handler.sh
           mode: "0755"
           content: |
             #!/bin/sh
             printf 'signed\n' > ran.txt
             printf 'ok'
       - fixture:
-          file: hooks.json
+          path: hooks.json
           content: |
             [
               {
@@ -259,13 +259,13 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: handler.sh
+          path: handler.sh
           mode: "0755"
           content: |
             #!/bin/sh
             printf 'ok'
       - fixture:
-          file: hooks.json
+          path: hooks.json
           content: |
             [
               {
@@ -293,14 +293,14 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: handler.sh
+          path: handler.sh
           mode: "0755"
           content: |
             #!/bin/sh
             printf 'boom\n' >&2
             exit 3
       - fixture:
-          file: hooks.json
+          path: hooks.json
           content: |
             [
               {

@@ -60,7 +60,7 @@ scenarios:
   - name: file not_contains passes when the substring is absent
     steps:
       - fixture:
-          file: data.txt
+          path: data.txt
           content: |
             alpha
             beta
@@ -72,7 +72,7 @@ scenarios:
   - name: not_contains fails when the substring is present
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -97,7 +97,7 @@ scenarios:
       # A run step that writes `> out.txt` but forgets `shell: true` is rejected
       # at load time rather than silently passing `>` as a literal argument.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:

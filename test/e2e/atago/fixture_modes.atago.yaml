@@ -10,10 +10,10 @@ scenarios:
   - name: a symlink fixture resolves to its target
     steps:
       - fixture:
-          file: target.txt
+          path: target.txt
           content: payload
       - fixture:
-          file: alias.txt
+          path: alias.txt
           symlink: "${workdir}/target.txt"
       - run:
           shell: true
@@ -25,7 +25,7 @@ scenarios:
   - name: fixture.mode sets permissions and file.executable reads them
     steps:
       - fixture:
-          file: run.sh
+          path: run.sh
           content: "echo hi"
           mode: "0755"
       - assert:
@@ -33,7 +33,7 @@ scenarios:
             path: run.sh
             executable: true
       - fixture:
-          file: data.txt
+          path: data.txt
           content: plain
           mode: "0444"
       - assert:
@@ -44,7 +44,7 @@ scenarios:
   - name: fixture.mtime pins the modification time
     steps:
       - fixture:
-          file: stamped.txt
+          path: stamped.txt
           content: x
           mtime: "2021-06-30T12:00:00Z"
       - run:

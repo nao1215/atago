@@ -65,7 +65,7 @@ scenarios:
   - name: the namespaces of the current context are listed
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -93,7 +93,7 @@ scenarios:
   - name: switching writes the namespace into the current context
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -139,7 +139,7 @@ scenarios:
   - name: an unknown namespace is refused and changes nothing
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -175,7 +175,7 @@ scenarios:
       # verdict and the file it writes — which is exactly what a flag like this
       # has to be tested for.
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -203,7 +203,7 @@ scenarios:
   - name: the dash toggles between the last two namespaces
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -256,7 +256,7 @@ scenarios:
   - name: the dash fails when this context has no previous namespace
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -282,7 +282,7 @@ scenarios:
   - name: the dash fails when no context is selected
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -306,7 +306,7 @@ scenarios:
   - name: --current reports default before any namespace is chosen
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -338,7 +338,7 @@ scenarios:
   - name: --current reports the namespace after it is set
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -374,7 +374,7 @@ scenarios:
   - name: --current fails when no context is selected
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config
@@ -400,7 +400,7 @@ scenarios:
   - name: unsetting returns the context to the default namespace
     steps:
       - fixture:
-          file: config
+          path: config
           content: |
             apiVersion: v1
             kind: Config

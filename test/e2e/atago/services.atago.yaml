@@ -40,10 +40,10 @@ scenarios:
           timeout: 5s
     steps:
       - fixture:
-          file: server.conf
+          path: server.conf
           content: "listen=0"
       - fixture:
-          file: client.conf
+          path: client.conf
           content: "server=${addr}"
       - assert:
           file:
@@ -103,7 +103,7 @@ scenarios:
   - name: a readiness failure preserves the service log as an artifact
     steps:
       - fixture:
-          file: notready.atago.yaml
+          path: notready.atago.yaml
           content: |
             version: "1"
             suite:
@@ -136,7 +136,7 @@ scenarios:
   - name: a step failure after the service is ready preserves the service log
     steps:
       - fixture:
-          file: readythenfail.atago.yaml
+          path: readythenfail.atago.yaml
           content: |
             version: "1"
             suite:
@@ -177,7 +177,7 @@ scenarios:
   - name: a green run with a healthy service writes no service log
     steps:
       - fixture:
-          file: healthy.atago.yaml
+          path: healthy.atago.yaml
           content: |
             version: "1"
             suite:
@@ -216,7 +216,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: crasher.atago.yaml
+          path: crasher.atago.yaml
           content: |
             version: "1"
             suite:

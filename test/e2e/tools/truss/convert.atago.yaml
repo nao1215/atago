@@ -17,7 +17,7 @@ scenarios:
       command: truss --version
     steps:
       - fixture:
-          file: in.png
+          path: in.png
           from: testdata/sample.png
       - run:
           command: truss inspect in.png
@@ -43,7 +43,7 @@ scenarios:
       command: truss --version
     steps:
       - fixture:
-          file: in.png
+          path: in.png
           from: testdata/sample.png
       - run:
           command: truss convert in.png -o out.jpg
@@ -61,7 +61,7 @@ scenarios:
       command: truss --version
     steps:
       - fixture:
-          file: in.png
+          path: in.png
           from: testdata/sample.png
       - run:
           command: truss convert in.png -o thumb.png --width 8 --height 8 --fit fill
@@ -78,7 +78,7 @@ scenarios:
       command: truss --version
     steps:
       - fixture:
-          file: in.png
+          path: in.png
           from: testdata/sample.png
       - run:
           command: truss convert in.png -o out.webp --format webp
@@ -95,7 +95,7 @@ scenarios:
       command: truss --version
     steps:
       - fixture:
-          file: in.png
+          path: in.png
           from: testdata/sample.png
       - run:
           command: truss convert in.png -o out.jpg --quality 100
@@ -111,7 +111,7 @@ scenarios:
       command: truss --version
     steps:
       - fixture:
-          file: in.png
+          path: in.png
           from: testdata/sample.png
       - run:
           command: truss convert in.png -o copy.png

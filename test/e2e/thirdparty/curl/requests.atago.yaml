@@ -106,7 +106,7 @@ scenarios:
             body: "ok\n"
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: |
             first line
             second line
@@ -148,7 +148,7 @@ scenarios:
             json: { id: "i-1" }
     steps:
       - fixture:
-          file: item.json
+          path: item.json
           content: |
             {"name": "ada", "tags": ["a", "b"]}
       - run:
@@ -187,7 +187,7 @@ scenarios:
             body: "stored\n"
     steps:
       - fixture:
-          file: note.txt
+          path: note.txt
           content: |
             the file content
       - run:
@@ -249,7 +249,7 @@ scenarios:
             body: "secret\n"
     steps:
       - fixture:
-          file: credential.txt
+          path: credential.txt
           content: |
             ada:test-password
       - run:

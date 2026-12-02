@@ -28,8 +28,8 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/a.txt, content: "alpha\n"}
-      - fixture: {file: src/sub/b.txt, content: "bravo\n"}
+      - fixture: {path: src/a.txt, content: "alpha\n"}
+      - fixture: {path: src/sub/b.txt, content: "bravo\n"}
       - run:
           sandbox_home: true
           command: rsync -a src/ dst/
@@ -50,7 +50,7 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/a.txt, content: "alpha\n"}
+      - fixture: {path: src/a.txt, content: "alpha\n"}
       - run:
           command: rsync -a --no-such-option src/ dst/
       - assert:
@@ -86,7 +86,7 @@ scenarios:
       # A hazard worth pinning as it is: with a single argument rsync lists the
       # source, --delete is accepted and ignored, and the exit code is 0. A
       # script that checks only the code cannot tell that no sync happened.
-      - fixture: {file: src/a.txt, content: "alpha\n"}
+      - fixture: {path: src/a.txt, content: "alpha\n"}
       - run:
           command: rsync -a --delete src/
       - assert:
@@ -103,7 +103,7 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/a.txt, content: "alpha\n"}
+      - fixture: {path: src/a.txt, content: "alpha\n"}
       - run:
           command: rsync -a src/ missing/parent/dst/
       - assert:
@@ -127,7 +127,7 @@ scenarios:
     steps:
       # The metamorphic pair of the exit 11 case: the same command with the one
       # flag that documents building the destination path succeeds.
-      - fixture: {file: src/a.txt, content: "alpha\n"}
+      - fixture: {path: src/a.txt, content: "alpha\n"}
       - run:
           command: rsync -a --mkpath src/ missing/parent/dst/
       - assert:
@@ -149,7 +149,7 @@ scenarios:
       # rsync does not have a separate code for "the source does not exist"; it
       # is one of the files that were not transferred. The other source in the
       # same command is still copied, which is what "partial" means.
-      - fixture: {file: present.txt, content: "here\n"}
+      - fixture: {path: present.txt, content: "here\n"}
       - run:
           command: rsync -a present.txt absent.txt dst/
       - assert:
@@ -173,8 +173,8 @@ scenarios:
     skip:
       command: test "$(id -u)" = 0
     steps:
-      - fixture: {file: src/ok.txt, content: "readable\n"}
-      - fixture: {file: src/locked.txt, content: "secret\n", mode: "0000"}
+      - fixture: {path: src/ok.txt, content: "readable\n"}
+      - fixture: {path: src/locked.txt, content: "secret\n", mode: "0000"}
       - run:
           command: rsync -a src/ dst/
       - assert:
@@ -199,11 +199,11 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/a.txt, content: "alpha\n"}
-      - fixture: {file: dst/a.txt, content: "alpha\n"}
-      - fixture: {file: dst/extra1, content: "x\n"}
-      - fixture: {file: dst/extra2, content: "x\n"}
-      - fixture: {file: dst/extra3, content: "x\n"}
+      - fixture: {path: src/a.txt, content: "alpha\n"}
+      - fixture: {path: dst/a.txt, content: "alpha\n"}
+      - fixture: {path: dst/extra1, content: "x\n"}
+      - fixture: {path: dst/extra2, content: "x\n"}
+      - fixture: {path: dst/extra3, content: "x\n"}
       - run:
           command: rsync -a --delete --max-delete=1 src/ dst/
       - assert:
@@ -227,8 +227,8 @@ scenarios:
     steps:
       # With no destination rsync behaves like ls: stdout is the listing, and
       # the negative space is that no copy is written anywhere.
-      - fixture: {file: src/a.txt, content: "alpha\n"}
-      - fixture: {file: src/sub/b.txt, content: "bravo\n"}
+      - fixture: {path: src/a.txt, content: "alpha\n"}
+      - fixture: {path: src/sub/b.txt, content: "bravo\n"}
       - run:
           command: rsync src/
       - assert:

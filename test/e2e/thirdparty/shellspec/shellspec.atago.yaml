@@ -54,10 +54,10 @@ scenarios:
   - name: a passing suite is TAP on stdout, exit 0, and no droppings
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/arithmetic_spec.sh
+          path: spec/arithmetic_spec.sh
           content: |
             Describe 'arithmetic'
               It 'adds numbers'
@@ -86,10 +86,10 @@ scenarios:
   - name: a failing example is exit 101 and hands back the command that reruns it
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/arithmetic_spec.sh
+          path: spec/arithmetic_spec.sh
           content: |
             Describe 'arithmetic'
               It 'adds numbers'
@@ -128,10 +128,10 @@ scenarios:
   - name: the failure exit code is the caller's to choose
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/failing_spec.sh
+          path: spec/failing_spec.sh
           content: |
             Describe 'failing'
               It 'does not hold'
@@ -151,10 +151,10 @@ scenarios:
   - name: a command line it cannot use is exit 1, before any spec is read
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/arithmetic_spec.sh
+          path: spec/arithmetic_spec.sh
           content: |
             Describe 'arithmetic'
               It 'adds numbers'
@@ -186,10 +186,10 @@ scenarios:
   - name: a specfile that does not parse is a fatal error at its own exit code
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/broken_spec.sh
+          path: spec/broken_spec.sh
           content: |
             Describe 'broken'
               It 'never closes'
@@ -221,10 +221,10 @@ scenarios:
   - name: the syntax check reports the same mistake without running anything
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/good_spec.sh
+          path: spec/good_spec.sh
           content: |
             Describe 'good'
               It 'passes'
@@ -241,7 +241,7 @@ scenarios:
             equals: |
               spec/good_spec.sh
       - fixture:
-          file: spec/broken_spec.sh
+          path: spec/broken_spec.sh
           content: |
             Describe 'broken'
               It 'never closes'
@@ -263,10 +263,10 @@ scenarios:
   - name: finding no examples is success unless it is declared a failure
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/notes.txt
+          path: spec/notes.txt
           content: "no specfile matches the default pattern\n"
       - run:
           command: shellspec
@@ -287,10 +287,10 @@ scenarios:
   - name: an example that asserts nothing fails, unless warnings are demoted
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/silent_spec.sh
+          path: spec/silent_spec.sh
           content: |
             Describe 'no expectation'
               It 'checks nothing'
@@ -321,10 +321,10 @@ scenarios:
   - name: skipped, pending, and excluded examples keep the run green
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/states_spec.sh
+          path: spec/states_spec.sh
           content: |
             Describe 'states'
               It 'is skipped'
@@ -360,10 +360,10 @@ scenarios:
   - name: the same specfile gets the same verdict in sh and in bash
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/portable_spec.sh
+          path: spec/portable_spec.sh
           content: |
             Describe 'portable shell'
               It 'expands parameters the same way everywhere'

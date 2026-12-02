@@ -38,7 +38,7 @@ scenarios:
   - name: a fixture goes in and a file comes out
     steps:
       - fixture:
-          file: names.txt
+          path: names.txt
           content: |
             beta
             alpha

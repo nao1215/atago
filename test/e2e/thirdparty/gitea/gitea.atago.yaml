@@ -67,7 +67,7 @@ scenarios:
           timeout: 60s
     steps:
       - fixture:
-          file: app.ini
+          path: app.ini
           content: |
             [server]
             HTTP_ADDR = 127.0.0.1
@@ -124,7 +124,7 @@ scenarios:
           timeout: 60s
     steps:
       - fixture:
-          file: app.ini
+          path: app.ini
           content: |
             [server]
             HTTP_ADDR = 127.0.0.1

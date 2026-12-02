@@ -54,13 +54,13 @@ scenarios:
   - name: copy replicates a tree and check certifies the replica
     steps:
       - fixture:
-          file: rclone.conf
+          path: rclone.conf
           content: ""
       - fixture:
-          file: src/hello.txt
+          path: src/hello.txt
           content: "hello rclone"
       - fixture:
-          file: src/sub/table.csv
+          path: src/sub/table.csv
           content: |
             a,b
             1,2
@@ -89,15 +89,15 @@ scenarios:
   - name: check fails loudly once the replica is corrupted
     steps:
       - fixture:
-          file: rclone.conf
+          path: rclone.conf
           content: ""
       - fixture:
-          file: src/hello.txt
+          path: src/hello.txt
           content: "hello rclone"
       - run:
           command: rclone copy src dst
       - fixture:
-          file: dst/hello.txt
+          path: dst/hello.txt
           content: "corrupted replica"
       - run:
           command: rclone check src dst
@@ -110,13 +110,13 @@ scenarios:
   - name: lsjson emits a machine-readable listing
     steps:
       - fixture:
-          file: rclone.conf
+          path: rclone.conf
           content: ""
       - fixture:
-          file: src/hello.txt
+          path: src/hello.txt
           content: "hello rclone"
       - fixture:
-          file: src/sub/table.csv
+          path: src/sub/table.csv
           content: |
             a,b
             1,2
@@ -155,13 +155,13 @@ scenarios:
   - name: sync makes the destination mirror the source, deletions included
     steps:
       - fixture:
-          file: rclone.conf
+          path: rclone.conf
           content: ""
       - fixture:
-          file: src/keep.txt
+          path: src/keep.txt
           content: "stays"
       - fixture:
-          file: dst/extraneous.txt
+          path: dst/extraneous.txt
           content: "must be deleted by sync"
       - run:
           command: rclone sync src dst
@@ -178,7 +178,7 @@ scenarios:
   - name: obscure and reveal round-trip a secret
     steps:
       - fixture:
-          file: rclone.conf
+          path: rclone.conf
           content: ""
       - run:
           command: rclone obscure atago-test-secret
@@ -205,13 +205,13 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: rclone.conf
+          path: rclone.conf
           content: ""
       - fixture:
-          file: src/hello.txt
+          path: src/hello.txt
           content: "hello over http"
       - fixture:
-          file: src/api/data.json
+          path: src/api/data.json
           content: |
             {"source":"rclone","ok":true}
       - http:

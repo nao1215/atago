@@ -38,7 +38,7 @@ scenarios:
   - name: a fixture at a nested forward-slash path is created and addressable
     steps:
       - fixture:
-          file: data/config/app.json
+          path: data/config/app.json
           content: '{"k":1}'
       - assert:
           file:
@@ -50,7 +50,7 @@ scenarios:
   - name: a file assert reaches a deeply nested fixture by forward-slash path
     steps:
       - fixture:
-          file: a/b/c/leaf.txt
+          path: a/b/c/leaf.txt
           content: "at the bottom"
       - assert:
           file:
@@ -60,13 +60,13 @@ scenarios:
   - name: a dir assert addresses a nested tree and child by forward-slash path
     steps:
       - fixture:
-          file: pkg/mod/one.go
+          path: pkg/mod/one.go
           content: "package mod\n"
       - fixture:
-          file: pkg/mod/two.go
+          path: pkg/mod/two.go
           content: "package mod\n"
       - fixture:
-          file: pkg/mod/sub/three.go
+          path: pkg/mod/sub/three.go
           content: "package sub\n"
       - assert:
           dir:
@@ -78,10 +78,10 @@ scenarios:
   - name: equals_file compares two files addressed by forward-slash paths
     steps:
       - fixture:
-          file: golden/expected.bin
+          path: golden/expected.bin
           base64: "AAEC/w=="
       - fixture:
-          file: build/actual.bin
+          path: build/actual.bin
           base64: "AAEC/w=="
       - assert:
           file:
@@ -91,7 +91,7 @@ scenarios:
   - name: a redirect path may not escape the workdir via a nested traversal
     steps:
       - fixture:
-          file: probe.atago.yaml
+          path: probe.atago.yaml
           content: |
             version: "1"
             suite:

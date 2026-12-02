@@ -1495,11 +1495,17 @@
     },
     "fixture": {
       "type": "object",
-      "required": [
-        "file"
-      ],
       "additionalProperties": false,
       "properties": {
+        "path": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "minLength": 1,
+          "description": "The workdir-relative path to create, as `path` names a file on the file, dir, and image assertions."
+        },
         "file": {
           "type": [
             "string",
@@ -1507,7 +1513,8 @@
             "boolean"
           ],
           "minLength": 1,
-          "description": "The workdir-relative path to create."
+          "deprecated": true,
+          "description": "Deprecated: the old spelling of `path`, which it means exactly. It keeps working at least until atago v1.0.0 and warns (ATG2109); writing both is refused (ATG2103)."
         },
         "content": {
           "type": [
@@ -1539,7 +1546,7 @@
             "number",
             "boolean"
           ],
-          "description": "Makes `file` a symbolic link to this target instead of a regular file. The target is written verbatim."
+          "description": "Makes `path` a symbolic link to this target instead of a regular file. The target is written verbatim."
         },
         "mode": {
           "type": [
@@ -1558,7 +1565,31 @@
           ],
           "description": "RFC3339 modification time applied after writing — pins timestamps for freshness/change-detection tests."
         }
-      }
+      },
+      "allOf": [
+        {
+          "anyOf": [
+            {
+              "required": [
+                "path"
+              ]
+            },
+            {
+              "required": [
+                "file"
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "required": [
+              "file",
+              "path"
+            ]
+          }
+        }
+      ]
     },
     "run": {
       "type": "object",
@@ -1922,14 +1953,14 @@
                       {
                         "required": [
                           "mouse"
-                        ],
-                        "not": {
-                          "required": [
-                            "times"
-                          ]
-                        }
+                        ]
                       }
                     ],
+                    "dependentRequired": {
+                      "times": [
+                        "key"
+                      ]
+                    },
                     "properties": {
                       "paste": {
                         "type": [
@@ -2173,14 +2204,14 @@
                                 {
                                   "required": [
                                     "mouse"
-                                  ],
-                                  "not": {
-                                    "required": [
-                                      "times"
-                                    ]
-                                  }
+                                  ]
                                 }
                               ],
+                              "dependentRequired": {
+                                "times": [
+                                  "key"
+                                ]
+                              },
                               "properties": {
                                 "paste": {
                                   "type": [
@@ -3646,7 +3677,17 @@
                 ]
               }
             }
-          }
+          },
+          "allOf": [
+            {
+              "not": {
+                "required": [
+                  "count",
+                  "max_count"
+                ]
+              }
+            }
+          ]
         },
         "geometry": {
           "type": "array",
@@ -3874,6 +3915,11 @@
         },
         {
           "required": [
+            "mode"
+          ]
+        },
+        {
+          "required": [
             "equals"
           ]
         },
@@ -4017,6 +4063,15 @@
         "executable": {
           "type": "boolean",
           "description": "Asserts whether the file has an executable bit set (POSIX). A directory fails: every directory carries the execute bit, which means \"can be entered\", not \"is a program\"."
+        },
+        "mode": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "pattern": "^[0-7]{3,4}$",
+          "description": "Asserts the file's permission bits exactly, as an octal mode (\"0644\", or four digits with setuid/setgid/sticky). POSIX only: Windows keeps no permission bits, so the check fails there; skip the step on Windows. Combines with the content matchers, like `executable`, which stays the portable way to ask whether a file runs."
         },
         "equals": {
           "description": "Byte-exact content match against an inline literal (no CRLF/newline normalization)."
@@ -5136,7 +5191,7 @@
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
-          "description": "Checks the images on screen now, drawn through the kitty graphics protocol and recorded only by a pty step with `graphics: kitty`. An image counts from when it is transmitted until a delete command takes it off by id, number, id range or all (a hidden one is back after `a=p`). Deletes by screen position, z-index or animation frame are not followed and leave the set as it is. Every set field must hold. `similar_to` belongs to the post-step assert: a mid-session wait has no spec directory to resolve a baseline against.",
+          "description": "Checks the images on screen now, drawn through the kitty graphics protocol and recorded only by a pty step with `graphics: kitty`. An image counts from when it is transmitted until a delete command takes it off by id, number, id range or all (a hidden one is back after `a=p`). Deletes by screen position, z-index or animation frame are not followed and leave the set as it is. Every set field must hold. `contains[].similar_to` works here too: the baseline resolves beside the spec first and then in the scenario workdir, as in the post-step assert, and the comparison runs whenever the terminal output changes until the wait's timeout.",
           "properties": {
             "count": {
               "type": "integer",
@@ -5345,7 +5400,17 @@
                 ]
               }
             }
-          }
+          },
+          "allOf": [
+            {
+              "not": {
+                "required": [
+                  "count",
+                  "max_count"
+                ]
+              }
+            }
+          ]
         },
         "record": {
           "type": [

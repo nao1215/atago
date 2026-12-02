@@ -58,14 +58,14 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: Corefile
+          path: Corefile
           content: |
             example.test:18150 {
                 bind 127.0.0.1
                 file zones/example.test.zone
             }
       - fixture:
-          file: zones/example.test.zone
+          path: zones/example.test.zone
           content: |
             $ORIGIN example.test.
             @   3600 IN SOA ns.example.test. admin.example.test. (2026070201 7200 3600 1209600 3600)
@@ -112,14 +112,14 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: Corefile
+          path: Corefile
           content: |
             example.test:18151 {
                 bind 127.0.0.1
                 file zones/example.test.zone
             }
       - fixture:
-          file: zones/example.test.zone
+          path: zones/example.test.zone
           content: |
             $ORIGIN example.test.
             @   3600 IN SOA ns.example.test. admin.example.test. (2026070201 7200 3600 1209600 3600)
@@ -150,7 +150,7 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: Corefile
+          path: Corefile
           content: |
             example.test:18152 {
                 bind 127.0.0.1
@@ -158,7 +158,7 @@ scenarios:
                 health 127.0.0.1:18153
             }
       - fixture:
-          file: zones/example.test.zone
+          path: zones/example.test.zone
           content: |
             $ORIGIN example.test.
             @   3600 IN SOA ns.example.test. admin.example.test. (2026070201 7200 3600 1209600 3600)
@@ -188,7 +188,7 @@ scenarios:
   - name: a broken Corefile is rejected at startup
     steps:
       - fixture:
-          file: Corefile
+          path: Corefile
           content: |
             example.test:18159 {
                 no_such_plugin_xyz

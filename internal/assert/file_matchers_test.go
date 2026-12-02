@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -82,5 +83,77 @@ func TestCheck_File_ExecutableCombinesWithContent(t *testing.T) {
 	f = &spec.FileAssert{Path: "run.sh", Executable: boolp(false), Contains: spec.StringList{"echo"}}
 	if got := Check(&spec.Assert{File: f}, nil, Env{Workdir: dir}); got.OK {
 		t.Error("executable: false passed for an executable file")
+	}
+}
+
+func TestCheck_File_Mode(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	p := filepath.Join(dir, "conf")
+	if err := os.WriteFile(p, []byte("k=v\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(p, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	check := func(f *spec.FileAssert) *CheckResult {
+		return Check(&spec.Assert{File: f}, nil, Env{Workdir: dir})
+	}
+	if runtime.GOOS == "windows" {
+		got := check(&spec.FileAssert{Path: "conf", Mode: strp("0640")})
+		if got.OK || !strings.Contains(got.Hint, "Windows keeps no POSIX permission bits") {
+			t.Fatalf("mode on Windows = %+v, want a failure that says why", got)
+		}
+		return
+	}
+	if got := check(&spec.FileAssert{Path: "conf", Mode: strp("0640")}); !got.OK {
+		t.Errorf("exact mode failed: %s", got.Hint)
+	}
+	if got := check(&spec.FileAssert{Path: "conf", Mode: strp("640"), Contains: spec.StringList{"k=v"}}); !got.OK {
+		t.Errorf("three-digit mode with contains failed: %s", got.Hint)
+	}
+	got := check(&spec.FileAssert{Path: "conf", Mode: strp("0644")})
+	if got.OK || got.Expected != "mode 0644" || got.Actual != "mode 0640" {
+		t.Errorf("wrong mode = %+v", got)
+	}
+	if got := check(&spec.FileAssert{Path: "none", Mode: strp("0644")}); got.OK {
+		t.Error("mode passed for a missing file")
+	}
+}
+
+func TestFileLines_KeepContentCarriageReturns(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		in   string
+		want []string
+	}{
+		{"", nil},
+		{"a\r\nb\r\n", []string{"a", "b"}},
+		{"alpha\r\r\n", []string{"alpha\r"}},
+		{"a\rb\n", []string{"a\rb"}},
+		{"a\nb\r", []string{"a", "b\r"}},
+		{"a\n\n", []string{"a", ""}},
+	} {
+		if got := fileLines(tc.in); !slices.Equal(got, tc.want) {
+			t.Errorf("fileLines(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestCheck_File_CountKeepsTheNegativeMatchers(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "log.txt"), []byte("warn a\nwarn b\ninfo c\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	check := func(f *spec.FileAssert) bool { return Check(&spec.Assert{File: f}, nil, Env{Workdir: dir}).OK }
+	if check(&spec.FileAssert{Path: "log.txt", Matches: strp(`warn `), Count: intp(2), NotContains: spec.StringList{"info"}}) {
+		t.Error("not_contains beside a passing count was not checked")
+	}
+	if check(&spec.FileAssert{Path: "log.txt", Contains: spec.StringList{"warn"}, Count: intp(2), NotMatches: strp(`(?m)^info`)}) {
+		t.Error("not_matches beside a passing count was not checked")
+	}
+	if !check(&spec.FileAssert{Path: "log.txt", Contains: spec.StringList{"error"}, Count: intp(0), NotContains: spec.StringList{"fatal"}}) {
+		t.Error("count: 0 with an absent negative failed")
 	}
 }

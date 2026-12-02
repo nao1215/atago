@@ -98,7 +98,7 @@ scenarios:
   - name: config - applies an extension catalog from --config
     steps:
       - fixture:
-          file: cfg.json
+          path: cfg.json
           content: '{"spec":"basei-starter","extensions":[{"id":63,"name":"Acme Blob","strategy":"opaque"}]}'
       - run:
           command: "iso8583tool validate $ISO_EXAMPLES/basei/0110-auth-response.hex --config cfg.json"
@@ -110,7 +110,7 @@ scenarios:
   - name: config - fails on a config with an invalid strategy
     steps:
       - fixture:
-          file: bad.json
+          path: bad.json
           content: '{"extensions":[{"id":1,"strategy":"nope"}]}'
       - run:
           command: "iso8583tool view $ISO_EXAMPLES/basei/0110-auth-response.hex --config bad.json"

@@ -13,7 +13,7 @@ scenarios:
   - name: auto-detects BOM-prefixed JSON as a document to pack
     steps:
       - fixture: &bom_json
-          file: bom.json
+          path: bom.json
           base64: 77u/eyJtdGkiOiIwMTAwIiwiZmllbGRzIjp7IjExIjoiMTIzNDU2In19
       - run:
           command: iso8583tool convert bom.json

@@ -13,7 +13,7 @@ scenarios:
   - name: a cdp step with no actions fails validation (exit 2)
     steps:
       - fixture:
-          file: badcdp.atago.yaml
+          path: badcdp.atago.yaml
           content: |
             version: "1"
             suite:
@@ -37,7 +37,7 @@ scenarios:
   - name: a cdp step naming an undeclared runner fails validation (exit 2)
     steps:
       - fixture:
-          file: norunner.atago.yaml
+          path: norunner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -59,7 +59,7 @@ scenarios:
   - name: a screenshot action without a path fails validation (exit 2)
     steps:
       - fixture:
-          file: noshotpath.atago.yaml
+          path: noshotpath.atago.yaml
           content: |
             version: "1"
             suite:
@@ -86,7 +86,7 @@ scenarios:
   - name: explain lists the extended cdp actions
     steps:
       - fixture:
-          file: actions.atago.yaml
+          path: actions.atago.yaml
           content: |
             version: "1"
             suite:
@@ -121,7 +121,7 @@ scenarios:
   - name: a browser-only field on a non-browser runner fails validation (exit 2)
     steps:
       - fixture:
-          file: crosstype.atago.yaml
+          path: crosstype.atago.yaml
           content: |
             version: "1"
             suite:
@@ -145,7 +145,7 @@ scenarios:
   - name: manifest surfaces the browser-runner configuration
     steps:
       - fixture:
-          file: cfg.atago.yaml
+          path: cfg.atago.yaml
           content: |
             version: "1"
             suite:
@@ -191,7 +191,7 @@ scenarios:
   - name: an upload action without a file fails validation (exit 2)
     steps:
       - fixture:
-          file: badupload.atago.yaml
+          path: badupload.atago.yaml
           content: |
             version: "1"
             suite:
@@ -216,7 +216,7 @@ scenarios:
   - name: a download action without a click selector fails validation (exit 2)
     steps:
       - fixture:
-          file: baddownload.atago.yaml
+          path: baddownload.atago.yaml
           content: |
             version: "1"
             suite:
@@ -245,7 +245,7 @@ scenarios:
   - name: a navigate to a denied host is a policy violation (exit 6)
     steps:
       - fixture:
-          file: policy.atago.yaml
+          path: policy.atago.yaml
           content: |
             version: "1"
             suite:

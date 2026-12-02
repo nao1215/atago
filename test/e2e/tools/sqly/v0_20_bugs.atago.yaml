@@ -13,7 +13,7 @@ scenarios:
       SQLY_HISTORY_DB_PATH: "${workdir}/history.db"
     steps:
       - fixture: &user
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier,first_name,last_name
             booker12,1,Rachel,Booker
@@ -111,7 +111,7 @@ scenarios:
     steps:
       - fixture: *user
       - fixture:
-          file: s.sql
+          path: s.sql
           content: |
             CREATE TABLE backup AS SELECT * FROM user;
             UPDATE user SET first_name='Z' WHERE identifier=1;
@@ -126,12 +126,12 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: testdata/user.csv
+          path: testdata/user.csv
           content: |
             user_name,identifier,first_name,last_name
             booker12,1,Rachel,Booker
       - fixture:
-          file: imp.sql
+          path: imp.sql
           content: |
             .import testdata/user.csv
             UPDATE user SET first_name='Batch' WHERE identifier=1;
@@ -207,7 +207,7 @@ scenarios:
     steps:
       - fixture: *user
       - fixture:
-          file: tx.sql
+          path: tx.sql
           content: |
             BEGIN IMMEDIATE;
             UPDATE user SET first_name='TX' WHERE identifier=1;
@@ -246,7 +246,7 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: a.sql
+          path: a.sql
           content: |
             ATTACH DATABASE 'aux.db' AS aux;
             CREATE TABLE aux.t (id INTEGER);
@@ -265,7 +265,7 @@ scenarios:
     steps:
       - fixture: *user
       - fixture:
-          file: t.sql
+          path: t.sql
           content: |
             CREATE TRIGGER trig_user AFTER UPDATE ON user BEGIN
               UPDATE user SET last_name='Triggered' WHERE identifier=2;
@@ -281,7 +281,7 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: testdata/user.csv
+          path: testdata/user.csv
           content: |
             user_name,identifier,first_name,last_name
             booker12,1,Rachel,Booker
@@ -323,7 +323,7 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: empty.json.gz
+          path: empty.json.gz
           base64: "H4sIAAAAAAAAA4uOBQApu0wNAgAAAA=="
       - run:
           command: sqly --sql "SELECT COUNT(*) AS c FROM empty" empty.json.gz
@@ -336,7 +336,7 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: empty.jsonl.gz
+          path: empty.jsonl.gz
           base64: "H4sIAAAAAAAAAwMAAAAAAAAAAAA="
       - run:
           command: sqly --sql "SELECT COUNT(*) AS c FROM empty" empty.jsonl.gz
@@ -397,7 +397,7 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: testdata/user.csv
+          path: testdata/user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -436,7 +436,7 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: dup.ltsv
+          path: dup.ltsv
           content: "x:1\tx:2\n"
       - run:
           command: sqly --sql "SELECT * FROM dup" dup.ltsv

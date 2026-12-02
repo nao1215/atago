@@ -418,7 +418,7 @@ func describeFixture(f *spec.Fixture) string {
 	if f.Base64 != "" {
 		kind = "base64 binary"
 	}
-	return fmt.Sprintf("%s (%s)", f.File, kind)
+	return fmt.Sprintf("%s (%s)", f.Path, kind)
 }
 
 // describeHTTP renders a one-line summary of an http step. It names the runner

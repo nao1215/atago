@@ -5,7 +5,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: layout.sh
+          path: layout.sh
           content: |
             printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
             read -r done

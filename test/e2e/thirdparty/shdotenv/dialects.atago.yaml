@@ -29,7 +29,7 @@ scenarios:
   - name: one file, six formats, each exactly as its consumer expects
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             NAME=world
             GREETING="hello, ${NAME}"
@@ -88,7 +88,7 @@ scenarios:
   - name: the output can be filtered and reduced to names, and sorted only partly
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             DELTA=4
             BRAVO=2
@@ -161,7 +161,7 @@ scenarios:
   - name: a backslash escape means different things in different dialects
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             MESSAGE="first\nsecond"
       - run:
@@ -203,7 +203,7 @@ scenarios:
   - name: a space after the key is a syntax error in some dialects and not in others
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             KEY = value
       - run:
@@ -238,7 +238,7 @@ scenarios:
   - name: a line that is not a definition is quoted back with what is wrong
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             GOOD=value
             THIS IS NOT A DEFINITION
@@ -254,7 +254,7 @@ scenarios:
             equals: |
               shdotenv: `THIS IS NOT A DEFINITION': not a variable definition
       - fixture:
-          file: .env
+          path: .env
           content: |
             A-B=value
       - run:

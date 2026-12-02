@@ -11,7 +11,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: tty.atago.yaml
+          path: tty.atago.yaml
           content: |
             version: "1"
             suite:
@@ -38,7 +38,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -210,7 +210,7 @@ scenarios:
       # characters. atago refuses at the send rather than letting the mistake
       # surface as strange input inside the program.
       - fixture:
-          file: unasked.atago.yaml
+          path: unasked.atago.yaml
           content: |
             version: "1"
             suite:
@@ -302,7 +302,7 @@ scenarios:
       # after it would wait out the whole session budget for a change nobody
       # made, and blame the program under test for not reacting.
       - fixture:
-          file: badexec.atago.yaml
+          path: badexec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -353,7 +353,7 @@ scenarios:
       # atago refuses at the send rather than letting the mistake surface as a
       # TUI that mysteriously ignored a click.
       - fixture:
-          file: unasked_mouse.atago.yaml
+          path: unasked_mouse.atago.yaml
           content: |
             version: "1"
             suite:
@@ -422,7 +422,7 @@ scenarios:
       # found instead — without that, the feature would be a way to write
       # assertions that quietly pass.
       - fixture:
-          file: badattrs.atago.yaml
+          path: badattrs.atago.yaml
           content: |
             version: "1"
             suite:
@@ -449,7 +449,7 @@ scenarios:
       # The same for a styling flag: a boolean claim that does not hold has to
       # fail on its own, and name the flag rather than only the colors.
       - fixture:
-          file: badflag.atago.yaml
+          path: badflag.atago.yaml
           content: |
             version: "1"
             suite:
@@ -477,7 +477,7 @@ scenarios:
   - name: an unknown key name is a load-time error listing the vocabulary
     steps:
       - fixture:
-          file: badkey.atago.yaml
+          path: badkey.atago.yaml
           content: |
             version: "1"
             suite:
@@ -588,7 +588,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -619,7 +619,7 @@ scenarios:
   - name: a screen assert without a pty step is a load-time error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -648,7 +648,7 @@ scenarios:
       # name feeds garbage instead of failing at the mistake. The run errors
       # (exit 4) and the message names the reference and the $${...} escape.
       - fixture:
-          file: typo.atago.yaml
+          path: typo.atago.yaml
           content: |
             version: "1"
             suite:
@@ -685,7 +685,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: echo.atago.yaml
+          path: echo.atago.yaml
           content: |
             version: "1"
             suite:

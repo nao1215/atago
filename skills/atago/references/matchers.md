@@ -54,7 +54,7 @@ scenarios:
   - name: files, JSON, and directories
     steps:
       - fixture:
-          file: out/report.json
+          path: out/report.json
           content: |
             {"name":"ada","items":[1,2,3]}
       - assert:

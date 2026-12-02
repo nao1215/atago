@@ -14,7 +14,7 @@ scenarios:
     steps:
       # Stand-in for your tool's output: a 1x1 semi-transparent PNG fixture.
       - fixture:
-          file: out.png
+          path: out.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNocFBoAAADhQFhC+q+qAAAAABJRU5ErkJggg==
       - assert:
           image:
@@ -27,7 +27,7 @@ scenarios:
   - name: pdf pages, metadata, and text
     steps:
       - fixture:
-          file: report.pdf
+          path: report.pdf
           content: |
             %PDF-1.4
             1 0 obj

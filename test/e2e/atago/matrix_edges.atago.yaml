@@ -14,7 +14,7 @@ scenarios:
   - name: each row substitutes into the scenario name
     steps:
       - fixture:
-          file: names.atago.yaml
+          path: names.atago.yaml
           content: |
             version: "1"
             suite: {name: names}
@@ -40,7 +40,7 @@ scenarios:
   - name: a row with several variables substitutes all of them
     steps:
       - fixture:
-          file: multi.atago.yaml
+          path: multi.atago.yaml
           content: |
             version: "1"
             suite: {name: multi}
@@ -63,7 +63,7 @@ scenarios:
   - name: a single-row matrix expands to exactly one scenario
     steps:
       - fixture:
-          file: single.atago.yaml
+          path: single.atago.yaml
           content: |
             version: "1"
             suite: {name: single}
@@ -85,7 +85,7 @@ scenarios:
   - name: an empty matrix row list is a load-time error
     steps:
       - fixture:
-          file: emptymx.atago.yaml
+          path: emptymx.atago.yaml
           content: |
             version: "1"
             suite: {name: emptymx}
@@ -106,7 +106,7 @@ scenarios:
   - name: rows that expand to the same name are rejected as duplicates
     steps:
       - fixture:
-          file: dupmx.atago.yaml
+          path: dupmx.atago.yaml
           content: |
             version: "1"
             suite: {name: dupmx}
@@ -128,7 +128,7 @@ scenarios:
   - name: a row that leaves a referenced name unbound is a load-time error
     steps:
       - fixture:
-          file: unbound.atago.yaml
+          path: unbound.atago.yaml
           content: |
             version: "1"
             suite: {name: unbound}
@@ -146,7 +146,7 @@ scenarios:
               - "ATG2403: "
               - "does not bind ${who}"
       - fixture:
-          file: escaped.atago.yaml
+          path: escaped.atago.yaml
           content: |
             version: "1"
             suite: {name: escaped}

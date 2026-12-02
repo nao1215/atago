@@ -11,7 +11,7 @@ scenarios:
   - name: a value captured in setup reaches every scenario as env
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -43,7 +43,7 @@ scenarios:
   - name: a service publishes its ephemeral address into suite env
     steps:
       - fixture:
-          file: inner_service.atago.yaml
+          path: inner_service.atago.yaml
           content: |
             version: "1"
             suite:
@@ -75,7 +75,7 @@ scenarios:
   - name: a setup step still runs when a later key is not resolvable yet
     steps:
       - fixture:
-          file: inner_order.atago.yaml
+          path: inner_order.atago.yaml
           content: |
             version: "1"
             suite:
@@ -112,7 +112,7 @@ scenarios:
   - name: an env value nothing defines is refused instead of leaking
     steps:
       - fixture:
-          file: inner_typo.atago.yaml
+          path: inner_typo.atago.yaml
           content: |
             version: "1"
             suite:
@@ -148,7 +148,7 @@ scenarios:
   - name: an unset host variable in suite env stays literal, as documented
     steps:
       - fixture:
-          file: inner_hostenv.atago.yaml
+          path: inner_hostenv.atago.yaml
           content: |
             version: "1"
             suite:
@@ -172,7 +172,7 @@ scenarios:
   - name: an escaped reference stays literal on purpose
     steps:
       - fixture:
-          file: inner_escaped.atago.yaml
+          path: inner_escaped.atago.yaml
           content: |
             version: "1"
             suite:

@@ -5,11 +5,11 @@ scenarios:
   - name: compare an export with inline file and stored reference sets
     steps:
       - fixture:
-          file: events.jsonl
+          path: events.jsonl
           content: |
             {"id":1,"at":"2026-01-01T00:00:00Z"}
             {"id":2,"at":"2026-01-01T00:00:01Z"}
-      - fixture: {file: ids.json, content: '[2,1]'}
+      - fixture: {path: ids.json, content: '[2,1]'}
       - store: {name: ids, from: {file: {path: ids.json, text: true}}}
       - assert:
           file:

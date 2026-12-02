@@ -43,7 +43,7 @@ scenarios:
       # the natural shape for large documents produced by fixtures or earlier
       # steps.
       - fixture:
-          file: input.json
+          path: input.json
           content: '{"b":2,"a":1}'
       - run:
           command: jq -c --sort-keys .
@@ -57,7 +57,7 @@ scenarios:
   - name: raw output strips JSON quoting
     steps:
       - fixture:
-          file: user.json
+          path: user.json
           content: |
             {"name":"alice","admin":true}
       - run:
@@ -84,7 +84,7 @@ scenarios:
   - name: reduce aggregates an array
     steps:
       - fixture:
-          file: nums.json
+          path: nums.json
           content: "[1,2,3,4,5]"
       - run:
           shell: true

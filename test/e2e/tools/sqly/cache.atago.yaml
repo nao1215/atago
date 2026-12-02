@@ -16,7 +16,7 @@ scenarios:
   - name: writes a cache on the cold run and reuses it on the warm run
     steps:
       - fixture: &data
-          file: data.csv
+          path: data.csv
           content: |
             id,name
             1,Alice
@@ -40,7 +40,7 @@ scenarios:
           command: sqly --cache snap.cache --sql "SELECT COUNT(*) AS n FROM data" data.csv
       # Overwrite the source between runs (a 4th row).
       - fixture:
-          file: data.csv
+          path: data.csv
           content: |
             id,name
             1,Alice
@@ -75,7 +75,7 @@ scenarios:
       - fixture: *data
       # A non-empty directory at the cache path cannot be written as a SQLite file.
       - fixture:
-          file: snap.cache/keep
+          path: snap.cache/keep
           content: "x"
       - run:
           command: sqly --cache snap.cache --sql "SELECT COUNT(*) AS n FROM data" data.csv
@@ -91,7 +91,7 @@ scenarios:
       # Same byte length and same pinned mtime as the first write; only a content
       # hash (not size+mtime) can detect the edit.
       - fixture:
-          file: d.csv
+          path: d.csv
           mtime: "2020-01-01T00:00:00Z"
           content: |
             id,name
@@ -100,7 +100,7 @@ scenarios:
       - run:
           command: sqly --cache snap.cache --sql "SELECT group_concat(name, ',') AS names FROM d" d.csv
       - fixture:
-          file: d.csv
+          path: d.csv
           mtime: "2020-01-01T00:00:00Z"
           content: |
             id,name
@@ -121,7 +121,7 @@ scenarios:
   - name: reuses the cache that lives inside the imported directory and ignores its manifest
     steps:
       - fixture:
-          file: indir/data.csv
+          path: indir/data.csv
           content: |
             id,name
             1,Alice
@@ -146,18 +146,18 @@ scenarios:
   - name: keeps the cache warm when only an unsupported sibling file changes
     steps:
       - fixture:
-          file: indir/data.csv
+          path: indir/data.csv
           content: |
             id,name
             1,Alice
       - fixture:
-          file: indir/ignore.txt
+          path: indir/ignore.txt
           content: "note\n"
       - run:
           command: sqly --cache snap.cache --sql "SELECT COUNT(*) AS n FROM data" indir
       # Only the non-imported sibling changes; the dataset is unchanged.
       - fixture:
-          file: indir/ignore.txt
+          path: indir/ignore.txt
           content: "changed\n"
       - run:
           command: sqly --cache snap.cache --sql "SELECT COUNT(*) AS n FROM data" indir
@@ -171,17 +171,17 @@ scenarios:
   - name: still invalidates the cache when the supported file changes
     steps:
       - fixture:
-          file: indir/data.csv
+          path: indir/data.csv
           content: |
             id,name
             1,Alice
       - fixture:
-          file: indir/ignore.txt
+          path: indir/ignore.txt
           content: "note\n"
       - run:
           command: sqly --cache snap.cache --sql "SELECT COUNT(*) AS n FROM data" indir
       - fixture:
-          file: indir/data.csv
+          path: indir/data.csv
           content: |
             id,name
             1,Alice

@@ -50,7 +50,7 @@ scenarios:
   - name: a count applies to a file's content too
     steps:
       - fixture:
-          file: log.txt
+          path: log.txt
           content: |
             hit
             miss
@@ -64,7 +64,7 @@ scenarios:
   - name: a duplicated line fails the inner spec and names where it landed
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -104,7 +104,7 @@ scenarios:
   - name: size bounds compose with a content matcher
     steps:
       - fixture:
-          file: five.txt
+          path: five.txt
           content: "abcde"
       - assert:
           file:
@@ -120,7 +120,7 @@ scenarios:
   - name: a size miss by one byte names the usual cause
     steps:
       - fixture:
-          file: inner_size.atago.yaml
+          path: inner_size.atago.yaml
           content: |
             version: "1"
             suite:
@@ -129,7 +129,7 @@ scenarios:
               - name: the file carries a trailing newline
                 steps:
                   - fixture:
-                      file: nl.txt
+                      path: nl.txt
                       content: "abc\n"
                   - assert:
                       file:
@@ -145,7 +145,7 @@ scenarios:
   - name: a count without a countable matcher is a load error
     steps:
       - fixture:
-          file: bad_count.atago.yaml
+          path: bad_count.atago.yaml
           content: |
             version: "1"
             suite:
@@ -169,7 +169,7 @@ scenarios:
   - name: an ambiguous count over two countable matchers is a load error
     steps:
       - fixture:
-          file: bad_two.atago.yaml
+          path: bad_two.atago.yaml
           content: |
             version: "1"
             suite:
@@ -194,7 +194,7 @@ scenarios:
   - name: an unsatisfiable size range is a load error
     steps:
       - fixture:
-          file: bad_size.atago.yaml
+          path: bad_size.atago.yaml
           content: |
             version: "1"
             suite:
@@ -219,7 +219,7 @@ scenarios:
       os: windows   # creating a symlink needs elevation on Windows
     steps:
       - fixture:
-          file: inner_link.atago.yaml
+          path: inner_link.atago.yaml
           content: |
             version: "1"
             suite:
@@ -249,7 +249,7 @@ scenarios:
   - name: a size bound next to exists false is a load error
     steps:
       - fixture:
-          file: bad_absent.atago.yaml
+          path: bad_absent.atago.yaml
           content: |
             version: "1"
             suite:

@@ -7,7 +7,7 @@ scenarios:
   - name: list surfaces suites, scenarios, tags, and gates
     steps:
       - fixture:
-          file: sample.atago.yaml
+          path: sample.atago.yaml
           content: |
             version: "1"
             suite:
@@ -39,7 +39,7 @@ scenarios:
   - name: list --json is a stable machine contract
     steps:
       - fixture:
-          file: sample.atago.yaml
+          path: sample.atago.yaml
           content: |
             version: "1"
             suite:
@@ -69,7 +69,7 @@ scenarios:
   - name: list marks an expect_fail scenario
     steps:
       - fixture:
-          file: xfail.atago.yaml
+          path: xfail.atago.yaml
           content: |
             version: "1"
             suite:
@@ -111,7 +111,7 @@ scenarios:
       # schema, so a directory holding only that spelling has to work as one
       # holding *.atago.yaml does.
       - fixture:
-          file: specs/greet.atago.yml
+          path: specs/greet.atago.yml
           content: |
             version: "1"
             suite: {name: yml spelling}
@@ -121,7 +121,7 @@ scenarios:
                   - run: {command: "$${atago} version"}
                   - assert: {exit_code: 0}
       - fixture:
-          file: specs/nested/more.atago.yml
+          path: specs/nested/more.atago.yml
           content: |
             version: "1"
             suite: {name: nested yml}

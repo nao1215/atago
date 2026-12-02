@@ -16,7 +16,7 @@ scenarios:
   - name: views a raw binary capture without --encoding raw
     steps:
       - fixture: &raw_bin
-          file: raw.bin
+          path: raw.bin
           base64: AQBwBAAAAAAAABBAGSSZmZmZmTJzJwAAAAAROCIE
       - run:
           command: iso8583tool view raw.bin --spec spec87bcd-starter
@@ -54,7 +54,7 @@ scenarios:
   - name: reads an all-numeric raw ASCII capture as raw, not packed hex
     steps:
       - fixture:
-          file: num.bin
+          path: num.bin
           base64: MDgwMDAyMjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDYwNDE2MTYxNjY1NDMyMQ==
       - run:
           command: iso8583tool view num.bin

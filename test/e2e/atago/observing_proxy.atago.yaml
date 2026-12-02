@@ -4,7 +4,7 @@ scenarios:
   - name: observing_proxy succeeds through the CLI
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -61,7 +61,7 @@ scenarios:
   - name: an expanded remote upstream is refused before requests run
     steps:
       - fixture:
-          file: remote.atago.yaml
+          path: remote.atago.yaml
           content: |
             version: "1"
             suite: {name: blocked upstream}
@@ -82,7 +82,7 @@ scenarios:
   - name: a literal remote upstream is refused at load time
     steps:
       - fixture:
-          file: remote.atago.yaml
+          path: remote.atago.yaml
           content: |
             version: "1"
             suite: {name: blocked upstream}
@@ -103,7 +103,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: service.atago.yaml
+          path: service.atago.yaml
           content: |
             version: "1"
             suite: {name: service address}

@@ -33,7 +33,7 @@ scenarios:
   - name: counting reports the number of tests and runs none of them
     steps:
       - fixture:
-          file: side_effect.bats
+          path: side_effect.bats
           content: |
             @test "writes a file" { echo ran > "$BATS_TEST_DIRNAME/ran.txt"; }
             @test "writes another" { echo ran >> "$BATS_TEST_DIRNAME/ran.txt"; }
@@ -59,7 +59,7 @@ scenarios:
   - name: the name filter is a regular expression, not a substring
     steps:
       - fixture:
-          file: names.bats
+          path: names.bats
           content: |
             @test "alpha" { true; }
             @test "alpha extended" { true; }
@@ -96,7 +96,7 @@ scenarios:
   - name: a filter that matches nothing is an empty plan, not a failure
     steps:
       - fixture:
-          file: names.bats
+          path: names.bats
           content: |
             @test "alpha" { true; }
       - run:
@@ -113,7 +113,7 @@ scenarios:
   - name: tags select and deselect tests, and file tags apply to the whole file
     steps:
       - fixture:
-          file: tagged.bats
+          path: tagged.bats
           content: |
             # bats file_tags=in-file
 
@@ -182,7 +182,7 @@ scenarios:
   - name: rerunning failures requires a run-log directory the user must create
     steps:
       - fixture:
-          file: mix.bats
+          path: mix.bats
           content: |
             @test "alpha passes" { true; }
             @test "beta fails" { false; }
@@ -209,7 +209,7 @@ scenarios:
   - name: with the run-log directory in place a run records it and the next run replays only the failures
     steps:
       - fixture:
-          file: mix.bats
+          path: mix.bats
           content: |
             @test "alpha passes" { true; }
             @test "beta fails" { false; }
@@ -249,7 +249,7 @@ scenarios:
   - name: replaying with nothing to replay says so and stays green
     steps:
       - fixture:
-          file: green.bats
+          path: green.bats
           content: |
             @test "alpha passes" { true; }
             @test "beta passes too" { true; }
@@ -279,7 +279,7 @@ scenarios:
   - name: a test the ledger has never seen counts as missed
     steps:
       - fixture:
-          file: growing.bats
+          path: growing.bats
           content: |
             @test "already recorded" { true; }
       - run:
@@ -292,7 +292,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: growing.bats
+          path: growing.bats
           content: |
             @test "already recorded" { true; }
             @test "added afterwards" { true; }
@@ -311,15 +311,15 @@ scenarios:
   - name: a directory is walked flat unless recursion is asked for
     steps:
       - fixture:
-          file: suite/top.bats
+          path: suite/top.bats
           content: |
             @test "top level" { true; }
       - fixture:
-          file: suite/sub/nested.bats
+          path: suite/sub/nested.bats
           content: |
             @test "nested" { true; }
       - fixture:
-          file: suite/notes.txt
+          path: suite/notes.txt
           content: "not a test file\n"
       - run:
           command: bats suite

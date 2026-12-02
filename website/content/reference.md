@@ -58,6 +58,17 @@ Every key a spec file accepts, from the committed [JSON Schema](https://github.c
 
 All keys belong to spec format version `1`, the only one so far, so every spec starts with `version: "1"`. Since is the atago release that introduced the key (`unreleased` means merged to main but not yet tagged).
 
+### Relative paths
+
+A relative path resolves against one of two directories, and the key says which. What the spec author commits sits beside the spec; what the command under test reads or writes sits in the scenario's workdir.
+
+| Resolves against | Keys |
+| --- | --- |
+| The spec file's directory (committed inputs and goldens) | `fixture.from`, `snapshot`, `image.similar_to` (falling back to the workdir) |
+| The scenario workdir (what the run produced) | `fixture.path`, `file.path`, `file.equals_file`, `dir.path`, `image.path`, `pdf.path`, `run.cwd` |
+
+So `fixture.from: testdata/in.csv` copies a committed file into the workdir, while `file.equals_file: in.csv` compares against a file in the workdir, such as one a fixture wrote there. The two keys keep different names because they read from different places.
+
 ### Range keys
 
 Bounds come in two families, chosen by what is bounded:
@@ -73,7 +84,9 @@ A key that is renamed keeps its old spelling as a deprecated alias. A deprecated
 
 The warning goes to standard error once for each place the key is written, as `file:line:col: warning: ATG2109: "old" is deprecated; use "new" instead`, and under `--ci` too it stays a warning. The machine reports carry it as well: `warnings` in the JSON report, a `::warning` annotation on the line in `gha`, a `#` comment in `tap`, and the suite's `system-err` in `junit`. `atago explain` and `atago doc` name each deprecated key a spec uses, with its replacement. In the tables below, a deprecated key is marked **Deprecated** and its description names the key to use instead.
 
-No key is deprecated at present.
+| Deprecated key | Use instead | Deprecated in |
+| --- | --- | --- |
+| `fixture.file` → `path` | `path` | v0.31.0 |
 
 {{< spec-reference >}}
 

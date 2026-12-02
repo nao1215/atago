@@ -239,7 +239,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: fake-browser.sh
+          path: fake-browser.sh
           mode: "0755"
           content: |
             #!/bin/sh

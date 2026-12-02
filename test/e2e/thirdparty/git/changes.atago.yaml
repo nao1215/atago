@@ -29,7 +29,7 @@ scenarios:
       # f.txt is a fixture, so it lands before the pre-scan (baseline), not in
       # the delta.
       - fixture:
-          file: repo/f.txt
+          path: repo/f.txt
           content: "hello from atago\n"
       # git init's own tree is created here; this step's delta is not asserted.
       - run:

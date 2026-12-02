@@ -134,11 +134,11 @@ scenarios:
       - run:
           command: go install gup.test/uptodate@v1.0.0
       - fixture:
-          file: home/.config/gup/gup.json
+          path: home/.config/gup/gup.json
           content: |
             {"schema_version":1,"packages":[{"name":"uptodate","import_path":"gup.test/uptodate","version":"v1.0.0","channel":"latest"}]}
       - fixture:
-          file: gup.json
+          path: gup.json
           content: |
             {"schema_version":1,"packages":[{"name":"uptodate","import_path":"gup.test/uptodate","version":"v1.0.0","channel":"latest"}]}
       - run:

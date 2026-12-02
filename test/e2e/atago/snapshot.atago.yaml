@@ -7,7 +7,7 @@ scenarios:
   - name: a snapshot assertion passes against a committed snapshot
     steps:
       - fixture:
-          file: snap.atago.yaml
+          path: snap.atago.yaml
           content: |
             version: "1"
             suite:
@@ -21,7 +21,7 @@ scenarios:
                       stdout:
                         snapshot: out.snap
       - fixture:
-          file: out.snap
+          path: out.snap
           content: |
             stable
       - run:
@@ -34,7 +34,7 @@ scenarios:
   - name: snapshot update creates the snapshot file
     steps:
       - fixture:
-          file: gen.atago.yaml
+          path: gen.atago.yaml
           content: |
             version: "1"
             suite:
@@ -58,7 +58,7 @@ scenarios:
   - name: a snapshot mismatch writes the normalized actual as an artifact
     steps:
       - fixture:
-          file: drift.atago.yaml
+          path: drift.atago.yaml
           content: |
             version: "1"
             suite:
@@ -72,7 +72,7 @@ scenarios:
                       stdout:
                         snapshot: committed.snap
       - fixture:
-          file: committed.snap
+          path: committed.snap
           content: |
             original
       - run:

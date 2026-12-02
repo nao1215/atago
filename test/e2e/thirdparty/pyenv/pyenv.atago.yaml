@@ -31,13 +31,13 @@ scenarios:
   - name: a version file can name several versions, and order decides
     steps:
       - fixture:
-          file: root/versions/3.11.9/bin/python
+          path: root/versions/3.11.9/bin/python
           mode: "0755"
           content: |
             #!/bin/sh
             echo "Python 3.11.9"
       - fixture:
-          file: root/versions/3.12.4/bin/python
+          path: root/versions/3.12.4/bin/python
           mode: "0755"
           content: |
             #!/bin/sh
@@ -80,19 +80,19 @@ scenarios:
   - name: whence answers which of them has the command
     steps:
       - fixture:
-          file: root/versions/3.11.9/bin/python
+          path: root/versions/3.11.9/bin/python
           mode: "0755"
           content: |
             #!/bin/sh
             echo "Python 3.11.9"
       - fixture:
-          file: root/versions/3.11.9/bin/tox
+          path: root/versions/3.11.9/bin/tox
           mode: "0755"
           content: |
             #!/bin/sh
             echo "tox from 3.11.9"
       - fixture:
-          file: root/versions/3.12.4/bin/python
+          path: root/versions/3.12.4/bin/python
           mode: "0755"
           content: |
             #!/bin/sh
@@ -127,19 +127,19 @@ scenarios:
   - name: the shim reaches into whichever selected version has the command
     steps:
       - fixture:
-          file: root/versions/3.11.9/bin/python
+          path: root/versions/3.11.9/bin/python
           mode: "0755"
           content: |
             #!/bin/sh
             echo "Python 3.11.9"
       - fixture:
-          file: root/versions/3.11.9/bin/tox
+          path: root/versions/3.11.9/bin/tox
           mode: "0755"
           content: |
             #!/bin/sh
             echo "tox from 3.11.9"
       - fixture:
-          file: root/versions/3.12.4/bin/python
+          path: root/versions/3.12.4/bin/python
           mode: "0755"
           content: |
             #!/bin/sh
@@ -182,13 +182,13 @@ scenarios:
   - name: an alias is a version to list and not a version to skip
     steps:
       - fixture:
-          file: root/versions/3.11.9/bin/python
+          path: root/versions/3.11.9/bin/python
           mode: "0755"
           content: |
             #!/bin/sh
             echo "Python 3.11.9"
       - fixture:
-          file: root/versions/stable
+          path: root/versions/stable
           symlink: 3.11.9
       - run:
           command: pyenv versions --bare
@@ -225,13 +225,13 @@ scenarios:
   - name: a version file naming something that is not installed says which file
     steps:
       - fixture:
-          file: root/versions/3.11.9/bin/python
+          path: root/versions/3.11.9/bin/python
           mode: "0755"
           content: |
             #!/bin/sh
             echo "Python 3.11.9"
       - fixture:
-          file: .python-version
+          path: .python-version
           content: |
             3.11.9
             9.9.9

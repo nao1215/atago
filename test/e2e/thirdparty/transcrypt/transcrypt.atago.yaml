@@ -103,15 +103,15 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: .gitattributes
+          path: .gitattributes
           content: |
             secret.txt filter=crypt diff=crypt merge=crypt
       - fixture:
-          file: secret.txt
+          path: secret.txt
           content: |
             api_key = not-a-real-key
       - fixture:
-          file: public.txt
+          path: public.txt
           content: |
             nothing secret here
       - run:
@@ -211,15 +211,15 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: .gitattributes
+          path: .gitattributes
           content: |
             *.secret filter=crypt diff=crypt merge=crypt
       - fixture:
-          file: first.secret
+          path: first.secret
           content: |
             the same content
       - fixture:
-          file: second.secret
+          path: second.secret
           content: |
             the same content
       - run:

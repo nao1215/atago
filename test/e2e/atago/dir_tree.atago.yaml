@@ -12,7 +12,7 @@ scenarios:
   - name: record, compare green, then a mutation names the changed paths
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -21,10 +21,10 @@ scenarios:
               - name: tree matches its golden
                 steps:
                   - fixture:
-                      file: site/hugo.toml
+                      path: site/hugo.toml
                       content: "baseURL = 'x'\n"
                   - fixture:
-                      file: site/content/posts/hello.md
+                      path: site/content/posts/hello.md
                       content: "# hello\n"
                   - assert:
                       dir:
@@ -49,7 +49,7 @@ scenarios:
       # 3. Mutate the inner spec's tree (an extra fixture) and compare again:
       #    the failure names the added path, not two full manifests.
       - fixture:
-          file: inner_mutated.atago.yaml
+          path: inner_mutated.atago.yaml
           content: |
             version: "1"
             suite:
@@ -58,13 +58,13 @@ scenarios:
               - name: tree matches its golden
                 steps:
                   - fixture:
-                      file: site/hugo.toml
+                      path: site/hugo.toml
                       content: "baseURL = 'x'\n"
                   - fixture:
-                      file: site/content/posts/hello.md
+                      path: site/content/posts/hello.md
                       content: "# CHANGED\n"
                   - fixture:
-                      file: site/extra.txt
+                      path: site/extra.txt
                       content: "new\n"
                   - assert:
                       dir:
@@ -82,13 +82,13 @@ scenarios:
   - name: recursive matchers and ignore globs walk the tree
     steps:
       - fixture:
-          file: out/a/deep/nested.md
+          path: out/a/deep/nested.md
           content: "nested\n"
       - fixture:
-          file: out/top.txt
+          path: out/top.txt
           content: "top\n"
       - fixture:
-          file: out/noise.log
+          path: out/noise.log
           content: "noise\n"
       - assert:
           dir:
@@ -110,7 +110,7 @@ scenarios:
   - name: a recursive count failure speaks in files, not entries
     steps:
       - fixture:
-          file: inner_count.atago.yaml
+          path: inner_count.atago.yaml
           content: |
             version: "1"
             suite:
@@ -119,10 +119,10 @@ scenarios:
               - name: tree file count misses
                 steps:
                   - fixture:
-                      file: out/kept.txt
+                      path: out/kept.txt
                       content: "kept\n"
                   - fixture:
-                      file: out/sub/nested.txt
+                      path: out/sub/nested.txt
                       content: "nested\n"
                   - assert:
                       dir:
@@ -143,7 +143,7 @@ scenarios:
   - name: combining snapshot with matchers is a load-time error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:

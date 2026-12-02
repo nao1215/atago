@@ -67,7 +67,7 @@ scenarios:
   - name: joins piped stdin with an imported file argument
     steps:
       - fixture:
-          file: identifier.csv
+          path: identifier.csv
           content: |
             id,position
             1,developrt
@@ -156,7 +156,7 @@ scenarios:
   - name: still reads stdin as SQL and helper commands without --stdin
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1

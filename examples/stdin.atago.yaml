@@ -36,7 +36,7 @@ scenarios:
       # Fixtures write the input; stdin: {file: ...} pipes it in. The path is
       # ${name}-expanded and confined to the scenario workdir.
       - fixture:
-          file: input.txt
+          path: input.txt
           content: |
             beta
             alpha

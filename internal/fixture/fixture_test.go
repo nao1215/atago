@@ -12,7 +12,7 @@ import (
 func TestWrite_Content(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	if err := Write(&spec.Fixture{File: "data/users.csv", Content: "id,name\n1,Alice\n"}, dir, ""); err != nil {
+	if err := Write(&spec.Fixture{Path: "data/users.csv", Content: "id,name\n1,Alice\n"}, dir, ""); err != nil {
 		t.Fatalf("Write() error = %v", err)
 	}
 	got, err := os.ReadFile(filepath.Join(dir, "data", "users.csv"))
@@ -28,7 +28,7 @@ func TestWrite_Base64(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	// "AAECAwQ=" decodes to bytes 00 01 02 03 04.
-	if err := Write(&spec.Fixture{File: "data.bin", Base64: "AAECAwQ="}, dir, ""); err != nil {
+	if err := Write(&spec.Fixture{Path: "data.bin", Base64: "AAECAwQ="}, dir, ""); err != nil {
 		t.Fatalf("Write() error = %v", err)
 	}
 	got, err := os.ReadFile(filepath.Join(dir, "data.bin"))
@@ -43,7 +43,7 @@ func TestWrite_Base64(t *testing.T) {
 func TestWrite_Escape(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	if err := Write(&spec.Fixture{File: "../escape.txt", Content: "x"}, dir, ""); err == nil {
+	if err := Write(&spec.Fixture{Path: "../escape.txt", Content: "x"}, dir, ""); err == nil {
 		t.Fatal("Write() error = nil, want escape rejection")
 	}
 }
@@ -58,7 +58,7 @@ func TestWrite_From(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	if err := Write(&spec.Fixture{File: "in/data.parquet", From: "data.parquet"}, dir, specDir); err != nil {
+	if err := Write(&spec.Fixture{Path: "in/data.parquet", From: "data.parquet"}, dir, specDir); err != nil {
 		t.Fatalf("Write() error = %v", err)
 	}
 	got, err := os.ReadFile(filepath.Join(dir, "in", "data.parquet"))
@@ -72,7 +72,7 @@ func TestWrite_From(t *testing.T) {
 
 func TestWrite_FromMissing(t *testing.T) {
 	t.Parallel()
-	if err := Write(&spec.Fixture{File: "x", From: "nope.bin"}, t.TempDir(), t.TempDir()); err == nil {
+	if err := Write(&spec.Fixture{Path: "x", From: "nope.bin"}, t.TempDir(), t.TempDir()); err == nil {
 		t.Fatal("Write() error = nil, want missing-source error")
 	}
 }
@@ -83,7 +83,7 @@ func TestWrite_Symlink(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "target.txt"), []byte("payload"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := Write(&spec.Fixture{File: "link.txt", Symlink: filepath.Join(dir, "target.txt")}, dir, ""); err != nil {
+	if err := Write(&spec.Fixture{Path: "link.txt", Symlink: filepath.Join(dir, "target.txt")}, dir, ""); err != nil {
 		t.Fatalf("Write() error = %v", err)
 	}
 	fi, err := os.Lstat(filepath.Join(dir, "link.txt"))
@@ -108,13 +108,13 @@ func TestWrite_SymlinkEscapeRejected(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	for _, target := range []string{"../../../etc/cron.d/x", "/etc/passwd"} {
-		if err := Write(&spec.Fixture{File: "link", Symlink: target}, dir, ""); err == nil {
+		if err := Write(&spec.Fixture{Path: "link", Symlink: target}, dir, ""); err == nil {
 			t.Errorf("symlink to %q should be rejected", target)
 			_ = os.Remove(filepath.Join(dir, "link"))
 		}
 	}
 	// An in-workdir relative target is still allowed.
-	if err := Write(&spec.Fixture{File: "ok.link", Symlink: "target.txt"}, dir, ""); err != nil {
+	if err := Write(&spec.Fixture{Path: "ok.link", Symlink: "target.txt"}, dir, ""); err != nil {
 		t.Errorf("in-workdir symlink target should be allowed: %v", err)
 	}
 }
@@ -133,7 +133,7 @@ func TestWrite_RefusesToFollowPlantedSymlink(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(dir, "out.txt")); err != nil {
 		t.Fatal(err)
 	}
-	err := Write(&spec.Fixture{File: "out.txt", Content: "overwritten"}, dir, "")
+	err := Write(&spec.Fixture{Path: "out.txt", Content: "overwritten"}, dir, "")
 	if err == nil {
 		t.Error("writing through a planted symlink should be refused")
 	}
@@ -158,12 +158,12 @@ func TestWrite_RefusesPlantedSymlinkedAncestor(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(dir, "escape")); err != nil {
 		t.Skipf("symlink creation unavailable: %v", err) // Windows without privilege
 	}
-	if err := Write(&spec.Fixture{File: "escape/planted.txt", Content: "x"}, dir, ""); err == nil {
+	if err := Write(&spec.Fixture{Path: "escape/planted.txt", Content: "x"}, dir, ""); err == nil {
 		t.Error("writing through a planted symlinked ancestor should be refused")
 	}
 	// A nested destination is the worse case: the write creates its parents, so an
 	// unguarded fixture builds a directory tree inside the host directory.
-	if err := Write(&spec.Fixture{File: "escape/deep/planted.txt", Content: "x"}, dir, ""); err == nil {
+	if err := Write(&spec.Fixture{Path: "escape/deep/planted.txt", Content: "x"}, dir, ""); err == nil {
 		t.Error("creating parents through a planted symlinked ancestor should be refused")
 	}
 	entries, err := os.ReadDir(outside)
@@ -190,7 +190,7 @@ func TestWrite_ModeMtimeRefusesPlantedSymlink(t *testing.T) {
 		t.Skipf("symlink creation unavailable: %v", err) // Windows without privilege
 	}
 	// The portable guarantee is that Write REFUSES to touch the planted symlink.
-	err := Write(&spec.Fixture{File: "planted", Mode: "0777"}, dir, "")
+	err := Write(&spec.Fixture{Path: "planted", Mode: "0777"}, dir, "")
 	if err == nil {
 		t.Fatal("chmod through a planted symlink should be refused")
 	}
@@ -211,7 +211,7 @@ func TestWrite_ModeMtimeRefusesPlantedSymlink(t *testing.T) {
 func TestWrite_Mode(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	if err := Write(&spec.Fixture{File: "ro.txt", Content: "x", Mode: "0444"}, dir, ""); err != nil {
+	if err := Write(&spec.Fixture{Path: "ro.txt", Content: "x", Mode: "0444"}, dir, ""); err != nil {
 		t.Fatalf("Write() error = %v", err)
 	}
 	fi, err := os.Stat(filepath.Join(dir, "ro.txt"))
@@ -226,7 +226,7 @@ func TestWrite_Mode(t *testing.T) {
 func TestWrite_Mtime(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	if err := Write(&spec.Fixture{File: "t.txt", Content: "x", Mtime: "2020-01-02T03:04:05Z"}, dir, ""); err != nil {
+	if err := Write(&spec.Fixture{Path: "t.txt", Content: "x", Mtime: "2020-01-02T03:04:05Z"}, dir, ""); err != nil {
 		t.Fatalf("Write() error = %v", err)
 	}
 	fi, err := os.Stat(filepath.Join(dir, "t.txt"))
@@ -240,10 +240,10 @@ func TestWrite_Mtime(t *testing.T) {
 
 func TestWrite_BadModeAndMtime(t *testing.T) {
 	t.Parallel()
-	if err := Write(&spec.Fixture{File: "x", Content: "y", Mode: "rwx"}, t.TempDir(), ""); err == nil {
+	if err := Write(&spec.Fixture{Path: "x", Content: "y", Mode: "rwx"}, t.TempDir(), ""); err == nil {
 		t.Error("Write() with non-octal mode: error = nil, want error")
 	}
-	if err := Write(&spec.Fixture{File: "x", Content: "y", Mtime: "not-a-time"}, t.TempDir(), ""); err == nil {
+	if err := Write(&spec.Fixture{Path: "x", Content: "y", Mtime: "not-a-time"}, t.TempDir(), ""); err == nil {
 		t.Error("Write() with bad mtime: error = nil, want error")
 	}
 }

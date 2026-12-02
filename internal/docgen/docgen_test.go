@@ -138,7 +138,7 @@ scenarios:
   - name: list installed tools as JSON
     steps:
       - fixture:
-          file: config.yaml
+          path: config.yaml
           content: "{}"
       - run:
           command: gup list --json
@@ -390,7 +390,7 @@ version: "1"
 suite:
   name: narrative
   setup:
-    - fixture: {file: seed.json, content: "{}"}
+    - fixture: {path: seed.json, content: "{}"}
     - assert: {file: {path: seed.json, exists: true}}
 scenarios:
   - name: cleans up after itself
@@ -398,7 +398,7 @@ scenarios:
       - run: {shell: true, command: "echo body > out.txt"}
       - assert: {exit_code: 0}
     teardown:
-      - fixture: {file: cleanup.txt, content: "done"}
+      - fixture: {path: cleanup.txt, content: "done"}
       - assert: {file: {path: out.txt, exists: true}}
 `
 	s := mustLoadSpec(t, "t.atago.yaml", src)
@@ -1007,7 +1007,7 @@ func TestActionLabel(t *testing.T) {
 	if got := actionLabel(c, id); got != "the browser flow" {
 		t.Errorf("cdp label = %q", got)
 	}
-	if got := actionLabel(&spec.Step{Fixture: &spec.Fixture{File: "x"}}, id); got != "" {
+	if got := actionLabel(&spec.Step{Fixture: &spec.Fixture{Path: "x"}}, id); got != "" {
 		t.Errorf("non-action label = %q, want empty", got)
 	}
 }

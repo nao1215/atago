@@ -13,7 +13,7 @@ scenarios:
   - name: a failing stdout equals writes expected and actual sidecars
     steps:
       - fixture:
-          file: fail.atago.yaml
+          path: fail.atago.yaml
           content: |
             version: "1"
             suite: {name: fail}
@@ -37,7 +37,7 @@ scenarios:
   - name: a passing scenario writes no failure payload
     steps:
       - fixture:
-          file: pass.atago.yaml
+          path: pass.atago.yaml
           content: |
             version: "1"
             suite: {name: pass}
@@ -58,7 +58,7 @@ scenarios:
   - name: the artifacts directory is created when it does not exist
     steps:
       - fixture:
-          file: nested.atago.yaml
+          path: nested.atago.yaml
           content: |
             version: "1"
             suite: {name: nested}
@@ -81,7 +81,7 @@ scenarios:
   - name: each repeat iteration keeps its own failure payloads
     steps:
       - fixture:
-          file: repeated.atago.yaml
+          path: repeated.atago.yaml
           content: |
             version: "1"
             suite: {name: repeated}
@@ -120,14 +120,14 @@ scenarios:
   - name: a file-content mismatch also writes a payload
     steps:
       - fixture:
-          file: filefail.atago.yaml
+          path: filefail.atago.yaml
           content: |
             version: "1"
             suite: {name: filefail}
             scenarios:
               - name: file drifts
                 steps:
-                  - fixture: {file: out.txt, content: "written-bytes"}
+                  - fixture: {path: out.txt, content: "written-bytes"}
                   - assert: {file: {path: out.txt, equals: "wanted-bytes"}}
       - run: {command: "${atago} run --artifacts-dir farts filefail.atago.yaml"}
       - assert: {exit_code: 1}
@@ -147,7 +147,7 @@ scenarios:
   - name: a teardown failure keeps the steps failure payloads
     steps:
       - fixture:
-          file: bothfail.atago.yaml
+          path: bothfail.atago.yaml
           content: |
             version: "1"
             suite: {name: bothfail}
@@ -192,7 +192,7 @@ scenarios:
       # same --artifacts-dir and uploads it once. The second run adds its own
       # files and leaves the first run's in place: nothing is cleared at start.
       - fixture:
-          file: split.atago.yaml
+          path: split.atago.yaml
           content: |
             version: "1"
             suite: {name: split}

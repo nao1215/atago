@@ -15,7 +15,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: flaky.atago.yaml
+          path: flaky.atago.yaml
           content: |
             version: "1"
             suite:
@@ -82,7 +82,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: green.atago.yaml
+          path: green.atago.yaml
           content: |
             version: "1"
             suite:
@@ -100,7 +100,7 @@ scenarios:
           stdout:
             contains: "steady: 3/3 passed"
       - fixture:
-          file: flaky.atago.yaml
+          path: flaky.atago.yaml
           content: |
             version: "1"
             suite:
@@ -140,7 +140,7 @@ scenarios:
       # An EVERY-iteration failure is a deterministic bug, not a flake: it stays
       # a hard failure with a non-zero exit (#138).
       - fixture:
-          file: broken.atago.yaml
+          path: broken.atago.yaml
           content: |
             version: "1"
             suite:
@@ -166,7 +166,7 @@ scenarios:
   - name: a gated-out scenario reports no repeat rate
     steps:
       - fixture:
-          file: gated.atago.yaml
+          path: gated.atago.yaml
           content: |
             version: "1"
             suite:
@@ -189,7 +189,7 @@ scenarios:
   - name: repeat and retry-failed are mutually exclusive
     steps:
       - fixture:
-          file: any.atago.yaml
+          path: any.atago.yaml
           content: |
             version: "1"
             suite:

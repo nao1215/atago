@@ -29,10 +29,10 @@ scenarios:
   - name: hooks run around every example, and once around them all
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/hooks_spec.sh
+          path: spec/hooks_spec.sh
           content: |
             Describe 'hooks'
               BeforeAll 'echo before_all >> hooks.log'
@@ -83,10 +83,10 @@ scenarios:
   - name: a script is included and its functions are called or run
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: mylib.sh
+          path: mylib.sh
           content: |
             greet() {
               echo "hello, $1"
@@ -97,7 +97,7 @@ scenarios:
               exit 3
             }
       - fixture:
-          file: spec/mylib_spec.sh
+          path: spec/mylib_spec.sh
           content: |
             Describe 'mylib.sh'
               Include ./mylib.sh
@@ -131,10 +131,10 @@ scenarios:
   - name: a data block is the example's standard input
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/data_spec.sh
+          path: spec/data_spec.sh
           content: |
             Describe 'standard input'
               Data
@@ -166,10 +166,10 @@ scenarios:
   - name: parameters turn one example into one per row
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/params_spec.sh
+          path: spec/params_spec.sh
           content: |
             Describe 'addition'
               Parameters
@@ -199,10 +199,10 @@ scenarios:
   - name: a mock replaces a command only inside the group that declares it
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/mock_spec.sh
+          path: spec/mock_spec.sh
           content: |
             Describe 'mocking'
               Describe 'inside the group'
@@ -236,10 +236,10 @@ scenarios:
   - name: the sandbox takes PATH away so an unmocked command cannot be reached
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/sandbox_spec.sh
+          path: spec/sandbox_spec.sh
           content: |
             Describe 'an external command'
               It 'is reachable without the sandbox'
@@ -313,7 +313,7 @@ scenarios:
   - name: support commands are generated as executables under the helper directory
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - run:
           command: shellspec --gen-bin @true @cat
@@ -330,7 +330,7 @@ scenarios:
             modified: []
             deleted: []
       - fixture:
-          file: spec/spec_helper.sh
+          path: spec/spec_helper.sh
           content: ""
       - run:
           command: shellspec --gen-bin @true @cat
@@ -355,11 +355,11 @@ scenarios:
   - name: the options file is read on every run
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: |
             --format tap
       - fixture:
-          file: spec/simple_spec.sh
+          path: spec/simple_spec.sh
           content: |
             Describe 'options file'
               It 'is applied without being asked for'
@@ -388,10 +388,10 @@ scenarios:
   - name: the report is colored on a terminal and plain when colors are refused
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/simple_spec.sh
+          path: spec/simple_spec.sh
           content: |
             Describe 'colors'
               It 'passes'

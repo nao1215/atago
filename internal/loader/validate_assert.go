@@ -154,7 +154,7 @@ func validateStream(add addFunc, where string, s *spec.StreamAssert) {
 	validateLineRelation(add, where, "subset_of", s.SubsetOf)
 	validateStringList(add, where, "contains", s.Contains)
 	validateStringList(add, where, "not_contains", s.NotContains)
-	validateContainsOverlap(add, where, s.Contains, s.NotContains)
+	validateContainsOverlap(add, where, s.Contains, s.NotContains, spec.FoldCRLF)
 	if s.Matches != nil && s.NotMatches != nil && *s.Matches == *s.NotMatches {
 		add(diag.ExclusiveKeys, "%s: matches and not_matches are the same pattern %q, so no output can satisfy both", where, *s.Matches)
 	}
@@ -288,13 +288,17 @@ func requireOneOf(add addFunc, where, satisfied, exclusive string, n int) {
 // fileMatchers names every matcher a file assert may set, in the order the
 // diagnostic reads them out: the attributes, the content matchers it shares with
 // a stream, its own equals_file, and the size bounds.
-const fileMatchers = "exists/executable/" + streamMatcherList + "/equals_file/size/min_size/max_size"
+const fileMatchers = "exists/executable/mode/" + streamMatcherList + "/equals_file/size/min_size/max_size"
 
 // fileWholeContent are the content matchers that pin the whole file, so each
 // is used on its own; the stream's whole-stream matchers plus equals_file.
 func fileWholeContent(m string) bool {
 	return streamExclusiveMatchers[m] || m == "equals_file"
 }
+
+// fileModePattern is an octal permission mode: three digits, or four with the
+// setuid/setgid/sticky digit in front, as fixture.mode takes it.
+var fileModePattern = regexp.MustCompile(`^[0-7]{3,4}$`)
 
 func validateFile(add addFunc, where string, f *spec.FileAssert) {
 	if f.Path == "" {
@@ -316,7 +320,7 @@ func validateFile(add addFunc, where string, f *spec.FileAssert) {
 	// Something has to be checked. The size family composes with the rest and
 	// can also stand alone (#397): "the failed run left a zero-byte file" is a
 	// complete claim.
-	if len(content) == 0 && f.Exists == nil && f.Executable == nil && !f.HasSize() {
+	if len(content) == 0 && f.Exists == nil && f.Executable == nil && f.Mode == nil && !f.HasSize() {
 		add(diag.ChooseExactlyOne, "%s: must set one of %s", where, fileMatchers)
 	}
 	// As on a stream, the text matchers combine and a matcher that pins the
@@ -331,7 +335,10 @@ func validateFile(add addFunc, where string, f *spec.FileAssert) {
 		add(diag.ChooseExactlyOne, "%s: %s cannot be combined with another content matcher (only contains/not_contains/matches/not_matches may be combined)", where, strings.Join(whole, "/"))
 	}
 	// An absent file has no content, no mode, and no size to check.
-	if f.Exists != nil && !*f.Exists && (len(content) > 0 || f.Executable != nil) {
+	if f.Mode != nil && !fileModePattern.MatchString(*f.Mode) {
+		add(diag.BadFormat, "%s.mode %q is not an octal file mode (e.g. \"0644\")", where, *f.Mode)
+	}
+	if f.Exists != nil && !*f.Exists && (len(content) > 0 || f.Executable != nil || f.Mode != nil) {
 		add(diag.ChooseExactlyOne, "%s: exists: false cannot be combined with another matcher — an absent file has nothing else to check", where)
 	}
 
@@ -377,7 +384,7 @@ func validateFileMatcherValues(add addFunc, where string, f *spec.FileAssert) {
 	validateLineRelation(add, where, "subset_of", f.SubsetOf)
 	validateStringList(add, where, "contains", f.Contains)
 	validateStringList(add, where, "not_contains", f.NotContains)
-	validateContainsOverlap(add, where, f.Contains, f.NotContains)
+	validateContainsOverlap(add, where, f.Contains, f.NotContains, literal)
 	if f.Matches != nil && f.NotMatches != nil && *f.Matches == *f.NotMatches {
 		add(diag.ExclusiveKeys, "%s: matches and not_matches are the same pattern %q, so no content can satisfy both", where, *f.Matches)
 	}
@@ -510,23 +517,30 @@ func validateStringList(add addFunc, where, key string, l spec.StringList) {
 // and the engine different answers for a spec authored in a CRLF editor.
 // `contains: [abc]` against `not_contains: [abcd]` is satisfiable and keeps
 // loading.
-func validateContainsOverlap(add addFunc, where string, contains, notContains []string) {
+//
+// norm is how the matchers compare: spec.FoldCRLF where the target's line
+// endings are normalized, literal for a file, which is compared as written
+// (there "\n" and "\r\n" are different needles and can both hold).
+func validateContainsOverlap(add addFunc, where string, contains, notContains []string, norm func(string) string) {
 	if len(contains) == 0 || len(notContains) == 0 {
 		return
 	}
 	forbidden := make(map[string]bool, len(notContains))
 	for _, s := range notContains {
-		forbidden[spec.FoldCRLF(s)] = true
+		forbidden[norm(s)] = true
 	}
 	reported := map[string]bool{}
 	for _, s := range contains {
-		folded := spec.FoldCRLF(s)
+		folded := norm(s)
 		if forbidden[folded] && !reported[folded] {
 			reported[folded] = true
 			add(diag.ExclusiveKeys, "%s: contains and not_contains both list %q, so nothing can satisfy the assertion", where, s)
 		}
 	}
 }
+
+// literal compares a matcher value as written.
+func literal(s string) string { return s }
 
 // validateRegexp rejects an empty pattern and an uncompilable one for a
 // matches/not_matches matcher. An empty regexp matches everything, so `matches:

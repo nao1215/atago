@@ -5,7 +5,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -36,7 +36,7 @@ scenarios:
   - name: HTTP timings are collected without an assertion
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite: {name: measured HTTP}
@@ -61,7 +61,7 @@ scenarios:
   - name: JUnit carries timings without changing testcase counts
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite: {name: measured}

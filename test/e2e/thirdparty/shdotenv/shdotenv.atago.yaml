@@ -56,7 +56,7 @@ scenarios:
   - name: a file is read as data and printed as shell that can be evaluated
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             # a comment line
             NAME=world
@@ -91,7 +91,7 @@ scenarios:
   - name: a file that tries to run a command runs nothing
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             EVIL=$(touch pwned-unquoted)
       - run:
@@ -104,7 +104,7 @@ scenarios:
           stderr:
             contains: "spaces are not allowed without quoting"
       - fixture:
-          file: .env
+          path: .env
           content: |
             EVIL="$(touch pwned-quoted)"
       - run:
@@ -119,7 +119,7 @@ scenarios:
           stderr:
             contains: 'the following metacharacters must be escaped: $`"\'
       - fixture:
-          file: .env
+          path: .env
           content: |
             EVIL="`touch pwned-backtick`"
       - run:
@@ -150,7 +150,7 @@ scenarios:
   - name: shell metacharacters inside a value stay text, even when a command runs
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             PAYLOAD="x; touch pwned-semicolon"
       - run:
@@ -180,7 +180,7 @@ scenarios:
   - name: a reference to something unset is an error unless it is allowed
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             VALUE="${NOT_SET_ANYWHERE}"
       - run:
@@ -205,7 +205,7 @@ scenarios:
   - name: the environment already in place is visible, and can be hidden
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             DERIVED="from ${OUTSIDE}"
       - run:
@@ -234,7 +234,7 @@ scenarios:
   - name: the file is a default until overload is asked for
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             PRESET=from-the-file
       - run:
@@ -281,12 +281,12 @@ scenarios:
   - name: two files that define the same key are refused rather than merged
     steps:
       - fixture:
-          file: first.env
+          path: first.env
           content: |
             SHARED=one
             ONLY_FIRST=1
       - fixture:
-          file: second.env
+          path: second.env
           content: |
             SHARED=two
             ONLY_SECOND=2
@@ -302,7 +302,7 @@ scenarios:
             equals: |
               shdotenv: second.env: `SHARED' is already defined in the first.env
       - fixture:
-          file: second.env
+          path: second.env
           content: |
             ONLY_SECOND=2
       - run:
@@ -333,7 +333,7 @@ scenarios:
   - name: quiet mode validates a file without printing it
     steps:
       - fixture:
-          file: .env
+          path: .env
           content: |
             GOOD=value
       - run:
@@ -345,7 +345,7 @@ scenarios:
           stdout:
             empty: true
       - fixture:
-          file: .env
+          path: .env
           content: |
             THIS IS NOT A DEFINITION
       - run:

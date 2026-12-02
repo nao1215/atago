@@ -135,7 +135,7 @@ scenarios:
   - name: read fixture
     steps:
       - fixture:
-          file: greeting.txt
+          path: greeting.txt
           content: "hi there"
       - run: {shell: true, command: `+catCmd()+` greeting.txt}
       - assert:
@@ -169,7 +169,7 @@ scenarios:
   - name: runner cwd relocates the step
     steps:
       - fixture:
-          file: sub/here.txt
+          path: sub/here.txt
           content: found-me
       - run: {shell: true, runner: local, command: `+catCmd()+` here.txt}
       - assert:
@@ -212,28 +212,28 @@ runners:
 scenarios:
   - name: runner cwd beats defaults.run.cwd
     steps:
-      - fixture: {file: from-defaults/who.txt, content: defaults}
-      - fixture: {file: from-runner/who.txt, content: runner}
-      - fixture: {file: from-step/who.txt, content: step}
+      - fixture: {path: from-defaults/who.txt, content: defaults}
+      - fixture: {path: from-runner/who.txt, content: runner}
+      - fixture: {path: from-step/who.txt, content: step}
       - run: {runner: located, command: `+catCmd()+` who.txt}
       - assert: {exit_code: 0, stdout: {contains: runner}}
   - name: step cwd beats both
     steps:
-      - fixture: {file: from-defaults/who.txt, content: defaults}
-      - fixture: {file: from-runner/who.txt, content: runner}
-      - fixture: {file: from-step/who.txt, content: step}
+      - fixture: {path: from-defaults/who.txt, content: defaults}
+      - fixture: {path: from-runner/who.txt, content: runner}
+      - fixture: {path: from-step/who.txt, content: step}
       - run: {runner: located, cwd: from-step, command: `+catCmd()+` who.txt}
       - assert: {exit_code: 0, stdout: {contains: step}}
   - name: defaults apply when no runner names a cwd
     steps:
-      - fixture: {file: from-defaults/who.txt, content: defaults}
-      - fixture: {file: from-runner/who.txt, content: runner}
+      - fixture: {path: from-defaults/who.txt, content: defaults}
+      - fixture: {path: from-runner/who.txt, content: runner}
       - run: {command: `+catCmd()+` who.txt}
       - assert: {exit_code: 0, stdout: {contains: defaults}}
   - name: defaults apply when the named runner declares no cwd
     steps:
-      - fixture: {file: from-defaults/who.txt, content: defaults}
-      - fixture: {file: from-runner/who.txt, content: runner}
+      - fixture: {path: from-defaults/who.txt, content: defaults}
+      - fixture: {path: from-runner/who.txt, content: runner}
       - run: {runner: bare, command: `+catCmd()+` who.txt}
       - assert: {exit_code: 0, stdout: {contains: defaults}}
 `)
@@ -1665,7 +1665,7 @@ scenarios:
   - name: leading fixture fails
     steps:
       - fixture:
-          file: config.txt
+          path: config.txt
           from: this-source-does-not-exist.txt
       - run:
           shell: true

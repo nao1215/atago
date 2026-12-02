@@ -26,8 +26,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: src/move-me.txt, content: keep}
-      - fixture: {file: dst/keep.txt, content: keep}
+      - fixture: {path: src/move-me.txt, content: keep}
+      - fixture: {path: dst/keep.txt, content: keep}
       - pty:
           command: yazi src
           rows: 24
@@ -59,8 +59,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: src/copy-me.txt, content: keep}
-      - fixture: {file: dst/keep.txt, content: keep}
+      - fixture: {path: src/copy-me.txt, content: keep}
+      - fixture: {path: dst/keep.txt, content: keep}
       - pty:
           command: yazi src
           rows: 24
@@ -92,8 +92,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: src/two words.txt, content: src}
-      - fixture: {file: dst/two words.txt, content: dst}
+      - fixture: {path: src/two words.txt, content: src}
+      - fixture: {path: dst/two words.txt, content: dst}
       - pty:
           command: yazi src
           rows: 24
@@ -122,8 +122,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: src/two words.txt, content: src}
-      - fixture: {file: dst/two words.txt, content: dst}
+      - fixture: {path: src/two words.txt, content: src}
+      - fixture: {path: dst/two words.txt, content: dst}
       - pty:
           command: yazi src
           rows: 24
@@ -153,8 +153,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: src/sub/a.txt, content: src}
-      - fixture: {file: dst/src/sub/a.txt, content: dst}
+      - fixture: {path: src/sub/a.txt, content: src}
+      - fixture: {path: dst/src/sub/a.txt, content: dst}
       - pty:
           command: yazi .
           rows: 24
@@ -183,8 +183,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: src/sub/a.txt, content: src}
-      - fixture: {file: dst/src/sub/a.txt, content: dst}
+      - fixture: {path: src/sub/a.txt, content: src}
+      - fixture: {path: dst/src/sub/a.txt, content: dst}
       - pty:
           command: yazi .
           rows: 24
@@ -214,8 +214,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: src/alpha.txt, content: alpha}
-      - fixture: {file: dst/keep.txt, content: keep}
+      - fixture: {path: src/alpha.txt, content: alpha}
+      - fixture: {path: dst/keep.txt, content: keep}
       - pty:
           command: yazi src
           rows: 24
@@ -246,8 +246,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: src/two words.txt, content: alpha}
-      - fixture: {file: dst/keep.txt, content: keep}
+      - fixture: {path: src/two words.txt, content: alpha}
+      - fixture: {path: dst/keep.txt, content: keep}
       - pty:
           command: yazi src
           rows: 24

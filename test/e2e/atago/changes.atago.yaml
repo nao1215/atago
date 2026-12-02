@@ -20,10 +20,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: config.yaml
+          path: config.yaml
           content: "theme: light\n"
       - fixture:
-          file: stale.html
+          path: stale.html
           content: "old\n"
       - run:
           shell: true
@@ -49,7 +49,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite:
@@ -75,7 +75,7 @@ scenarios:
   - name: stdout_to counts as created, and modified nothing holds (portable)
     steps:
       - fixture:
-          file: input.txt
+          path: input.txt
           content: seed
       - run:
           shell: true
@@ -175,7 +175,7 @@ scenarios:
       # Same delete+recreate, but the new bytes differ — so the content hash
       # changes and the file reports as modified (not deleted+created).
       - fixture:
-          file: f.txt
+          path: f.txt
           content: "hello"
       - run:
           shell: true
@@ -196,7 +196,7 @@ scenarios:
       # is modified; stderr_to captures an empty stderr, which still creates a
       # brand-new 0-byte file that the delta counts as created.
       - fixture:
-          file: existing.txt
+          path: existing.txt
           content: "old"
       - run:
           shell: true
@@ -257,7 +257,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite:
@@ -323,7 +323,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: real.txt
+          path: real.txt
           content: "payload\n"
       - run:
           shell: true
@@ -340,7 +340,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite:
@@ -369,13 +369,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: v1.txt
+          path: v1.txt
           content: "one\n"
       - fixture:
-          file: v2.txt
+          path: v2.txt
           content: "two\n"
       - fixture:
-          file: current
+          path: current
           symlink: v1.txt
       - run:
           shell: true
@@ -394,10 +394,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: real.txt
+          path: real.txt
           content: "before\n"
       - fixture:
-          file: link.txt
+          path: link.txt
           symlink: real.txt
       - run:
           shell: true
@@ -414,10 +414,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: real.txt
+          path: real.txt
           content: "payload\n"
       - fixture:
-          file: link.txt
+          path: link.txt
           symlink: real.txt
       - run:
           shell: true
@@ -451,7 +451,7 @@ scenarios:
   - name: a changes entry naming a directory says what the path is
     steps:
       - fixture:
-          file: direntry.atago.yaml
+          path: direntry.atago.yaml
           content: |
             version: "1"
             suite: {name: direntry}
@@ -491,7 +491,7 @@ scenarios:
       # The same spec is still exhaustive outside the ignored globs: a second file
       # the step did not declare fails.
       - fixture:
-          file: strict.atago.yaml
+          path: strict.atago.yaml
           content: |
             version: "1"
             suite: {name: strict}
@@ -520,7 +520,7 @@ scenarios:
       # for anything. Otherwise `ignore` would be a way to make a claim pass
       # without the claim being true.
       - fixture:
-          file: contradiction.atago.yaml
+          path: contradiction.atago.yaml
           content: |
             version: "1"
             suite: {name: contradiction}
@@ -549,7 +549,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: cfg.yaml
+          path: cfg.yaml
           content: "k: v\n"
       - run:
           shell: true
@@ -583,7 +583,7 @@ scenarios:
             deleted: []
       # And an exhaustive claim that forgets it fails, rather than passing.
       - fixture:
-          file: blind.atago.yaml
+          path: blind.atago.yaml
           content: |
             version: "1"
             suite: {name: blind}

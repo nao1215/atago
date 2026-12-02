@@ -250,10 +250,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           content: ""
       - fixture:
-          file: b.txt
+          path: b.txt
           content: ""
       - pty:
           shell: true
@@ -281,7 +281,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: sample.txt
+          path: sample.txt
           content: |
             first
             second

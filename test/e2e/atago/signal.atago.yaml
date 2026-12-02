@@ -60,7 +60,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: stubborn.atago.yaml
+          path: stubborn.atago.yaml
           content: |
             version: "1"
             suite:
@@ -90,7 +90,7 @@ scenarios:
   - name: an unknown target service is a load-time error listing declared names
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
