@@ -2,9 +2,12 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -31,8 +34,11 @@ func writeStub(t *testing.T, dir, name, out string) {
 // argv-form run step was resolved on atago's own PATH, so a stub directory put
 // in front of PATH through the step's env was used by shell: true steps and
 // silently ignored by the same command without a shell.
-func TestRun_ArgvCommandUsesTheStepPATH(t *testing.T) {
-	t.Parallel()
+//
+// Not parallel: it writes an executable and then runs it. A parallel test that
+// forks in between inherits the still-open write descriptor, and exec of the
+// stub then fails with ETXTBSY ("text file busy").
+func TestRun_ArgvCommandUsesTheStepPATH(t *testing.T) { //nolint:paralleltest // see above
 	bin := t.TempDir()
 	writeStub(t, bin, "atago-envpath-stub", "from-the-step-path")
 	path := bin + string(os.PathListSeparator) + os.Getenv("PATH")
@@ -91,5 +97,44 @@ func TestFindIn(t *testing.T) {
 	}
 	if got := findIn("tool", "relative", ""); got != "" {
 		t.Errorf("findIn used a relative PATH entry: %q", got)
+	}
+}
+
+// TestUseEnvPath_LeavesGoLookupAlone: a child PATH equal to atago's own, or a
+// lookup Go refused because it resolved to the current directory, is not
+// second-guessed.
+func TestUseEnvPath_LeavesGoLookupAlone(t *testing.T) { //nolint:paralleltest // writes and execs a stub
+	bin := t.TempDir()
+	writeStub(t, bin, "atago-envpath-stub", "x")
+
+	c := exec.CommandContext(context.Background(), "atago-envpath-stub")
+	c.Env = []string{"PATH=" + os.Getenv("PATH")}
+	before, beforeErr := c.Path, c.Err
+	UseEnvPath(c)
+	if c.Path != before || c.Err != beforeErr { //nolint:errorlint // identity is the point
+		t.Errorf("an unchanged PATH changed the lookup: %q %v", c.Path, c.Err)
+	}
+
+	c = exec.CommandContext(context.Background(), "atago-envpath-stub")
+	c.Err = exec.ErrDot
+	c.Env = []string{"PATH=" + bin}
+	UseEnvPath(c)
+	if !errors.Is(c.Err, exec.ErrDot) {
+		t.Errorf("an ErrDot lookup was replaced: %q %v", c.Path, c.Err)
+	}
+}
+
+// TestCandidates_Windows follows Go's PATHEXT rules: a dotted name is tried
+// as is and then with each extension, and an extension without its dot gets
+// one.
+func TestCandidates_Windows(t *testing.T) {
+	t.Parallel()
+	if runtime.GOOS != "windows" {
+		t.Skip("PATHEXT applies only on Windows")
+	}
+	got := candidates("my.tool", ".EXE;CMD")
+	want := []string{"my.tool", "my.tool.exe", "my.tool.cmd"}
+	if !slices.Equal(got, want) {
+		t.Errorf("candidates = %v, want %v", got, want)
 	}
 }

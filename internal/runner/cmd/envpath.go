@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,11 +16,14 @@ import (
 // shell: true step but not for the same command written in argv form. Call it
 // after cmd.Env is set.
 //
-// Only a hit changes anything: when the child's PATH does not hold the
-// program, the lookup exec.Command already did on atago's PATH stands, so a
-// spec that sets PATH for some other reason keeps running what it ran before.
+// It does nothing unless the child's PATH differs from atago's own, so a spec
+// that never touches PATH keeps Go's lookup exactly. Only a hit changes
+// anything: when the child's PATH does not hold the program, the lookup
+// exec.Command already did stands, so a spec that sets PATH for some other
+// reason keeps running what it ran before. A lookup Go refused because it
+// resolved to the current directory (exec.ErrDot) is left refused.
 func UseEnvPath(c *exec.Cmd) {
-	if c.Env == nil || len(c.Args) == 0 {
+	if c.Env == nil || len(c.Args) == 0 || errors.Is(c.Err, exec.ErrDot) {
 		return
 	}
 	name := c.Args[0]
@@ -27,7 +31,7 @@ func UseEnvPath(c *exec.Cmd) {
 		return
 	}
 	pathList, ok := envValue(c.Env, "PATH")
-	if !ok {
+	if !ok || pathList == os.Getenv("PATH") {
 		return
 	}
 	pathext, _ := envValue(c.Env, "PATHEXT")
@@ -73,32 +77,28 @@ func findIn(name, pathList, pathext string) string {
 	return ""
 }
 
+// candidates lists the files a name may be on Windows, in Go's order: the name
+// itself when it already has an extension, then the name with each PATHEXT
+// extension (so my.tool also finds my.tool.exe).
 func candidates(base, pathext string) []string {
 	if runtime.GOOS != "windows" {
 		return []string{base}
 	}
+	var out []string
 	if filepath.Ext(base) != "" {
-		return []string{base}
+		out = append(out, base)
 	}
 	if pathext == "" {
 		pathext = ".COM;.EXE;.BAT;.CMD"
 	}
-	var out []string
 	for _, ext := range strings.Split(pathext, ";") {
-		if ext != "" {
-			out = append(out, base+strings.ToLower(ext))
+		if ext == "" {
+			continue
 		}
+		if ext[0] != '.' {
+			ext = "." + ext
+		}
+		out = append(out, base+strings.ToLower(ext))
 	}
 	return out
-}
-
-func isExecutable(p string) bool {
-	fi, err := os.Stat(p)
-	if err != nil || !fi.Mode().IsRegular() {
-		return false
-	}
-	if runtime.GOOS == "windows" {
-		return true
-	}
-	return fi.Mode().Perm()&0o111 != 0
 }
