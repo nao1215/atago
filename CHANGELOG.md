@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-02
+
 ### New Features
 
 - A failure that follows an unchecked non-zero exit says so. When an assertion fails and an earlier step in the same scenario exited non-zero with no `exit_code` assertion on it, the console failure block adds an `Earlier step:` section naming the step and its exit code, with the last 10 lines (at most 2 KB) of its stderr (stdout when stderr is empty) and a pointer to `--verbose`. The JUnit, TAP, and gha failure text carry the same note. The JSON report is unchanged.
