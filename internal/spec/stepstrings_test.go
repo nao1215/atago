@@ -79,7 +79,7 @@ func TestWalkStepStrings_VisitsEveryExpandedField(t *testing.T) {
 			func(v func(string) string) {
 				WalkStoreStrings(&Store{
 					Name: "name-is-vocabulary",
-					From: &StoreFrom{File: &FileAssert{Path: "file-path", Text: boolp(true)}},
+					From: &StoreFrom{File: &StoreFile{Path: "file-path", Text: boolp(true)}},
 				}, v)
 			},
 			// Only the file source path is expanded; selectors match output.
@@ -229,8 +229,8 @@ func TestWalkStepStrings_IdentityKeepsEverything(t *testing.T) {
 			&Signal{Service: "s", Signal: "TERM", Wait: &SignalWait{Timeout: "1s"}}},
 		{"service", WalkServiceStrings(&Service{Name: "n", Command: "c", Cwd: "d", Env: map[string]string{"K": "v"}, Ready: &Ready{File: "f", Port: "p", Log: "l", Delay: "1s", Store: "sv", Timeout: "2s"}}, identity),
 			&Service{Name: "n", Command: "c", Cwd: "d", Env: map[string]string{"K": "v"}, Ready: &Ready{File: "f", Port: "p", Log: "l", Delay: "1s", Store: "sv", Timeout: "2s"}}},
-		{"store", WalkStoreStrings(&Store{Name: "n", From: &StoreFrom{File: &FileAssert{Path: "p", Text: boolp(true)}}}, identity),
-			&Store{Name: "n", From: &StoreFrom{File: &FileAssert{Path: "p", Text: boolp(true)}}}},
+		{"store", WalkStoreStrings(&Store{Name: "n", From: &StoreFrom{File: &StoreFile{Path: "p", Text: boolp(true)}}}, identity),
+			&Store{Name: "n", From: &StoreFrom{File: &StoreFile{Path: "p", Text: boolp(true)}}}},
 		{"http", WalkHTTPStrings(&HTTP{Runner: "r", Method: "GET", Path: "p", Header: map[string]string{"K": "v"}, Body: "b", BodyFile: "bf", BodyTo: "bt", Form: map[string]string{"K": "v"}, Files: []FilePart{{Field: "f", Path: "fp"}}, Retry: &Retry{Times: 2}}, identity),
 			&HTTP{Runner: "r", Method: "GET", Path: "p", Header: map[string]string{"K": "v"}, Body: "b", BodyFile: "bf", BodyTo: "bt", Form: map[string]string{"K": "v"}, Files: []FilePart{{Field: "f", Path: "fp"}}, Retry: &Retry{Times: 2}}},
 		{"grpc", WalkGRPCStrings(&GRPC{Runner: "r", Method: "m", Header: map[string]string{"K": "v"}, JSON: map[string]any{"k": "v"}}, identity),

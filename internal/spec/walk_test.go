@@ -229,7 +229,7 @@ func TestCollectStepVars_UnscannedFields(t *testing.T) {
 	}
 
 	// A store step's file-source path is expanded by expandStore.
-	storeStep := &Step{Store: &Store{Name: "v", From: &StoreFrom{File: &FileAssert{Path: "${store_path_ref}"}}}}
+	storeStep := &Step{Store: &Store{Name: "v", From: &StoreFrom{File: &StoreFile{Path: "${store_path_ref}"}}}}
 	if got := collectStep(storeStep); !hasVar(got, "store_path_ref") {
 		t.Errorf("store from.file.path not collected; got %v", got)
 	}

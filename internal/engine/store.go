@@ -83,7 +83,7 @@ func extractValue(sp *spec.Store, current *runner.Result, workdir string) (strin
 	}
 }
 
-func extractStream(s *spec.StreamAssert, data []byte) (string, error) {
+func extractStream(s *spec.StoreStream, data []byte) (string, error) {
 	switch {
 	case len(s.JSON) > 0:
 		return jsonValue(data, s.JSON[0].Path)

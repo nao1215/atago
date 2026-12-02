@@ -971,13 +971,13 @@ func TestStoreSourceLabel(t *testing.T) {
 		want string
 	}{
 		{"nil from", &spec.Store{Name: "x"}, "the last result"},
-		{"stdout", &spec.Store{From: &spec.StoreFrom{Stdout: &spec.StreamAssert{}}}, "stdout"},
-		{"body", &spec.Store{From: &spec.StoreFrom{Body: &spec.StreamAssert{}}}, "the response body"},
-		{"file", &spec.Store{From: &spec.StoreFrom{File: &spec.FileAssert{Path: "o.json"}}}, "file o.json"},
+		{"stdout", &spec.Store{From: &spec.StoreFrom{Stdout: &spec.StoreStream{}}}, "stdout"},
+		{"body", &spec.Store{From: &spec.StoreFrom{Body: &spec.StoreStream{}}}, "the response body"},
+		{"file", &spec.Store{From: &spec.StoreFrom{File: &spec.StoreFile{Path: "o.json"}}}, "file o.json"},
 		{"header", &spec.Store{From: &spec.StoreFrom{Header: "ETag"}}, "response header ETag"},
-		{"rows", &spec.Store{From: &spec.StoreFrom{Rows: &spec.StreamAssert{}}}, "the result rows"},
-		{"message", &spec.Store{From: &spec.StoreFrom{Message: &spec.StreamAssert{}}}, "the response message"},
-		{"value", &spec.Store{From: &spec.StoreFrom{Value: &spec.StreamAssert{}}}, "the captured value"},
+		{"rows", &spec.Store{From: &spec.StoreFrom{Rows: &spec.StoreStream{}}}, "the result rows"},
+		{"message", &spec.Store{From: &spec.StoreFrom{Message: &spec.StoreStream{}}}, "the response message"},
+		{"value", &spec.Store{From: &spec.StoreFrom{Value: &spec.StoreStream{}}}, "the captured value"},
 		{"empty from", &spec.Store{From: &spec.StoreFrom{}}, "the last result"},
 	}
 	for _, tc := range cases {

@@ -2,6 +2,7 @@ package loader
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/nao1215/atago/internal/diag"
@@ -68,7 +69,7 @@ func validateStore(add addFunc, where string, s *spec.Store) {
 	// assert streams validate their regexp/path.
 	for _, sel := range []struct {
 		name string
-		s    *spec.StreamAssert
+		s    *spec.StoreStream
 	}{
 		{"stdout", s.From.Stdout},
 		{"body", s.From.Body},
@@ -88,8 +89,8 @@ func validateStore(add addFunc, where string, s *spec.Store) {
 // validateStoreFileSelector checks a store.from.file selector: exactly one of a
 // json path (extract a value) or text: true (capture the whole file verbatim,
 // #158).
-func validateStoreFileSelector(add addFunc, where string, f *spec.FileAssert) {
-	if f.JSONLines != nil {
+func validateStoreFileSelector(add addFunc, where string, f *spec.StoreFile) {
+	if slices.Contains(f.Ignored, "json_lines") {
 		add(diag.KeyNotHere, "%s.json_lines is an assertion, not a store selector", where)
 	}
 	n := 0
@@ -124,8 +125,8 @@ func validateStoreJSONSelector(add addFunc, where string, list spec.JSONChecks) 
 // exactly one of a json path, a matches regexp, or trim (capture the whole
 // stream, #158) — the selectors the extractor understands — and whichever is
 // present must be well-formed.
-func validateStoreSelector(add addFunc, where string, s *spec.StreamAssert) {
-	if s.JSONLines != nil {
+func validateStoreSelector(add addFunc, where string, s *spec.StoreStream) {
+	if slices.Contains(s.Ignored, "json_lines") {
 		add(diag.KeyNotHere, "%s.json_lines is an assertion, not a store selector", where)
 	}
 	n := 0

@@ -6686,7 +6686,7 @@
               "description": "Extracts from the preceding http step's response body via a `json` path or regex."
             },
             "file": {
-              "$ref": "#/$defs/file",
+              "$ref": "#/$defs/storeFile",
               "description": "Reads a generated file: a `json` path selects a value, or `text: true` captures the whole content."
             },
             "header": {
@@ -6743,6 +6743,319 @@
         }
       },
       "description": "CSS viewport metrics. Replaces the previous metrics; persists across CDP steps in the scenario."
+    },
+    "storeFile": {
+      "description": "The keys `store.from.file` reads: a `json` path selects a value, or `text: true` captures the whole content. It accepts the file assertion's keys from before files took the stream matchers; any of them other than path/json/text selects nothing.",
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "exists"
+          ]
+        },
+        {
+          "required": [
+            "contains"
+          ]
+        },
+        {
+          "required": [
+            "not_contains"
+          ]
+        },
+        {
+          "required": [
+            "executable"
+          ]
+        },
+        {
+          "required": [
+            "equals"
+          ]
+        },
+        {
+          "required": [
+            "equals_file"
+          ]
+        },
+        {
+          "required": [
+            "json"
+          ]
+        },
+        {
+          "required": [
+            "snapshot"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "size"
+          ]
+        },
+        {
+          "required": [
+            "min_size"
+          ]
+        },
+        {
+          "required": [
+            "max_size"
+          ]
+        },
+        {
+          "required": [
+            "json_lines"
+          ]
+        }
+      ],
+      "properties": {
+        "path": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "minLength": 1,
+          "description": "The file under test, resolved against the scenario workdir when relative (confined to it)."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Exact number of times the `contains` substring next to it occurs in the file (#396). Occurrences are non-overlapping."
+        },
+        "min_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Lower bound on how many times the `contains` substring occurs in the file (#396)."
+        },
+        "max_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Upper bound on how many times the `contains` substring occurs in the file (#396)."
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Exact file length in bytes (#397). Composes with the content matchers and may also stand alone: `size: 0` asserts a failed run left an empty file rather than a half-written one. Bytes are counted as written (no CRLF or trailing-newline normalization)."
+        },
+        "min_size": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Lower bound on the file length in bytes (#397). `min_size: 1` is the portable spelling of \"non-empty\"."
+        },
+        "max_size": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Upper bound on the file length in bytes (#397) — the regression shape of a compression or bundling bug, where output size is the product."
+        },
+        "exists": {
+          "type": "boolean",
+          "description": "Asserts the file exists (`true`) or is absent (`false`). A directory at that path is not a file: it fails either way and points at the `dir:` assertion."
+        },
+        "contains": {
+          "$ref": "#/$defs/stringOrList",
+          "description": "Requires every listed substring to be present in the file content."
+        },
+        "not_contains": {
+          "$ref": "#/$defs/stringOrList",
+          "description": "Requires every listed substring to be absent from the file content."
+        },
+        "executable": {
+          "type": "boolean",
+          "description": "Asserts whether the file has an executable bit set (POSIX). A directory fails: every directory carries the execute bit, which means \"can be entered\", not \"is a program\"."
+        },
+        "equals": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Byte-exact content match against an inline literal (no CRLF/newline normalization)."
+        },
+        "equals_file": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "minLength": 1,
+          "description": "Byte-exact content match against another workdir-confined file (round-trip/idempotence; no CRLF/newline normalization)."
+        },
+        "json": {
+          "$ref": "#/$defs/jsonChecks",
+          "description": "Parses the file as JSON and applies one JSONPath check, or a list of checks that must all hold."
+        },
+        "snapshot": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Compares the file content against a committed golden file, with the standard snapshot normalization."
+        },
+        "text": {
+          "type": "boolean",
+          "description": "Store-only (#158): capture the whole file content verbatim instead of extracting a value via a json path."
+        },
+        "json_lines": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "unique": {
+              "type": "boolean"
+            },
+            "ordered": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "direction": {
+                  "enum": [
+                    "ascending",
+                    "descending"
+                  ]
+                },
+                "type": {
+                  "enum": [
+                    "number",
+                    "string",
+                    "time"
+                  ]
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ],
+                  "description": "Optional sort key JSONPath, defaulting to the outer identity path."
+                }
+              },
+              "required": [
+                "direction",
+                "type"
+              ]
+            },
+            "set": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "relation": {
+                  "enum": [
+                    "equals",
+                    "contains",
+                    "subset_of"
+                  ]
+                },
+                "values": {
+                  "type": "array"
+                },
+                "file": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "from": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "json_lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ],
+                  "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
+                }
+              },
+              "required": [
+                "relation"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "values"
+                  ]
+                },
+                {
+                  "required": [
+                    "file"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "json_lines"
+                  ]
+                }
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "path"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "json_lines"
+                    ]
+                  }
+                }
+              ]
+            },
+            "from": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
+            }
+          }
+        }
+      }
     }
   }
 }

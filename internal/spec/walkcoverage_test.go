@@ -28,7 +28,7 @@ var stepSpecimens = map[StepKind]*Step{
 		Stdout: &StreamAssert{Contains: StringList{"${probe}", "${env:PROBE_ENV}"}},
 		File:   &FileAssert{Path: "made.txt", Exists: boolp(true)},
 	}},
-	StepStore:      {Store: &Store{Name: "v", From: &StoreFrom{File: &FileAssert{Path: "${probe}-${env:PROBE_ENV}.json", Text: boolp(true)}}}},
+	StepStore:      {Store: &Store{Name: "v", From: &StoreFrom{File: &StoreFile{Path: "${probe}-${env:PROBE_ENV}.json", Text: boolp(true)}}}},
 	StepService:    {Service: &Service{Name: "svc", Command: "serve ${probe} ${env:PROBE_ENV}"}},
 	StepPTY:        {PTY: &PTY{Command: "repl ${probe} ${env:PROBE_ENV}"}},
 	StepSignal:     {Signal: &Signal{Service: "${probe}-${env:PROBE_ENV}", Signal: "TERM"}},

@@ -71,6 +71,7 @@ func defBoundaries() map[reflect.Type]string {
 		reflect.TypeOf(spec.JSONAssert{}):     "jsonAssert",
 		reflect.TypeOf(spec.HeaderMatch{}):    "headerMatch",
 		reflect.TypeOf(spec.Store{}):          "store",
+		reflect.TypeOf(spec.StoreFileKeys{}):  "storeFile",
 	}
 }
 
