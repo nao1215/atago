@@ -10043,7 +10043,7 @@ suite: {name: yml spelling}
 scenarios:
   - name: found through the yml extension
     steps:
-      - run: {command: "${atago} version"}
+      - run: {command: "$${atago} version"}
       - assert: {exit_code: 0}
 ```
 _Fixture `specs/nested/more.atago.yml`:_
@@ -10053,7 +10053,7 @@ suite: {name: nested yml}
 scenarios:
   - name: found one directory down
     steps:
-      - run: {command: "${atago} version"}
+      - run: {command: "$${atago} version"}
       - assert: {exit_code: 0}
 ```
 #### When

@@ -118,7 +118,7 @@ scenarios:
             scenarios:
               - name: found through the yml extension
                 steps:
-                  - run: {command: "${atago} version"}
+                  - run: {command: "$${atago} version"}
                   - assert: {exit_code: 0}
       - fixture:
           file: specs/nested/more.atago.yml
@@ -128,7 +128,7 @@ scenarios:
             scenarios:
               - name: found one directory down
                 steps:
-                  - run: {command: "${atago} version"}
+                  - run: {command: "$${atago} version"}
                   - assert: {exit_code: 0}
       - run: {command: "${atago} list specs"}
       - assert:
