@@ -203,13 +203,6 @@ func (g *kittyGraphics) step(b byte) bool {
 	return false
 }
 
-// consume scans a whole chunk.
-func (g *kittyGraphics) consume(chunk []byte) {
-	for _, b := range chunk {
-		g.step(b)
-	}
-}
-
 // takeReplies returns and clears the replies queued since the last call.
 func (g *kittyGraphics) takeReplies() [][]byte {
 	r := g.replies

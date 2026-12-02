@@ -232,17 +232,6 @@ const (
 	da1CSI
 )
 
-// consume scans a whole chunk and returns every probe in it, in order.
-func (s *probeScanner) consume(chunk []byte) []queryKind {
-	var matched []queryKind
-	for _, b := range chunk {
-		if q, ok := s.step(b); ok {
-			matched = append(matched, q)
-		}
-	}
-	return matched
-}
-
 // step advances the scanner by one byte and reports a probe that byte
 // completed.
 func (s *probeScanner) step(b byte) (queryKind, bool) {
