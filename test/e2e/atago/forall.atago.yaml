@@ -206,3 +206,42 @@ scenarios:
               # The message lists what a generator can be, because the author
               # cannot look the vocabulary up in the value they just typed.
               - "alpha, alphanumeric, ascii, bool, digits, int, unicode"
+
+  - name: a failing generated input is shrunk to the smallest one that still fails
+    skip:
+      os: windows   # the program under test is a POSIX `test`
+    steps:
+      - fixture:
+          file: limit.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: limit}
+            scenarios:
+              - name: numbers below 37
+                forall:
+                  vars:
+                    n: {type: int, min: 0, max: 1000}
+                  runs: 3
+                steps:
+                  - run: {shell: true, command: "test ${n} -lt 37"}
+                  - assert: {exit_code: 0}
+      - run:
+          command: ${atago} run limit.atago.yaml
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "numbers below 37 [n=1000]"
+              - Smallest failing input
+              - 'n: "37" (generated: "1000")'
+      - run:
+          command: ${atago} run --report json limit.atago.yaml
+      - assert:
+          exit_code: 1
+          stdout:
+            json:
+              - {path: "$.suites[0].scenarios[1].name", equals: "numbers below 37 [n=1000]"}
+              - {path: "$.suites[0].scenarios[1].shrink.original.n", equals: "1000"}
+              - {path: "$.suites[0].scenarios[1].shrink.smallest.n", equals: "37"}
+              - {path: "$.suites[0].scenarios[1].shrink.capped", equals: false}
+              - {path: "$.suites[0].scenarios[0].shrink", exists: false}

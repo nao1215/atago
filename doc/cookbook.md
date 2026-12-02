@@ -1547,6 +1547,16 @@ The values are drawn from the spec's own seed rather than from the clock, so thi
 
 Boundary values come first: the shortest and longest string, the ends of an integer range, both booleans, every choice. A run of eight instances therefore spends its first two on the empty argument and the longest one, which is where a CLI usually breaks.
 
+When an instance fails an assertion, atago reruns it with smaller inputs and reports the smallest one that fails at the same step and assertion: a string cut to its minimum length, to a half, or by one character; an int moved toward 0 (or the range bound nearest to it); `true` to `false`; a choice to an earlier one. One variable changes at a time, and every candidate stays inside the variable's own `min`/`max`. The instance keeps its original name, so `--filter` and `--rerun-failed` still find it, and the report prints the smallest values quoted, ready to paste into `examples:`:
+
+```text
+  Smallest failing input (9 shrink runs):
+    text: "a|" (generated: "q~a|7 x")
+  Add these values to the variables' forall examples: to keep them as regression inputs.
+```
+
+Shrinking spends at most 100 extra runs per failing instance and says when that cap stopped it. A candidate that errors, times out, or fails a different assertion does not count as a smaller failure. It is skipped under `--repeat`, `--retry-failed`, and `--update-snapshots`, and for `expect_fail` scenarios.
+
 Full spec: [forall](../examples/forall.atago.yaml)
 
 ## Capture a value in one step and reuse it

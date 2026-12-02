@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -265,4 +267,45 @@ func Render(w io.Writer, f Format, results []*engine.SuiteResult, opts ...Option
 	default:
 		return fmt.Errorf("unknown report format %q", f)
 	}
+}
+
+// shrinkText describes what shrinking found for a failing forall instance, or
+// returns "" when it did not run. Every format renders the same lines: the
+// console under the failure block, junit/tap/gha inside the detail body. Values
+// are double-quoted the way YAML reads them, so a line can be pasted into the
+// variable's examples: list.
+func shrinkText(sc *engine.ScenarioResult) string {
+	s := sc.Shrink
+	if s == nil {
+		return ""
+	}
+	runs := plural.Count(s.Runs, "run", "runs")
+	if !s.Shrunk() {
+		msg := "Shrinking found no smaller input that fails the same way (" + runs + ")."
+		if s.Capped {
+			msg = fmt.Sprintf("Shrinking found no smaller input that fails the same way before stopping at the cap of %s.", runs)
+		}
+		return msg
+	}
+	var b strings.Builder
+	if s.Capped {
+		fmt.Fprintf(&b, "Smallest failing input (shrinking stopped at the cap of %s):\n", runs)
+	} else {
+		fmt.Fprintf(&b, "Smallest failing input (%s):\n", plural.Count(s.Runs, "shrink run", "shrink runs"))
+	}
+	names := make([]string, 0, len(s.Smallest))
+	for name := range s.Smallest {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		small, orig := s.Smallest[name], s.Original[name]
+		if small == orig {
+			fmt.Fprintf(&b, "  %s: %s\n", name, strconv.Quote(small))
+			continue
+		}
+		fmt.Fprintf(&b, "  %s: %s (generated: %s)\n", name, strconv.Quote(small), strconv.Quote(orig))
+	}
+	b.WriteString("Add these values to the variables' forall examples: to keep them as regression inputs.")
+	return b.String()
 }

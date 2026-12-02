@@ -9,6 +9,9 @@ version: "1"
 # instance carries its value in its name, and `seed:` is how you ask for a
 # different draw. Boundary values come first (the shortest and longest string,
 # the ends of a range, every choice), because that is where a CLI breaks.
+# When an instance fails an assertion, atago reruns it with smaller inputs and
+# reports the smallest one that fails the same way, ready to paste into
+# `examples:`.
 # Runs green as-is: atago run examples/forall.atago.yaml
 
 suite:

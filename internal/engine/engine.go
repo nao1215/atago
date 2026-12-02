@@ -472,6 +472,9 @@ type runConfig struct {
 	// — the step loop, the retry `until` contexts, and http steps — while the
 	// suite lifecycle, which has no expect_fail, keeps updating.
 	keepSnapshots bool
+	// discardArtifacts drops this run's failure artifacts. The forall shrink
+	// loop sets it for its candidate runs.
+	discardArtifacts bool
 }
 
 // assertEnv builds the assertion context every checking site shares: the step

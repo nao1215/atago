@@ -116,6 +116,11 @@ type Scenario struct {
 	// teardown failure at index N would otherwise overwrite the evidence for the
 	// scenario step at index N, under a filename still naming step N.
 	Phase string
+	// Discard marks a run whose evidence is not kept: a forall shrink
+	// candidate, rerun only to learn whether a smaller input still fails. The
+	// report describes the original failing run, so the candidates' payloads
+	// would be files nothing points at.
+	Discard bool
 }
 
 // PhaseTeardown is the Scenario.Phase value for a scenario's teardown block.

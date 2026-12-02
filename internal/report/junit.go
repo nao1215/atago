@@ -244,6 +244,12 @@ func firstErrorMessage(sc *engine.ScenarioResult) string {
 // report used to reference.
 func detailText(sc *engine.ScenarioResult) string {
 	body := stepsDetailText(sc.Steps)
+	if sh := shrinkText(sc); sh != "" {
+		if body != "" {
+			body += "\n"
+		}
+		body += sh
+	}
 	if len(sc.ServiceLogs) == 0 {
 		return body
 	}

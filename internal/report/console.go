@@ -63,6 +63,9 @@ func writeDetail(b *strings.Builder, color bool, suite, specPath string, sc *eng
 	switch sc.Status {
 	case engine.StatusFailed, engine.StatusError:
 		writeStepFailures(b, color, suite, where, sc)
+		if sh := shrinkText(sc); sh != "" {
+			fmt.Fprintf(b, "\n%s\n", indent(sh))
+		}
 	case engine.StatusXPass:
 		// The loud one. A known bug that is no longer there means the fix landed
 		// and the scenario has to move into the suite that guards against a
