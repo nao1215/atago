@@ -38,6 +38,12 @@ type Engine struct {
 	// in flight. It must not retain the value beyond the call.
 	OnScenario func(ScenarioResult)
 
+	// OnScenarioStart, if set, is called when a scenario starts running, with
+	// its suite and name. With OnScenario it tells a caller what is in flight,
+	// for the progress line a quiet run prints on a log. It may be called from
+	// several workers at once.
+	OnScenarioStart func(suite, name string)
+
 	// UpdateSnapshots makes snapshot assertions write the snapshot file instead
 	// of comparing against it.
 	UpdateSnapshots bool
@@ -343,6 +349,9 @@ func (p *scenarioPool) work(ctx context.Context, jobs <-chan int) {
 				continue
 			}
 		}
+		if e.OnScenarioStart != nil {
+			e.OnScenarioStart(p.s.Suite.Name, p.s.Scenarios[idx].Name)
+		}
 		sc := e.runScenarioWithPolicy(ctx, idx, &p.s.Scenarios[idx], p.rc)
 		sc.Suite = p.s.Suite.Name
 		if e.Sem != nil {
@@ -365,6 +374,12 @@ func (p *scenarioPool) emit(idx int, sc ScenarioResult) {
 	if p.e.FailFast && FailsRun(sc.Status, p.e.AllowFlaky, p.e.AllowXPass) {
 		p.failStop = true
 	}
+}
+
+// CountSelected reports how many of the spec's scenarios the run's selection
+// keeps: the total a progress line counts against.
+func (e *Engine) CountSelected(s *spec.Spec, specPath string) int {
+	return len(e.selectScenarios(s, specPath))
 }
 
 // selectScenarios returns the indices of scenarios that pass the filter/tag

@@ -15,7 +15,7 @@ import (
 // failures surface inline in the Actions UI. One `::error::` line per failed or
 // errored scenario, plus a final `::notice::` summary. Rendered by Render
 // (FormatGHA).
-func writeGHA(w io.Writer, results []*engine.SuiteResult, allowXPass bool, loadFailures []LoadFailure, snapsUpdated int, emptySelection string) error {
+func writeGHA(w io.Writer, results []*engine.SuiteResult, allowXPass bool, loadFailures []LoadFailure, snapsUpdated int, emptySelection string, warningsAnnounced bool) error {
 	var b strings.Builder
 	if emptySelection != "" {
 		fmt.Fprintf(&b, "::error title=atago::%s\n", ghaEscapeData(oneLine(emptySelection)))
@@ -115,10 +115,18 @@ func writeGHA(w io.Writer, results []*engine.SuiteResult, allowXPass bool, loadF
 	}
 	// A deprecated key points at a line of a spec, so the annotation lands on
 	// it in the Actions UI. A warning, matching the exit code it never changes.
-	for _, wn := range Warnings(results) {
-		fmt.Fprintf(&b, "::warning file=%s,line=%d,col=%d,title=%s::%s\n",
-			ghaEscapeProp(filepath.ToSlash(wn.File)), wn.Line, wn.Col,
-			ghaEscapeProp(wn.Code.String()+" deprecated key"), ghaEscapeData(wn.Message))
+	// A run that wrote them when it loaded the specs (WithWarningsAnnounced)
+	// leaves them out here, so each one is annotated once.
+	if !warningsAnnounced {
+		for _, wn := range Warnings(results) {
+			b.WriteString(GHAWarning(wn))
+		}
+	}
+	// The count of those warnings is a notice of its own, the annotation
+	// standing in for the stderr summary line other formats print: under gha
+	// the annotations are where a human reads warnings, once each.
+	if line := WarningSummary(Warnings(results)); line != "" {
+		fmt.Fprintf(&b, "::notice title=atago warnings::%s\n", ghaEscapeData(line))
 	}
 	fmt.Fprintf(&b, "::notice title=atago::%s\n", ghaEscapeData(fmt.Sprintf(
 		"%s: %d passed, %d failed, %d errored, %d skipped%s%s%s",
@@ -169,4 +177,12 @@ func writeGHAError(b *strings.Builder, suite string, sc *engine.ScenarioResult) 
 	}
 	fmt.Fprintf(b, "::error title=%s::%s\n",
 		ghaEscapeProp(title), ghaEscapeData(oneLine(body)))
+}
+
+// GHAWarning renders one warning as the `::warning` workflow command that
+// puts an annotation on the line it is about, newline included.
+func GHAWarning(wn Warning) string {
+	return fmt.Sprintf("::warning file=%s,line=%d,col=%d,title=%s::%s\n",
+		ghaEscapeProp(filepath.ToSlash(wn.File)), wn.Line, wn.Col,
+		ghaEscapeProp(wn.Code.String()+" deprecated key"), ghaEscapeData(wn.Message))
 }

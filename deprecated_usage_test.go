@@ -9,9 +9,13 @@ import (
 	"github.com/nao1215/atago/internal/yaml"
 )
 
-// deprecationCatalog is the one spec allowed to write a deprecated key: the
-// error-code catalog proves ATG2109 with an inner spec that writes one.
-const deprecationCatalog = "test/e2e/atago/error_codes.atago.yaml"
+// warningFixtures are the specs allowed to write a deprecated key in an inner
+// spec: the error-code catalog proves ATG2109 with one, and the run-feedback
+// spec shows how a run prints, counts, and routes the warning.
+var warningFixtures = map[string]bool{
+	"test/e2e/atago/error_codes.atago.yaml":  true,
+	"test/e2e/atago/run_feedback.atago.yaml": true,
+}
 
 // TestShippedSpecs_WriteNoDeprecatedKey keeps atago's own specs, and the inner
 // specs they write as fixtures, on the current key names: a copy-pasted
@@ -25,7 +29,7 @@ func TestShippedSpecs_WriteNoDeprecatedKey(t *testing.T) {
 				t.Errorf("%s:%d:%d: %s: %s", d.File, d.Line, d.Col, d.Code, d.Message())
 			}
 		}
-		if p == deprecationCatalog {
+		if warningFixtures[p] {
 			continue
 		}
 		var doc any

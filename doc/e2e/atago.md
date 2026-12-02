@@ -1,6 +1,7 @@
 # atago Behavior Specs
 ## Summary
-99 suites · 787 scenarios
+100 suites · 797 scenarios
+Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -689,6 +690,17 @@
   - [a flag after the spec path is still a flag](#scenario-a-flag-after-the-spec-path-is-still-a-flag)
   - [a flag between two spec paths is still a flag](#scenario-a-flag-between-two-spec-paths-is-still-a-flag)
   - [a double dash keeps later arguments as paths](#scenario-a-double-dash-keeps-later-arguments-as-paths)
+- [atago self-hosting / run feedback](#atago-self-hosting--run-feedback) — 10 scenarios
+  - [warnings print before the run and a count closes stderr](#scenario-warnings-print-before-the-run-and-a-count-closes-stderr)
+  - [a run without warnings prints no count](#scenario-a-run-without-warnings-prints-no-count)
+  - [under gha a warning is the annotation alone and the count a notice](#scenario-under-gha-a-warning-is-the-annotation-alone-and-the-count-a-notice)
+  - [under tap a warning is the stderr line alone](#scenario-under-tap-a-warning-is-the-stderr-line-alone)
+  - [a failure names the earlier step that exited non-zero unchecked](#scenario-a-failure-names-the-earlier-step-that-exited-non-zero-unchecked)
+  - [an exit the spec checks gets no earlier-step note](#scenario-an-exit-the-spec-checks-gets-no-earlier-step-note)
+  - [a JSON path that selects nothing shows the document](#scenario-a-json-path-that-selects-nothing-shows-the-document)
+  - [the summary counts failed checks when they outnumber failed scenarios](#scenario-the-summary-counts-failed-checks-when-they-outnumber-failed-scenarios)
+  - [a quiet run prints a progress line on stderr](#scenario-a-quiet-run-prints-a-progress-line-on-stderr)
+  - [a short run prints no progress line](#scenario-a-short-run-prints-no-progress-line)
 - [atago self-hosting / sandbox_home (isolated per-OS home)](#atago-self-hosting--sandbox_home-isolated-per-os-home) — 3 scenarios
   - [Unix XDG family — write config, read it back, inspect it under the workdir](#scenario-unix-xdg-family--write-config-read-it-back-inspect-it-under-the-workdir)
   - [Windows APPDATA family — write config, read it back, inspect it under the workdir](#scenario-windows-appdata-family--write-config-read-it-back-inspect-it-under-the-workdir)
@@ -15652,6 +15664,257 @@ ${atago} run -- ok.atago.yaml --report
 #### Then
 - exit code is `3`
 - stderr contains `cannot access "--report"`
+
+## atago self-hosting / run feedback
+Source: `test/e2e/atago/run_feedback.atago.yaml`
+### Scenario: warnings print before the run and a count closes stderr
+#### Given
+- Fixture file `old.atago.yaml` is created.
+
+#### Inputs
+_Fixture `old.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: writes the old key
+    steps:
+      - fixture: {file: in.txt, content: hi}
+      - assert: {file: {path: in.txt, contains: hi}}
+```
+#### When
+```shell
+${atago} run --verbose --report json old.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr matches `/(?s)^old\.atago\.yaml:6:19: warning: ATG2109: .*writes the old key.*\natago run: warnings: 1 \(ATG2109: 1\)\n$/`
+- stderr contains `warning: ATG2109` exactly 1 time
+
+### Scenario: a run without warnings prints no count
+#### Given
+- Fixture file `new.atago.yaml` is created.
+
+#### Inputs
+_Fixture `new.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: clean
+    steps:
+      - fixture: {path: in.txt, content: hi}
+```
+#### When
+```shell
+${atago} run new.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr does not contain `warnings:`
+
+### Scenario: under gha a warning is the annotation alone and the count a notice
+#### Given
+- Fixture file `old.atago.yaml` is created.
+
+#### Inputs
+_Fixture `old.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: writes the old key
+    steps:
+      - fixture: {file: in.txt, content: hi}
+```
+#### When
+```shell
+${atago} run --report gha old.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr does not contain `ATG2109`
+- stdout contains `::warning file=old.atago.yaml,line=6,col=19,title=ATG2109` exactly 1 time
+- stdout contains `::notice title=atago warnings::warnings: 1 (ATG2109: 1)`
+
+### Scenario: under tap a warning is the stderr line alone
+#### Given
+- Fixture file `old.atago.yaml` is created.
+
+#### Inputs
+_Fixture `old.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: writes the old key
+    steps:
+      - fixture: {file: in.txt, content: hi}
+```
+#### When
+```shell
+${atago} run --report tap old.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout does not contain `ATG2109`
+- stderr contains `old.atago.yaml:6:19: warning: ATG2109` exactly 1 time
+
+### Scenario: a failure names the earlier step that exited non-zero unchecked
+#### Given
+- Fixture file `build.atago.yaml` is created.
+
+#### Inputs
+_Fixture `build.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: uses the build
+    steps:
+      - run: {command: '${atago} run missing.atago.yaml'}
+      - run: {command: '${atago} version'}
+      - assert: {stdout: {contains: built}}
+```
+#### When
+```shell
+${atago} run build.atago.yaml
+${atago} run --report junit build.atago.yaml
+```
+#### Then
+- after `${atago} run build.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `"Earlier step:\n  step 0 (run) exited with code 3, and no exit_code assertion checks it\n"`
+  - stdout contains `ATG3201: cannot access "missing.atago.yaml"`
+  - stdout contains `Run with --verbose to see the output of every step.`
+- after `${atago} run --report junit build.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `step 0 (run) exited with code 3`
+
+### Scenario: an exit the spec checks gets no earlier-step note
+#### Given
+- Fixture file `checked.atago.yaml` is created.
+
+#### Inputs
+_Fixture `checked.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: expects the failure
+    steps:
+      - run: {command: '${atago} run missing.atago.yaml'}
+      - assert: {exit_code: 3}
+      - run: {command: '${atago} version'}
+      - assert: {stdout: {contains: built}}
+```
+#### When
+```shell
+${atago} run checked.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout does not contain `Earlier step`
+
+### Scenario: a JSON path that selects nothing shows the document
+#### Given
+- Fixture file `miss.atago.yaml` is created.
+
+#### Inputs
+_Fixture `miss.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: misspelled key
+    steps:
+      - fixture: {path: doc.json, content: '{"user": {"name": "alice"}}'}
+      - assert: {file: {path: doc.json, json: {path: $.user.nmae, exists: true}}}
+```
+#### When
+```shell
+${atago} run miss.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `"Actual:\n  no match in:\n  {\"user\": {\"name\": \"alice\"}}\n"`
+
+### Scenario: the summary counts failed checks when they outnumber failed scenarios
+#### Given
+- Fixture file `two.atago.yaml` is created.
+
+#### Inputs
+_Fixture `two.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: two checks fail
+    steps:
+      - run: {command: '${atago} version'}
+      - assert: {stdout: {contains: one}}
+      - assert: {stdout: {contains: two}}
+  - name: passes
+    steps:
+      - run: {command: '${atago} version'}
+```
+#### When
+```shell
+${atago} run two.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `FAILED  2 scenarios (2 failed checks): 1 passed, 1 failed, 0 errored, 0 skipped`
+
+### Scenario: a quiet run prints a progress line on stderr
+_tags: slow_
+#### Given
+- Fixture file `quiet.atago.yaml` is created.
+
+#### Inputs
+_Fixture `quiet.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: waits quietly
+    steps:
+      - run:
+          command: '${atago} version'
+          retry:
+            times: 2
+            interval: 31s
+            until: {stdout: {contains: never}}
+```
+#### When
+```shell
+${atago} run --report json quiet.atago.yaml
+```
+#### Then
+- stdout does not contain `scenarios done`
+- stderr matches `/atago: 0/1 scenarios done, running: waits quietly, 3[01]s elapsed\n/` exactly 1 time
+
+### Scenario: a short run prints no progress line
+#### Given
+- Fixture file `short.atago.yaml` is created.
+
+#### Inputs
+_Fixture `short.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: quick
+    steps:
+      - run: {command: '${atago} version'}
+```
+#### When
+```shell
+${atago} run --report json short.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr does not contain `scenarios done`
 
 ## atago self-hosting / sandbox_home (isolated per-OS home)
 Source: `test/e2e/atago/sandbox_home.atago.yaml`

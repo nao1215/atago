@@ -147,10 +147,10 @@ in one block all have to hold. The text matchers (`contains`, `not_contains`,
 content matcher, and `line: N` narrows the matchers to one line. The text
 matchers read a file as written, CRLF and a trailing newline included.
 `equals_bytes` and `not_equals_bytes` compare the whole file byte for byte.
-`equals` and `not_equals` on a file still do too, but warn (ATG2109): from
-v1.0.0 they ignore CRLF and one trailing newline, as on `stdout:`, so write the
-`_bytes` form for a byte-exact check. `mode: "0600"`
-compares the permission bits exactly (POSIX only; skip the step on Windows),
+On a file, `equals` and `not_equals` still compare the bytes exactly until
+v1.0.0 and warn (ATG2109); from v1.0.0 they read CRLF as LF and ignore one
+trailing newline, as on `stdout:`, so write the `_bytes` form for a byte-exact
+check. `mode: "0600"` compares the permission bits exactly (POSIX only; skip the step on Windows),
 where `executable` asks only whether the file runs.
 
 ```yaml

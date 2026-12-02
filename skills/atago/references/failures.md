@@ -47,9 +47,16 @@ Hint:
 FAILED  1 scenario: 0 passed, 1 failed, 0 errored, 0 skipped (3ms)
 ```
 
-Read it top down: the suite and scenario, the step that failed, the command it ran, then expected against actual. Output of several lines is shown as a unified diff (`-expected +actual`). Decide which side is wrong. If the program is wrong, fix the program. If the expectation is wrong, fix the spec. Do not loosen the matcher until it passes.
+Read it top down: the suite and scenario, the step that failed, the command it ran, then expected against actual. When a failed scenario has more failing checks than one, the last line counts them: `FAILED  10 scenarios (14 failed checks): ...`. Output of several lines is shown as a unified diff (`-expected +actual`). Decide which side is wrong. If the program is wrong, fix the program. If the expectation is wrong, fix the spec. Do not loosen the matcher until it passes.
 
 To see every command, its output, and each assertion verdict, run `atago run --verbose shout.atago.yaml`.
+
+Two more sections can follow a failure:
+
+- `Earlier step:` an earlier step exited non-zero and no `exit_code` assertion checks it. The block names the step and its exit code and shows the last 10 lines (at most 2 KB) of its stderr. That step is usually the cause; fix it first, or add `exit_code:` to it if the non-zero exit is expected.
+- `no match in:` under `Actual:` a `json`/`yaml` path selected nothing; the first 500 bytes of the document follow, so compare the path with the keys that are really there.
+
+On a log (stderr is not a terminal) a run that writes nothing for 30 seconds prints `atago: 37/120 scenarios done, running: <name>, 1m30s elapsed` on stderr. It is progress, not a failure.
 
 ## A spec error (exit 2)
 
@@ -104,10 +111,10 @@ ATG2005  the spec sets a key the schema does not define
 
 ## Warnings (exit unchanged)
 
-A line such as `old.atago.yaml:6:19: warning: ATG2109: ...` never fails the run, but fix it when you touch the spec:
+A line such as `old.atago.yaml:6:19: warning: ATG2109: ...` never fails the run, but fix it when you touch the spec. atago prints these when it loads the specs, before any scenario runs, and closes stderr with a count such as `warnings: 453 (ATG2109: 450, ATG2110: 3)`. Under `--report gha` they appear only as `::warning` annotations, with the count as a `::notice`.
 
 - `ATG2109` `"file" is deprecated; use "path" instead`: rename the key (`fixture: {file: x}` becomes `fixture: {path: x}`).
-- `ATG2109` `"equals" on file compares the bytes exactly`: write `equals_bytes` on that `file:` block (`not_equals` becomes `not_equals_bytes`). The comparison stays the same.
+- `ATG2109` `"equals" on file compares the bytes exactly`: on a `file:`, `equals`/`not_equals` still compare the bytes exactly until v1.0.0; from v1.0.0 they compare as on `stdout`. Write `equals_bytes` on that `file:` block (`not_equals` becomes `not_equals_bytes`) to keep the byte-exact comparison.
 - `ATG2110` on `rows` or `message`: replace the matcher with a `json` check such as `{path: $, length: 0}`.
 
 `atago explain <spec>` lists every warning in the spec.

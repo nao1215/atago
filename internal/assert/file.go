@@ -207,7 +207,7 @@ func checkFileContent(f *spec.FileAssert, data []byte, env Env) *CheckResult {
 		// hook unless checkJSONChecks shaped its own.
 		return checkFileJSON(f, data, env)
 	case len(f.YAML) > 0:
-		return checkJSONChecks(fmt.Sprintf("assert file %q yaml", f.Path), f.Path, data, f.YAML, true)
+		return checkJSONChecks(fmt.Sprintf("assert file %q yaml", f.Path), f.Path, data, f.YAML, true, env.Secrets)
 	}
 
 	// The text matchers compose: every one that is set must hold.
@@ -441,7 +441,7 @@ func checkFileJSON(f *spec.FileAssert, data []byte, env Env) *CheckResult {
 	if f.JSONLines != nil {
 		return checkJSONLines(f.Path, data, f.JSONLines, env)
 	}
-	return checkJSONChecks(fmt.Sprintf("assert file %q json", f.Path), f.Path, data, f.JSON, false)
+	return checkJSONChecks(fmt.Sprintf("assert file %q json", f.Path), f.Path, data, f.JSON, false, env.Secrets)
 }
 
 // checkFileMode compares the file's permission bits, setuid/setgid/sticky

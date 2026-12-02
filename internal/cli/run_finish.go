@@ -41,7 +41,7 @@ func finishRun(ctx context.Context, opts *runOptions, suiteResults []*engine.Sui
 	selExit, refused := emptySelectionExit(ctx, opts, results)
 	exit = worseExit(exit, selExit)
 
-	if err := report.Render(opts.stdout, opts.format, results, report.WithLoadFailures(loadFailures...), report.WithElapsed(elapsed), report.WithAllowFlaky(opts.allowFlaky), report.WithAllowXPass(opts.allowXPass), report.WithSnapshotsUpdated(opts.snapshotsUpdated), report.WithEmptySelection(refused)); err != nil {
+	if err := report.Render(opts.stdout, opts.format, results, report.WithLoadFailures(loadFailures...), report.WithElapsed(elapsed), report.WithAllowFlaky(opts.allowFlaky), report.WithAllowXPass(opts.allowXPass), report.WithSnapshotsUpdated(opts.snapshotsUpdated), report.WithEmptySelection(refused), report.WithWarningsAnnounced()); err != nil {
 		fmt.Fprintf(opts.stderr, opts.label+": failed to write report: %v\n", err)
 		return worseExit(exit, ExitInternal)
 	}
@@ -100,11 +100,9 @@ func collectSuiteExits(opts *runOptions, suiteResults []*engine.SuiteResult, loa
 		results = append(results, suiteResult)
 		exit = worseExit(exit, exitForSuite(suiteResult, opts.allowFlaky, opts.allowXPass))
 	}
-	// A deprecated key is a warning and nothing more: printed, carried by the
-	// report, and never folded into exit — under --ci too.
-	for _, w := range report.Warnings(results) {
-		fmt.Fprintln(opts.stderr, w.Text())
-	}
+	// A deprecated key is a warning and nothing more: printed when the specs
+	// loaded, carried by the report, and never folded into exit — under --ci
+	// too.
 	return results, exit, loadFailures, true
 }
 
@@ -333,4 +331,17 @@ func worseExit(a, b int) int {
 		return b
 	}
 	return a
+}
+
+// printWarningSummary closes standard error with one line counting the
+// warnings the run printed when it loaded the specs, per code. Nothing is
+// printed for a run without warnings, and nothing under gha, where the report
+// carries the count as a `::notice` annotation instead.
+func printWarningSummary(opts *runOptions) {
+	if !report.WarningsOnStderr(opts.format) {
+		return
+	}
+	if line := report.WarningSummary(opts.warnings); line != "" {
+		fmt.Fprintf(opts.stderr, "%s: %s\n", opts.label, line)
+	}
 }

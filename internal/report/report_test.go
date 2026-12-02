@@ -1593,7 +1593,9 @@ func TestConsole_ExitCodeFailureShowsStderr(t *testing.T) {
 	if err := Render(&b, FormatConsole, streamFail); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(b.String(), "Stderr:") {
+	// The indented Stderr inside the "Earlier step" note is that note's own
+	// tail; the exit_code section sits at the block's top level.
+	if strings.Contains(b.String(), "\nStderr:") {
 		t.Errorf("stream-assert failure must not print the exit_code stderr section:\n%s", b.String())
 	}
 }

@@ -24,7 +24,11 @@ import (
 // returns the first failing check, or the last passing result when they all
 // pass. A single-element list produces byte-identical output to the pre-list
 // scalar form so the common case is unchanged.
-func checkJSONChecks(desc, name string, data []byte, checks spec.JSONChecks, isYAML bool) *CheckResult {
+//
+// secrets, when set, masks the declared secret values; a failure that quotes
+// the document masks it whole before cutting the excerpt, so a secret that
+// straddles the cut cannot leave its first bytes behind.
+func checkJSONChecks(desc, name string, data []byte, checks spec.JSONChecks, isYAML bool, secrets func([]byte) []byte) *CheckResult {
 	parsed, cr := parseDoc(desc, name, data, isYAML)
 	if cr != nil {
 		return cr
@@ -37,11 +41,42 @@ func checkJSONChecks(desc, name string, data []byte, checks spec.JSONChecks, isY
 		}
 		r := applyJSONMatch(d, parsed, &checks[i])
 		if !r.OK {
+			if r.Actual == noMatch {
+				doc := data
+				if secrets != nil {
+					doc = secrets(doc)
+				}
+				r.Actual = noMatchIn(doc)
+			}
 			return r
 		}
 		last = r
 	}
 	return last
+}
+
+// noMatch is the Actual of a check whose path selected no value.
+const noMatch = "no match"
+
+// documentExcerptLimit bounds how much of the document a no-match failure
+// shows: enough to see the shape the path missed (a key spelled differently, an
+// array where an object was expected), small enough to keep a failure block
+// readable. --artifacts-dir keeps the whole document.
+const documentExcerptLimit = 500
+
+// noMatchIn renders the Actual of a path that selected nothing, with the start
+// of the document it looked in. A bare "no match" left the reader to rerun the
+// command to see what it printed.
+func noMatchIn(data []byte) string {
+	doc := strings.TrimSpace(string(data))
+	if len(doc) <= documentExcerptLimit {
+		return noMatch + " in:\n" + doc
+	}
+	cut := documentExcerptLimit
+	for cut > 0 && !utf8.RuneStart(doc[cut]) {
+		cut--
+	}
+	return fmt.Sprintf("%s in (first %d of %d bytes):\n%s\n... (truncated)", noMatch, cut, len(doc), doc[:cut])
 }
 
 // parseDoc decodes data as JSON (or YAML when isYAML is set) into the generic
@@ -331,7 +366,7 @@ func jsonExists(desc, path string, nodes []any, want bool) *CheckResult {
 		return &CheckResult{
 			Desc:     desc + " exists",
 			Expected: fmt.Sprintf("a value at %s", path),
-			Actual:   "no match",
+			Actual:   noMatch,
 			Hint:     fmt.Sprintf("JSON path %s selected no value", path),
 		}
 	}
@@ -366,7 +401,7 @@ func single(desc, path string, nodes []any) (any, *CheckResult) {
 		return nil, &CheckResult{
 			Desc:     desc,
 			Expected: fmt.Sprintf("a value at %s", path),
-			Actual:   "no match",
+			Actual:   noMatch,
 			Hint:     fmt.Sprintf("JSON path %s selected no value", path),
 		}
 	default:

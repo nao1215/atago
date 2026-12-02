@@ -20,6 +20,7 @@ import (
 	"github.com/nao1215/atago/internal/engine"
 	"github.com/nao1215/atago/internal/loader"
 	"github.com/nao1215/atago/internal/report"
+	"github.com/nao1215/atago/internal/spec"
 )
 
 // runOptions is the validated result of parsing `atago run`'s flags: the plain
@@ -56,10 +57,13 @@ type runOptions struct {
 	allowFlaky   bool
 	allowXPass   bool
 	profile      string
-	verbose      bool
-	ci           bool
-	stdout       io.Writer
-	stderr       io.Writer
+	// warnings are the ones the run printed when it loaded the specs, for the
+	// summary line it closes standard error with.
+	warnings []report.Warning
+	verbose  bool
+	ci       bool
+	stdout   io.Writer
+	stderr   io.Writer
 }
 
 // selectionActive reports whether the user narrowed the run with a name/tag
@@ -138,6 +142,34 @@ func runCmd(label string, args []string, stdout, stderr io.Writer) int {
 	if opts.parallel > 1 {
 		eng.Sem = make(chan struct{}, opts.parallel)
 	}
+	// Load every spec before anything runs, so a deprecated key or a weak
+	// matcher is reported at the top of the log, where a long suite cannot
+	// bury it under its own output until the end.
+	loaded := loadSpecs(ctx, paths)
+	opts.warnings = printLoadWarnings(opts, loaded)
+	// The count closes stderr on every path out of the run, a failed build
+	// or report write included.
+	defer printWarningSummary(opts)
+
+	// A log that stays silent through a long build or scenario reads as a
+	// hang. When stderr is not a terminal, say what is running after every
+	// quiet period.
+	var hb *heartbeat
+	if !isTerminal(stderr) {
+		total := 0
+		for i, l := range loaded {
+			if l.spec != nil {
+				total += eng.CountSelected(l.spec, paths[i])
+			}
+		}
+		hb = newHeartbeat(stderr, "atago", total, time.Now, heartbeatQuiet)
+		hb.attach(eng)
+		hb.run(heartbeatPoll)
+		// Every early return below stops the poller; the explicit close
+		// before the report keeps a progress line out of it.
+		defer hb.close()
+	}
+
 	// Build the binary under test before anything runs (#393). It happens after
 	// the signal context exists so Ctrl-C interrupts a long build too, and
 	// before the first scenario because every scenario would otherwise be
@@ -167,7 +199,8 @@ func runCmd(label string, args []string, stdout, stderr io.Writer) int {
 	}
 
 	start := time.Now()
-	suiteResults, loadErrs := runSpecs(ctx, eng, paths)
+	suiteResults, loadErrs := runLoaded(ctx, eng, paths, loaded)
+	hb.close()
 	elapsed := time.Since(start)
 	// Read the rewrite count from the engine that did the writing: a run that
 	// ends red still has to report the goldens it replaced along the way.
@@ -323,12 +356,57 @@ func parseRunFlags(label string, args []string, stdout, stderr io.Writer) (*runO
 	}, ExitOK, false
 }
 
+// loadedSpec is one spec path read before the run starts: the spec, or the
+// error that kept it from loading.
+type loadedSpec struct {
+	spec *spec.Spec
+	err  error
+}
+
+// loadSpecs reads every spec in path order. A load error is kept beside the
+// path rather than reported here: the run reports it where it always has, and
+// only for a spec it reaches. An interrupt stops the reading.
+func loadSpecs(ctx context.Context, paths []string) []loadedSpec {
+	out := make([]loadedSpec, len(paths))
+	for i, p := range paths {
+		if ctx.Err() != nil {
+			out[i].err = ctx.Err()
+			continue
+		}
+		out[i].spec, out[i].err = loader.Load(p)
+	}
+	return out
+}
+
+// printLoadWarnings prints the warnings of the loaded specs, each place once,
+// and returns them. They go to standard error, except under gha, where each
+// one is a `::warning` annotation on standard output and nothing else: the
+// report that follows does not repeat them (report.WithWarningsAnnounced).
+func printLoadWarnings(opts *runOptions, loaded []loadedSpec) []report.Warning {
+	var results []*engine.SuiteResult
+	for _, l := range loaded {
+		if l.spec != nil {
+			results = append(results, &engine.SuiteResult{Deprecations: l.spec.Deprecations})
+		}
+	}
+	ws := report.Warnings(results)
+	for _, w := range ws {
+		if report.WarningsOnStderr(opts.format) {
+			fmt.Fprintln(opts.stderr, w.Text())
+		} else {
+			fmt.Fprint(opts.stdout, report.GHAWarning(w))
+		}
+	}
+	return ws
+}
+
+// runLoaded runs every loaded spec through eng and returns, for each path, the
 // suite's result (nil where the load failed) and the matching load error. It is
 // the context-aware core of `atago run`: cancelling ctx (Ctrl-C / SIGTERM) stops
 // scheduling new specs and propagates into each engine.Run so in-flight
 // scenarios unwind promptly. Results stay in input order for a deterministic
 // report regardless of concurrency.
-func runSpecs(ctx context.Context, eng *engine.Engine, paths []string) ([]*engine.SuiteResult, []error) {
+func runLoaded(ctx context.Context, eng *engine.Engine, paths []string, loaded []loadedSpec) ([]*engine.SuiteResult, []error) {
 	suiteResults := make([]*engine.SuiteResult, len(paths))
 	loadErrs := make([]error, len(paths))
 	// failStop threads --fail-fast ACROSS spec files. The engine's own fail-fast
@@ -337,24 +415,23 @@ func runSpecs(ctx context.Context, eng *engine.Engine, paths []string) ([]*engin
 	// scheduled (specs already in flight under --parallel still finish).
 	var failStop atomic.Bool
 	runOne := func(i int, p string) {
-		s, lerr := loader.Load(p)
-		if lerr != nil {
+		if lerr := loaded[i].err; lerr != nil {
 			loadErrs[i] = lerr
 			return
 		}
-		suiteResults[i] = eng.Run(ctx, s, p)
+		suiteResults[i] = eng.Run(ctx, loaded[i].spec, p)
 		if eng.FailFast && suiteFailed(suiteResults[i], eng.AllowFlaky, eng.AllowXPass) {
 			failStop.Store(true)
 		}
 	}
 	if eng.Sem != nil {
 		// A fixed worker pool rather than one goroutine per spec: with a goroutine
-		// per path, every spec is loaded the moment the run starts, so an interrupt
+		// per path, every suite starts the moment the run starts, so an interrupt
 		// can no longer prevent any of that work. Workers are capped at the shared
 		// scenario semaphore's capacity — more concurrently active suites than
 		// semaphore slots cannot add throughput (each running scenario holds a
-		// slot), they only front-load spec parsing. On Ctrl-C the dispatch loop
-		// stops feeding, so the remaining specs are never loaded, let alone run.
+		// slot). On Ctrl-C the dispatch loop stops feeding, so the remaining specs
+		// never run and report neither a result nor a load error.
 		workers := cap(eng.Sem)
 		if workers > len(paths) {
 			workers = len(paths)

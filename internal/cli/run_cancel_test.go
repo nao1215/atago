@@ -339,3 +339,8 @@ scenarios:
 		t.Errorf("stdout = %q, want a partial report with the scenario tally", stdout.String())
 	}
 }
+
+// runSpecs loads and runs every spec the way runCmd does; see runLoaded.
+func runSpecs(ctx context.Context, eng *engine.Engine, paths []string) ([]*engine.SuiteResult, []error) {
+	return runLoaded(ctx, eng, paths, loadSpecs(ctx, paths))
+}

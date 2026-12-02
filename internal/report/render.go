@@ -109,6 +109,17 @@ type renderOptions struct {
 	// matched nothing; empty when there was none. The run exits 3 with zero
 	// scenarios, so without it every format would report a clean pass.
 	emptySelection string
+	// warningsAnnounced records that the run already wrote each warning when
+	// it loaded the specs, so the report does not write it a second time.
+	warningsAnnounced bool
+}
+
+// WithWarningsAnnounced records that the caller already wrote each warning
+// where a human reads it, when the specs loaded. gha then leaves its
+// `::warning` annotations out and keeps the notice that counts them; the other
+// formats carry warnings only as data and do not change.
+func WithWarningsAnnounced() Option {
+	return func(o *renderOptions) { o.warningsAnnounced = true }
 }
 
 // WithEmptySelection records that --ci refused the run because its
@@ -224,12 +235,13 @@ func Render(w io.Writer, f Format, results []*engine.SuiteResult, opts ...Option
 		var b strings.Builder
 		color := isTTY(w)
 		agg := engine.SumCounts(results)
-		var total int
+		var total, failedChecks int
 		var dur time.Duration
 		hardFail := false
 		for _, res := range results {
 			for i := range res.Scenarios {
 				writeDetail(&b, color, res.Suite, res.SpecPath, &res.Scenarios[i])
+				failedChecks += countFailedChecks(&res.Scenarios[i])
 			}
 			writeSuiteDetail(&b, color, res)
 			writeRepeatRates(&b, color, res)
@@ -248,7 +260,7 @@ func Render(w io.Writer, f Format, results []*engine.SuiteResult, opts ...Option
 		if o.hasElapsed {
 			dur = o.elapsed
 		}
-		writeSummary(&b, color, agg, total, dur, hardFail, &o)
+		writeSummary(&b, color, agg, summaryTotals{scenarios: total, failedChecks: failedChecks}, dur, hardFail, &o)
 		_, err := io.WriteString(w, b.String())
 		return err
 	case FormatJSON:
@@ -270,7 +282,7 @@ func Render(w io.Writer, f Format, results []*engine.SuiteResult, opts ...Option
 	case FormatJUnit:
 		return writeJUnit(w, buildJUnit(results, o.allowXPass, o.loadFailures, o.emptySelection))
 	case FormatGHA:
-		return writeGHA(w, results, o.allowXPass, o.loadFailures, o.snapshotsUpdated, o.emptySelection)
+		return writeGHA(w, results, o.allowXPass, o.loadFailures, o.snapshotsUpdated, o.emptySelection, o.warningsAnnounced)
 	case FormatTAP:
 		return writeTAP(w, results, o.loadFailures, o.snapshotsUpdated, o.emptySelection)
 	default:
