@@ -24,7 +24,11 @@ import (
 // returns the first failing check, or the last passing result when they all
 // pass. A single-element list produces byte-identical output to the pre-list
 // scalar form so the common case is unchanged.
-func checkJSONChecks(desc, name string, data []byte, checks spec.JSONChecks, isYAML bool) *CheckResult {
+//
+// secrets, when set, masks the declared secret values; a failure that quotes
+// the document masks it whole before cutting the excerpt, so a secret that
+// straddles the cut cannot leave its first bytes behind.
+func checkJSONChecks(desc, name string, data []byte, checks spec.JSONChecks, isYAML bool, secrets func([]byte) []byte) *CheckResult {
 	parsed, cr := parseDoc(desc, name, data, isYAML)
 	if cr != nil {
 		return cr
@@ -38,7 +42,11 @@ func checkJSONChecks(desc, name string, data []byte, checks spec.JSONChecks, isY
 		r := applyJSONMatch(d, parsed, &checks[i])
 		if !r.OK {
 			if r.Actual == noMatch {
-				r.Actual = noMatchIn(data)
+				doc := data
+				if secrets != nil {
+					doc = secrets(doc)
+				}
+				r.Actual = noMatchIn(doc)
 			}
 			return r
 		}

@@ -118,10 +118,10 @@ func checkStream(name string, s *spec.StreamAssert, data []byte, hasData bool, e
 	case s.JSONLines != nil:
 		return checkJSONLines(name, []byte(got), s.JSONLines, env)
 	case len(s.JSON) > 0:
-		return checkJSONChecks("assert "+name+" json", name, data, s.JSON, false)
+		return checkJSONChecks("assert "+name+" json", name, data, s.JSON, false, env.Secrets)
 
 	case len(s.YAML) > 0:
-		return checkJSONChecks("assert "+name+" yaml", name, data, s.YAML, true)
+		return checkJSONChecks("assert "+name+" yaml", name, data, s.YAML, true, env.Secrets)
 
 	case s.Snapshot != "":
 		return checkSnapshot("assert "+name+" snapshot", name, s.Snapshot, data, env)
