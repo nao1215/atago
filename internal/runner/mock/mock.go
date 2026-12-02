@@ -51,6 +51,7 @@ type Server struct {
 	transport      *http.Transport
 	name           string
 	specDir        string
+	workdir        string // the scenario's, when the server belongs to one
 	routes         []spec.MockRoute
 	lis            net.Listener
 	srv            *http.Server
@@ -188,6 +189,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	payload, contentType, err := routePayload(route, s.specDir)
 	if err != nil {
+		err = security.LookInOtherBase(err, s.workdir, s.specDir)
 		rec.Status = http.StatusInternalServerError
 		s.record(rec)
 		http.Error(w, fmt.Sprintf("mock server %q: %v", s.name, err), http.StatusInternalServerError)
@@ -237,13 +239,18 @@ func routePayload(rt *spec.MockRoute, specDir string) (body []byte, contentType 
 		}
 		b, err := os.ReadFile(abs) // #nosec G304 -- confined to the spec directory above
 		if err != nil {
-			return nil, "", diag.MockServerFailed.Errorf("route %s %s: %w", rt.Method, rt.Path, err)
+			return nil, "", diag.MockServerFailed.Errorf("route %s %s: %w", rt.Method, rt.Path, security.Missing("mock route body_file", rt.BodyFile, security.SpecDirBase, abs, err))
 		}
 		return b, "", nil
 	default:
 		return []byte(rt.Body), "", nil
 	}
 }
+
+// SetWorkdir tells a scenario's mock server the scenario workdir, so a
+// body_file that is missing beside the spec but present in the workdir is
+// named in the error.
+func (s *Server) SetWorkdir(dir string) { s.workdir = dir }
 
 func (s *Server) record(r Record) {
 	s.mu.Lock()

@@ -71,7 +71,7 @@ func Write(f *spec.Fixture, workdir, specDir string) error {
 		}
 		read, rerr := os.ReadFile(src) // #nosec G304 -- src is the author-declared fixture source
 		if rerr != nil {
-			return fmt.Errorf("fixture %q: copy from %q: %w", f.Path, f.From, rerr)
+			return fmt.Errorf("fixture %q: copy from %q: %w", f.Path, f.From, security.LookInOtherBase(security.Missing("fixture.from", f.From, security.SpecDirBase, src, rerr), workdir, specDir))
 		}
 		data = read
 	case f.Base64 != "":
