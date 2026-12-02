@@ -4744,10 +4744,15 @@ scenarios:
 #### When
 ```shell
 ${atago} run --ci weak.atago.yaml
+${atago} run --ci --report gha weak.atago.yaml
 ```
 #### Then
-- exit code is `0`
-- stderr contains `weak.atago.yaml:9:25: warning: ATG2110: rows is never empty (nothing returned reads as [])`
+- after `${atago} run --ci weak.atago.yaml`:
+  - exit code is `0`
+  - stderr contains `weak.atago.yaml:9:25: warning: ATG2110: rows is never empty (nothing returned reads as [])`
+- after `${atago} run --ci --report gha weak.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `::warning file=weak.atago.yaml,line=9,col=25,title=ATG2110 weak matcher::rows is never empty (nothing returned reads as [])`, does not contain `deprecated key`
 
 ### Scenario: ATG2201 is a required key that is absent
 #### Given
@@ -15734,7 +15739,7 @@ ${atago} run --report gha old.atago.yaml
 #### Then
 - exit code is `0`
 - stderr does not contain `ATG2109`
-- stdout contains `::warning file=old.atago.yaml,line=6,col=19,title=ATG2109` exactly 1 time
+- stdout contains `::warning file=old.atago.yaml,line=6,col=19,title=ATG2109 deprecated key::` exactly 1 time
 - stdout contains `::notice title=atago warnings::warnings: 1 (ATG2109: 1)`
 
 ### Scenario: under tap a warning is the stderr line alone

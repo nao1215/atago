@@ -29,6 +29,41 @@ func TestWarningSummary(t *testing.T) {
 	}
 }
 
+// The gha annotation titles each warning by its own code: a weak matcher is
+// not a deprecated key, and calling it one sends the author looking for a
+// rename that does not exist.
+func TestGHAWarning_TitleFollowsTheCode(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		wn   Warning
+		want string
+	}{
+		{
+			Warning{Code: diag.DeprecatedKey, File: "a.atago.yaml", Line: 6, Col: 19, Message: `"file" is deprecated; use "path" instead`},
+			"::warning file=a.atago.yaml,line=6,col=19,title=ATG2109 deprecated key::\"file\" is deprecated; use \"path\" instead\n",
+		},
+		{
+			Warning{Code: diag.WeakMatcher, File: "b.atago.yaml", Line: 9, Col: 25, Message: "rows is never empty (nothing returned reads as [])"},
+			"::warning file=b.atago.yaml,line=9,col=25,title=ATG2110 weak matcher::rows is never empty (nothing returned reads as [])\n",
+		},
+	}
+	for _, tt := range tests {
+		if got := GHAWarning(tt.wn); got != tt.want {
+			t.Errorf("%s:\n got %q\nwant %q", tt.wn.Code, got, tt.want)
+		}
+	}
+	// Every warning code gets a title of its own, never another code's label.
+	for _, e := range diag.All() {
+		if !e.Warning {
+			continue
+		}
+		got := GHAWarning(Warning{Code: e.Code, File: "x", Line: 1, Col: 1, Message: "m"})
+		if want := ",title=" + e.Code.String() + " " + e.Label + "::"; !strings.Contains(got, want) {
+			t.Errorf("%s: got %q, want the title %q", e.Code, got, want)
+		}
+	}
+}
+
 func TestWarningsOnStderr_OnlyGHAKeepsThemInTheReport(t *testing.T) {
 	t.Parallel()
 	for _, f := range AllFormats() {

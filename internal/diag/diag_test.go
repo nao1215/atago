@@ -211,6 +211,8 @@ func TestRegister_RejectsBadRegistrations(t *testing.T) {
 		"no fix":             {number: 2900, name: "X", entry: Entry{Summary: "s", Detail: "d", Since: "v"}},
 		"no since":           {number: 2900, name: "X", entry: Entry{Summary: "s", Detail: "d", Fix: "f"}},
 		"already registered": {number: int(RequiredKey), name: "X", entry: full},
+		"warning, no label":  {number: 2900, name: "X", entry: Entry{Summary: "s", Detail: "d", Fix: "f", Since: "v", Warning: true}},
+		"label, no warning":  {number: 2900, name: "X", entry: Entry{Summary: "s", Detail: "d", Fix: "f", Since: "v", Label: "l"}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -222,6 +224,39 @@ func TestRegister_RejectsBadRegistrations(t *testing.T) {
 			}()
 			register(tt.number, tt.name, tt.entry)
 		})
+	}
+}
+
+// TestLabel_EveryWarningHasItsOwn pins what the gha annotation titles a
+// warning with: each warning code names its own subject, and no two share a
+// label, so a new warning cannot be titled as another one.
+func TestLabel_EveryWarningHasItsOwn(t *testing.T) {
+	t.Parallel()
+	want := map[Code]string{DeprecatedKey: "deprecated key", WeakMatcher: "weak matcher"}
+	seen := map[string]Code{}
+	for _, e := range All() {
+		if !e.Warning {
+			if got := e.Code.Label(); got != "" {
+				t.Errorf("%s is not a warning but has the label %q", e.Code, got)
+			}
+			continue
+		}
+		label := e.Code.Label()
+		if label == "" {
+			t.Errorf("%s is a warning with no label", e.Code)
+		}
+		if prev, dup := seen[label]; dup {
+			t.Errorf("%s and %s share the label %q", prev, e.Code, label)
+		}
+		seen[label] = e.Code
+		if w, ok := want[e.Code]; ok && label != w {
+			t.Errorf("%s label = %q, want %q", e.Code, label, w)
+		}
+	}
+	for c := range want {
+		if e, _ := Lookup(c); !e.Warning {
+			t.Errorf("%s is expected to be a warning", c)
+		}
 	}
 }
 

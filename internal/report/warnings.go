@@ -11,7 +11,8 @@ import (
 )
 
 // Warning is something a run reports without it changing any result or the
-// exit status: today, a spec that writes a deprecated key (ATG2109).
+// exit status: today, a spec that writes a deprecated key (ATG2109) or a
+// matcher that says little about its target (ATG2110).
 type Warning struct {
 	Code diag.Code
 	// File, Line, and Col locate what the warning is about, the line and
