@@ -275,16 +275,26 @@ func (si *ScreenImages) FrameBounds(window time.Duration) (least, most int) {
 		least = *si.MinFrames
 	}
 	if si.MinFPS != nil {
-		least = max(least, int(math.Ceil(*si.MinFPS*window.Seconds())))
+		least = max(least, int(math.Ceil(nearInteger(*si.MinFPS*window.Seconds()))))
 	}
 	if si.MaxFrames != nil {
 		most = *si.MaxFrames
 	}
 	if si.MaxFPS != nil {
-		capped := int(math.Floor(*si.MaxFPS * window.Seconds()))
+		capped := int(math.Floor(nearInteger(*si.MaxFPS * window.Seconds())))
 		if most < 0 || capped < most {
 			most = capped
 		}
 	}
 	return least, most
+}
+
+// nearInteger snaps x to the nearest integer when it is within float rounding
+// of one, so fps × window that is a whole number of frames on paper (100 fps
+// over 70ms is 7) is not pushed to 8 by ceil or to 6 by floor.
+func nearInteger(x float64) float64 {
+	if r := math.Round(x); math.Abs(x-r) < 1e-9 {
+		return r
+	}
+	return x
 }

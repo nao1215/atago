@@ -123,7 +123,7 @@ func validateDir(add addFunc, where string, d *spec.DirAssert) {
 		add(diag.EmptyInterval, "%s: min_count %d exceeds max_count %d", where, *d.MinCount, *d.MaxCount)
 	}
 	validateDirComposition(add, where, d, n)
-	validateContainsOverlap(add, where, d.Contains, d.NotContains)
+	validateContainsOverlap(add, where, d.Contains, d.NotContains, spec.FoldCRLF)
 	validateDirCountVsContains(add, where, d)
 	for _, pat := range d.Ignore {
 		trimmed := strings.TrimSuffix(pat, "/**")

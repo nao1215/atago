@@ -33,3 +33,24 @@ func TestScreenImages_FrameBounds(t *testing.T) {
 		})
 	}
 }
+
+// fps × window that is a whole number of frames on paper stays that number,
+// whatever the float product rounds to.
+func TestScreenImages_FrameBoundsAtExactProducts(t *testing.T) {
+	t.Parallel()
+	f := func(x float64) *float64 { return &x }
+	for _, tc := range []struct {
+		window      time.Duration
+		si          ScreenImages
+		least, most int
+	}{
+		{70 * time.Millisecond, ScreenImages{MinFPS: f(100)}, 7, -1},
+		{290 * time.Millisecond, ScreenImages{MaxFPS: f(100)}, 0, 29},
+		{100 * time.Millisecond, ScreenImages{MinFPS: f(10), MaxFPS: f(10)}, 1, 1},
+	} {
+		least, most := tc.si.FrameBounds(tc.window)
+		if least != tc.least || most != tc.most {
+			t.Errorf("%s %+v: FrameBounds = %d, %d; want %d, %d", tc.window, tc.si, least, most, tc.least, tc.most)
+		}
+	}
+}

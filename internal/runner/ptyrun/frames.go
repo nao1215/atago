@@ -31,7 +31,10 @@ func (d *sessionDriver) waitFrames(ctx context.Context, es *spec.PTYExpectScreen
 	// The observer stops recording once it has seen enough to decide: the
 	// minimum, or one frame past the maximum.
 	limit := max(least, most+1)
-	o := &frameObserver{selective: si.Where != nil, region: region, end: time.Now().Add(window), seen: map[[32]byte]bool{}, limit: limit}
+	// One deadline ends both the recording and the wait, so a frame cannot
+	// arrive after the recorder stopped but before the wait gave up.
+	deadline := time.Now().Add(window)
+	o := &frameObserver{selective: si.Where != nil, region: region, end: deadline, seen: map[[32]byte]bool{}, limit: limit}
 	g.mu.Lock()
 	o.virtual = make(map[virtualFrame]bool)
 	if g.screen != nil {
@@ -41,7 +44,7 @@ func (d *sessionDriver) waitFrames(ctx context.Context, es *spec.PTYExpectScreen
 	}
 	g.observer = o
 	g.mu.Unlock()
-	timer := time.NewTimer(window)
+	timer := time.NewTimer(time.Until(deadline))
 	defer timer.Stop()
 	completed := false
 	select {
@@ -54,7 +57,7 @@ func (d *sessionDriver) waitFrames(ctx context.Context, es *spec.PTYExpectScreen
 	frames, spill := len(o.seen), o.spill
 	g.mu.Unlock()
 	if !completed || spill != "" || frames < least || most >= 0 && frames > most {
-		cr := &assert.CheckResult{Desc: "pty image frames", Expected: frameBoundsLabel(least, most, window), Actual: fmt.Sprintf("%d distinct frames (%.3f fps)", frames, float64(frames)/window.Seconds()), Hint: spill}
+		cr := &assert.CheckResult{Desc: "pty image frames", Expected: frameBoundsLabel(least, most, window), Actual: framesActual(frames, limit, window), Hint: spill}
 		if !completed {
 			cr.Hint = "observation window interrupted before it completed"
 		}
@@ -80,4 +83,13 @@ func frameBoundsLabel(least, most int, window time.Duration) string {
 	default:
 		return fmt.Sprintf("%d to %d distinct frames over %s", least, most, window)
 	}
+}
+
+// framesActual describes the frames seen. The observer stops recording at
+// limit, so a count that reached it is only a lower bound.
+func framesActual(frames, limit int, window time.Duration) string {
+	if frames >= limit {
+		return fmt.Sprintf("at least %d distinct frames (recording stops there)", frames)
+	}
+	return fmt.Sprintf("%d distinct frames (%.3f fps)", frames, float64(frames)/window.Seconds())
 }
