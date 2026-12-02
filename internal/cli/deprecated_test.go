@@ -150,6 +150,13 @@ func TestDeprecatedKey_EachFormatCarriesTheWarning(t *testing.T) {
 		t.Errorf("gha has no warning annotation on the key:\n%s", out)
 	}
 
+	// Written once, when the specs load, and not again by the report.
+	if n := strings.Count(out, "::warning file="+deprecatedOld+",line=14,col=20,"); n != 1 {
+		t.Errorf("gha annotates the key %d times, want 1:\n%s", n, out)
+	}
+	if strings.Index(out, "::warning file=") > strings.Index(out, "::notice title=atago::") {
+		t.Errorf("gha annotations come after the report:\n%s", out)
+	}
 	if !strings.Contains(out, "::notice title=atago warnings::warnings: 2 (ATG2109: 2)\n") {
 		t.Errorf("gha has no warning summary notice:\n%s", out)
 	}

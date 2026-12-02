@@ -41,11 +41,10 @@ func finishRun(ctx context.Context, opts *runOptions, suiteResults []*engine.Sui
 	selExit, refused := emptySelectionExit(ctx, opts, results)
 	exit = worseExit(exit, selExit)
 
-	if err := report.Render(opts.stdout, opts.format, results, report.WithLoadFailures(loadFailures...), report.WithElapsed(elapsed), report.WithAllowFlaky(opts.allowFlaky), report.WithAllowXPass(opts.allowXPass), report.WithSnapshotsUpdated(opts.snapshotsUpdated), report.WithEmptySelection(refused)); err != nil {
+	if err := report.Render(opts.stdout, opts.format, results, report.WithLoadFailures(loadFailures...), report.WithElapsed(elapsed), report.WithAllowFlaky(opts.allowFlaky), report.WithAllowXPass(opts.allowXPass), report.WithSnapshotsUpdated(opts.snapshotsUpdated), report.WithEmptySelection(refused), report.WithWarningsAnnounced()); err != nil {
 		fmt.Fprintf(opts.stderr, opts.label+": failed to write report: %v\n", err)
 		return worseExit(exit, ExitInternal)
 	}
-	printWarningSummary(opts)
 	// An interrupted run never reports success, even in the rare case where the
 	// signal landed between scenarios and every scheduled one was skipped: the run
 	// did not complete, so the exit code is at least an execution error (4).

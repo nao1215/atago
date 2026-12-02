@@ -11,14 +11,14 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 - A failure that follows an unchecked non-zero exit says so. When an assertion fails and an earlier step in the same scenario exited non-zero with no `exit_code` assertion on it, the console failure block adds an `Earlier step:` section naming the step and its exit code, with the last 10 lines (at most 2 KB) of its stderr (stdout when stderr is empty) and a pointer to `--verbose`. The JUnit, TAP, and gha failure text carry the same note. The JSON report is unchanged.
 - A `json` or `yaml` path that selects nothing shows the document it looked in: the failure's `Actual` reads `no match in:` followed by the first 500 bytes of the document, cut at a character boundary and marked when truncated.
-- A run that writes nothing for 30 seconds while standard error is not a terminal prints a progress line on standard error, such as `atago: 37/120 scenarios done, running: <name>, 1m30s elapsed`, and again after each further quiet 30 seconds. A short run prints nothing extra, a terminal never gets it, and standard output never gets it. There is no flag.
-- The run closes standard error with a count of its warnings per code, such as `atago run: warnings: 453 (ATG2109: 450, ATG2110: 3)`. A run without warnings prints no such line. Under `--report gha` the count is a `::notice` annotation instead.
+- A run that writes nothing for 30 seconds while standard error is not a terminal prints a progress line on standard error, such as `atago: 37/120 scenarios done, running: <name>, 1m30s elapsed`, and again after each further quiet 30 seconds. The wait for a subject build counts too. A short run prints nothing extra, a terminal never gets it, and standard output never gets it. There is no flag.
+- The run closes standard error with a count of its warnings per code, such as `atago run: warnings: 453 (ATG2109: 450, ATG2110: 3)`. The line is printed on every way out of the run, a failed subject build included. A run without warnings prints no such line. Under `--report gha` the count is a `::notice` annotation instead.
 - The console summary counts failed checks when a failed scenario has more than one: `FAILED  10 scenarios (14 failed checks): ...`. When the count equals the failed scenarios the line keeps its usual shape. The machine reports are unchanged.
 
 ### Changed
 
 - Deprecation (ATG2109) and weak-matcher (ATG2110) warnings are printed when the specs load, before any scenario runs, instead of after the last one, so a long suite no longer hides them until the end. Each place is still printed once.
-- Each warning is shown to a human once per run. Under `--report gha` it is only the `::warning` annotation and is no longer also printed on standard error. Under `--report tap` it is only the standard error line: the `#` comment v0.31.0 added to the TAP stream is gone, since TAP consumers often drop comments. The JSON `warnings` array and the JUnit `system-err` keep carrying the warnings as data.
+- Each warning is shown to a human once per run. Under `--report gha` it is only the `::warning` annotation, written on standard output when the specs load, and is no longer also printed on standard error. Under `--report tap` it is only the standard error line: the `#` comment v0.31.0 added to the TAP stream is gone, since TAP consumers often drop comments. The JSON `warnings` array and the JUnit `system-err` keep carrying the warnings as data.
 
 ### Bug Fixes
 

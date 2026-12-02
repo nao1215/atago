@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nao1215/atago/internal/assert"
+	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/engine"
 	"github.com/nao1215/atago/internal/spec"
 )
@@ -272,6 +273,19 @@ func factCatalog() map[string]reportFact {
 				FormatJUnit:   {exempt: "same: a flaky scenario is a flakyFailure with or without the flag"},
 				FormatTAP:     {exempt: "same: the point is ok with the instability in its diagnostic either way"},
 				FormatGHA:     {exempt: "same: the annotation stays a warning either way"},
+			},
+		},
+		"warnings already announced at load time": {
+			results: []*engine.SuiteResult{{Suite: "matrix", SpecPath: "matrix.atago.yaml", Status: engine.StatusPassed,
+				Deprecations: []spec.DeprecatedUse{{Code: diag.DeprecatedKey, File: "matrix.atago.yaml", Line: 3, Col: 5, Old: "file", New: "path"}}}},
+			optionAnchor: []string{"warningsAnnounced"},
+			opts:         []Option{WithWarningsAnnounced()},
+			proofs: map[Format]factProof{
+				FormatConsole: {exempt: "the run prints the warning on stderr when the specs load; the console report never carried it"},
+				FormatJSON:    {contains: `"warnings"`},
+				FormatJUnit:   {contains: "ATG2109"},
+				FormatTAP:     {exempt: "the warning is the stderr line the run printed; TAP consumers often drop comments"},
+				FormatGHA:     {contains: "::notice title=atago warnings::warnings: 1 (ATG2109: 1)", absent: "::warning file="},
 			},
 		},
 		"accepted xpass (--allow-xpass)": {

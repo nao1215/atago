@@ -147,6 +147,28 @@ func runCmd(label string, args []string, stdout, stderr io.Writer) int {
 	// bury it under its own output until the end.
 	loaded := loadSpecs(ctx, paths)
 	opts.warnings = printLoadWarnings(opts, loaded)
+	// The count closes stderr on every path out of the run, a failed build
+	// or report write included.
+	defer printWarningSummary(opts)
+
+	// A log that stays silent through a long build or scenario reads as a
+	// hang. When stderr is not a terminal, say what is running after every
+	// quiet period.
+	var hb *heartbeat
+	if !isTerminal(stderr) {
+		total := 0
+		for i, l := range loaded {
+			if l.spec != nil {
+				total += eng.CountSelected(l.spec, paths[i])
+			}
+		}
+		hb = newHeartbeat(stderr, "atago", total, time.Now, heartbeatQuiet)
+		hb.attach(eng)
+		hb.run(heartbeatPoll)
+		// Every early return below stops the poller; the explicit close
+		// before the report keeps a progress line out of it.
+		defer hb.close()
+	}
 
 	// Build the binary under test before anything runs (#393). It happens after
 	// the signal context exists so Ctrl-C interrupts a long build too, and
@@ -174,21 +196,6 @@ func runCmd(label string, args []string, stdout, stderr io.Writer) int {
 	if err := exposeSubjects(built); err != nil {
 		fmt.Fprintf(stderr, "%s: %v\n", label, err)
 		return ExitInternal
-	}
-
-	// A log that stays silent through a long scenario reads as a hang. When
-	// stderr is not a terminal, say what is running after every quiet period.
-	var hb *heartbeat
-	if !isTerminal(stderr) {
-		total := 0
-		for i, l := range loaded {
-			if l.spec != nil {
-				total += eng.CountSelected(l.spec, paths[i])
-			}
-		}
-		hb = newHeartbeat(stderr, "atago", total, time.Now, heartbeatQuiet)
-		hb.attach(eng)
-		hb.run(heartbeatPoll)
 	}
 
 	start := time.Now()
@@ -371,9 +378,10 @@ func loadSpecs(ctx context.Context, paths []string) []loadedSpec {
 	return out
 }
 
-// printLoadWarnings prints the warnings of the loaded specs on standard error,
-// each place once, and returns them. Under gha nothing is printed: the
-// `::warning` annotation the report writes is where a reader sees each one.
+// printLoadWarnings prints the warnings of the loaded specs, each place once,
+// and returns them. They go to standard error, except under gha, where each
+// one is a `::warning` annotation on standard output and nothing else: the
+// report that follows does not repeat them (report.WithWarningsAnnounced).
 func printLoadWarnings(opts *runOptions, loaded []loadedSpec) []report.Warning {
 	var results []*engine.SuiteResult
 	for _, l := range loaded {
@@ -382,9 +390,11 @@ func printLoadWarnings(opts *runOptions, loaded []loadedSpec) []report.Warning {
 		}
 	}
 	ws := report.Warnings(results)
-	if report.WarningsOnStderr(opts.format) {
-		for _, w := range ws {
+	for _, w := range ws {
+		if report.WarningsOnStderr(opts.format) {
 			fmt.Fprintln(opts.stderr, w.Text())
+		} else {
+			fmt.Fprint(opts.stdout, report.GHAWarning(w))
 		}
 	}
 	return ws
