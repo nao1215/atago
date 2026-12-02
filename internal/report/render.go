@@ -224,12 +224,13 @@ func Render(w io.Writer, f Format, results []*engine.SuiteResult, opts ...Option
 		var b strings.Builder
 		color := isTTY(w)
 		agg := engine.SumCounts(results)
-		var total int
+		var total, failedChecks int
 		var dur time.Duration
 		hardFail := false
 		for _, res := range results {
 			for i := range res.Scenarios {
 				writeDetail(&b, color, res.Suite, res.SpecPath, &res.Scenarios[i])
+				failedChecks += countFailedChecks(&res.Scenarios[i])
 			}
 			writeSuiteDetail(&b, color, res)
 			writeRepeatRates(&b, color, res)
@@ -248,7 +249,7 @@ func Render(w io.Writer, f Format, results []*engine.SuiteResult, opts ...Option
 		if o.hasElapsed {
 			dur = o.elapsed
 		}
-		writeSummary(&b, color, agg, total, dur, hardFail, &o)
+		writeSummary(&b, color, agg, summaryTotals{scenarios: total, failedChecks: failedChecks}, dur, hardFail, &o)
 		_, err := io.WriteString(w, b.String())
 		return err
 	case FormatJSON:

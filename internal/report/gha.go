@@ -120,6 +120,12 @@ func writeGHA(w io.Writer, results []*engine.SuiteResult, allowXPass bool, loadF
 			ghaEscapeProp(filepath.ToSlash(wn.File)), wn.Line, wn.Col,
 			ghaEscapeProp(wn.Code.String()+" deprecated key"), ghaEscapeData(wn.Message))
 	}
+	// The count of those warnings is a notice of its own, the annotation
+	// standing in for the stderr summary line other formats print: under gha
+	// the annotations are where a human reads warnings, once each.
+	if line := WarningSummary(Warnings(results)); line != "" {
+		fmt.Fprintf(&b, "::notice title=atago warnings::%s\n", ghaEscapeData(line))
+	}
 	fmt.Fprintf(&b, "::notice title=atago::%s\n", ghaEscapeData(fmt.Sprintf(
 		"%s: %d passed, %d failed, %d errored, %d skipped%s%s%s",
 		plural.Count(total, "scenario", "scenarios"), agg.Passed, agg.Failed, agg.Errored, agg.Skipped,

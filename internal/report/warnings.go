@@ -3,6 +3,8 @@ package report
 import (
 	"fmt"
 	"path/filepath"
+	"sort"
+	"strings"
 
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/engine"
@@ -48,4 +50,36 @@ func Warnings(results []*engine.SuiteResult) []Warning {
 		}
 	}
 	return out
+}
+
+// WarningSummary renders the one line a run closes standard error with when it
+// warned: the total and the count per code, codes in order, as in
+// "warnings: 453 (ATG2109: 450, ATG2110: 3)". It returns "" for no warnings,
+// so a clean run prints nothing.
+func WarningSummary(ws []Warning) string {
+	if len(ws) == 0 {
+		return ""
+	}
+	counts := map[diag.Code]int{}
+	var codes []diag.Code
+	for _, w := range ws {
+		if counts[w.Code] == 0 {
+			codes = append(codes, w.Code)
+		}
+		counts[w.Code]++
+	}
+	sort.Slice(codes, func(i, j int) bool { return codes[i].String() < codes[j].String() })
+	parts := make([]string, len(codes))
+	for i, c := range codes {
+		parts[i] = fmt.Sprintf("%s: %d", c, counts[c])
+	}
+	return fmt.Sprintf("warnings: %d (%s)", len(ws), strings.Join(parts, ", "))
+}
+
+// WarningsOnStderr reports whether a run in this format prints each warning as
+// a line on standard error. Every format does except gha: there the
+// `::warning` annotation is the one place a human sees it, and the same text
+// again in the log would show every warning twice.
+func WarningsOnStderr(f Format) bool {
+	return f != FormatGHA
 }

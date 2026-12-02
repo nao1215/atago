@@ -250,6 +250,9 @@ func firstErrorMessage(sc *engine.ScenarioResult) string {
 // report used to reference.
 func detailText(sc *engine.ScenarioResult) string {
 	body := stepsDetailText(sc.Steps)
+	if _, earlier, ok := firstEarlierExit(sc.Steps); ok {
+		body += "\nEarlier step: " + earlierExitText(earlier) + "\n"
+	}
 	if sh := shrinkText(sc); sh != "" {
 		if body != "" {
 			body += "\n"

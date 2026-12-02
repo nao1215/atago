@@ -9,13 +9,21 @@ import (
 
 	"github.com/nao1215/atago/internal/assert"
 	"github.com/nao1215/atago/internal/engine"
+	"github.com/nao1215/atago/internal/plural"
 	"github.com/nao1215/atago/internal/runner"
 	"github.com/nao1215/atago/internal/spec"
 )
 
+// summaryTotals are the counts the console summary line prints beside the
+// per-status tally: every scenario, and the failing checks of the failed ones.
+type summaryTotals struct {
+	scenarios, failedChecks int
+}
+
 // writeSummary prints the final tally line. The uppercase status word
 // (PASSED/FAILED) anchors the line and is part of the stable output contract.
-func writeSummary(b *strings.Builder, color bool, c engine.Counts, total int, d time.Duration, hardFail bool, o *renderOptions) {
+func writeSummary(b *strings.Builder, color bool, c engine.Counts, t summaryTotals, d time.Duration, hardFail bool, o *renderOptions) {
+	total := t.scenarios
 	loadFailures, allowFlaky, allowXPass, snapsUpdated := len(o.loadFailures), o.allowFlaky, o.allowXPass, o.snapshotsUpdated
 	status, code := "PASSED", cGreen
 	// hardFail covers a suite that errored before producing any scenario row (#7):
@@ -42,10 +50,40 @@ func writeSummary(b *strings.Builder, color bool, c engine.Counts, total int, d 
 	// A snapshot rewrite is the one passing outcome worth naming: --update-snapshots
 	// replaces the committed expected results, and a run that did so must not read
 	// like an ordinary green run.
-	fmt.Fprintf(b, "\n%s  %d %s: %d passed, %d failed, %d errored, %d skipped%s%s%s (%s)\n",
-		colorize(color, code+cBold, status), total, plural,
+	fmt.Fprintf(b, "\n%s  %d %s%s: %d passed, %d failed, %d errored, %d skipped%s%s%s (%s)\n",
+		colorize(color, code+cBold, status), total, plural, failedChecksSuffix(t.failedChecks, c.Failed),
 		c.Passed, c.Failed, c.Errored, c.Skipped, flakySuffix(c)+expectFailSuffix(c), loadFail+emptySelectionSuffix(o.emptySelection),
 		snapshotSuffix(snapsUpdated), d.Round(time.Millisecond))
+}
+
+// countFailedChecks counts the FAILED blocks writeDetail prints for a failed
+// scenario: its failing checks. An errored scenario is not counted; its ERROR
+// block is the one that decided it.
+func countFailedChecks(sc *engine.ScenarioResult) int {
+	if sc.Status != engine.StatusFailed {
+		return 0
+	}
+	n := 0
+	for _, step := range sc.Steps {
+		for _, ck := range step.Checks {
+			if ck != nil && !ck.OK {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// failedChecksSuffix names how many checks failed beside the scenario count,
+// as in "10 scenarios (14 failed checks)", so a reader can tell how many
+// FAILED blocks the failed scenarios stand for. It is left out when the number
+// would repeat the failed scenario count, which is the usual one check per
+// failed scenario, so the common summary line keeps its shape.
+func failedChecksSuffix(checks, failedScenarios int) string {
+	if checks == 0 || checks == failedScenarios {
+		return ""
+	}
+	return " (" + plural.Count(checks, "failed check", "failed checks") + ")"
 }
 
 // writeDetail prints the failure/error block for a scenario, or nothing if it
@@ -103,7 +141,8 @@ func writeDetail(b *strings.Builder, color bool, suite, specPath string, sc *eng
 // even when a later error determines the scenario verdict.
 func writeStepFailures(b *strings.Builder, color bool, suite, where string, sc *engine.ScenarioResult) {
 	var lastRun *runner.Result
-	for _, step := range sc.Steps {
+	notePos, earlier, hasNote := firstEarlierExit(sc.Steps)
+	for pos, step := range sc.Steps {
 		// Track the most recent run result BEFORE rendering this step's
 		// checks: a run step's own retry `until` checks assert against that
 		// step's result, and every failure block names THAT command.
@@ -124,6 +163,11 @@ func writeStepFailures(b *strings.Builder, color bool, suite, where string, sc *
 				for _, a := range ck.ArtifactFiles {
 					fmt.Fprintf(b, "  %s: %s\n", a.Role, a.Path)
 				}
+			}
+			// Once per scenario, under the first failure it may explain.
+			if hasNote && pos == notePos {
+				fmt.Fprintf(b, "\nEarlier step:\n%s\n", indent(earlierExitText(earlier)))
+				hasNote = false
 			}
 		}
 		if step.ErrMsg == "" {
