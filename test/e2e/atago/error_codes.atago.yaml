@@ -307,12 +307,16 @@ scenarios:
                   - fixture: {path: out.txt, content: "a\r\n"}
                   - assert: {file: {path: out.txt, equals: "a\r\n"}}
                   - assert: {file: {path: out.txt, equals_bytes: "a\r\n"}}
+                  - assert: {file: {path: out.txt, not_equals: "a\n"}}
       - run: {command: "${atago} run --ci old.atago.yaml"}
       - assert:
           exit_code: 0
           stderr:
             contains: 'old.atago.yaml:7:40: warning: ATG2109: "equals" on file compares the bytes exactly; write "equals_bytes" to keep that comparison'
             count: 1
+      - assert:
+          stderr:
+            contains: 'old.atago.yaml:9:40: warning: ATG2109: "not_equals" on file compares the bytes exactly; write "not_equals_bytes" to keep that comparison (from v1.0.0, "not_equals" compares with CRLF read as LF and one trailing newline ignored, as on stdout, so content that differs only in line endings counts as equal and not_equals fails where it passed before)'
 
   - name: ATG2110 is a matcher that says little about a JSON-only target
     steps:

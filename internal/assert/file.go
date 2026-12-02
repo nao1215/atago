@@ -2,7 +2,9 @@ package assert
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"runtime"
 	"strconv"
@@ -193,16 +195,9 @@ func checkFileContent(f *spec.FileAssert, data []byte, env Env) *CheckResult {
 	case f.EqualsBytes != nil:
 		return checkFileEquals(where, *f.EqualsBytes, text)
 	case f.NotEquals != nil:
-		desc := fmt.Sprintf("assert %s does not equal exact bytes", name)
-		if text != *f.NotEquals {
-			return pass(desc)
-		}
-		return &CheckResult{
-			Desc:     desc,
-			Expected: fmt.Sprintf("%s different from the given bytes", name),
-			Actual:   excerpt(text),
-			Hint:     fmt.Sprintf("%s unexpectedly equaled the given bytes exactly", name),
-		}
+		return checkNotEqualsBytes(name, *f.NotEquals, text)
+	case f.NotEqualsBytes != nil:
+		return checkNotEqualsBytes(name, *f.NotEqualsBytes, text)
 	case f.PermutationOf != nil:
 		return checkLineRelation(name, text, *f.PermutationOf, true)
 	case f.SubsetOf != nil:
@@ -384,6 +379,15 @@ func checkFileEqualsFile(f *spec.FileAssert, data []byte, env Env) *CheckResult 
 	// The comparison file is read plainly (not via checkFile's read): the failure
 	// artifact is the file under test, and the other file is carried as
 	// ArtifactExpected.
+	if _, statErr := os.Lstat(otherPath); errors.Is(statErr, fs.ErrNotExist) {
+		missing := security.LookInOtherBase(security.Missing("assert.file.equals_file", *f.EqualsFile, security.WorkdirBase, otherPath, statErr), env.Workdir, env.SpecDir)
+		return &CheckResult{
+			Desc:     fmt.Sprintf("assert file %q equals file %q", f.Path, *f.EqualsFile),
+			Expected: fmt.Sprintf("readable file %q", *f.EqualsFile),
+			Actual:   "missing",
+			Hint:     missing.Error(),
+		}
+	}
 	other, cr := readFile(*f.EqualsFile, env.Workdir, otherPath)
 	if cr != nil {
 		return cr
@@ -518,4 +522,18 @@ func selectFileLine(s string, n int) (string, bool) {
 		return "", false
 	}
 	return lines[n-1], true
+}
+
+// checkNotEqualsBytes passes when text differs from want in any byte.
+func checkNotEqualsBytes(name, want, text string) *CheckResult {
+	desc := fmt.Sprintf("assert %s does not equal exact bytes", name)
+	if text != want {
+		return pass(desc)
+	}
+	return &CheckResult{
+		Desc:     desc,
+		Expected: fmt.Sprintf("%s different from the given bytes", name),
+		Actual:   excerpt(text),
+		Hint:     fmt.Sprintf("%s unexpectedly equaled the given bytes exactly", name),
+	}
 }

@@ -37,7 +37,7 @@ scenarios:
       # not_equals is byte-exact: the literal without the trailing newline is
       # a different file.
       - assert:
-          file: {path: out.txt, not_equals: "alpha\nbeta"}
+          file: {path: out.txt, not_equals_bytes: "alpha\nbeta"}
       - assert:
           file: {path: blank.txt, empty: true}
       - assert:

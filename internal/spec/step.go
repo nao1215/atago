@@ -189,6 +189,9 @@ func (s *StreamAssert) SetMatchers() []string {
 	if s.NotEquals != nil {
 		m = append(m, "not_equals")
 	}
+	if s.NotEqualsBytes != nil {
+		m = append(m, "not_equals_bytes")
+	}
 	if s.PermutationOf != nil {
 		m = append(m, "permutation_of")
 	}

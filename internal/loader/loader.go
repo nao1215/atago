@@ -229,7 +229,15 @@ func formatYAMLError(err error, src []byte) string {
 		return msg
 	}
 	if ye.Key != "" {
+		if hint := otherNameHint(blockAt(ye, src), ye.Key); hint != "" {
+			return msg + "\nhint: " + hint
+		}
 		return suggestUnknownField(msg, ye.Key)
+	}
+	if m := customUnknownKeyRe.FindStringSubmatch(ye.Msg); m != nil {
+		if hint := otherNameHint(blockOf(m[1]), m[2]); hint != "" {
+			return msg + "\nhint: " + hint
+		}
 	}
 	if ye.Want != "" {
 		return suggestShape(msg, ye)

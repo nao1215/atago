@@ -94,6 +94,9 @@ func checkStream(name string, s *spec.StreamAssert, data []byte, hasData bool, e
 			ArtifactExpected: []byte(*s.EqualsBytes),
 		}
 
+	case s.NotEqualsBytes != nil:
+		return checkNotEqualsBytes(name, *s.NotEqualsBytes, got)
+
 	case s.NotEquals != nil:
 		desc := fmt.Sprintf("assert %s does not equal exact text", name)
 		if !equalsNormalized(got, *s.NotEquals) {

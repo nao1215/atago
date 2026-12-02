@@ -322,7 +322,10 @@ type StreamAssert struct {
 	// both sides; EqualsBytes compares the bytes as captured.
 	Equals      *string `yaml:"equals,omitempty"`
 	EqualsBytes *string `yaml:"equals_bytes,omitempty"`
-	NotEquals   *string `yaml:"not_equals,omitempty"`
+	// NotEquals fails on text equal after the same normalization as Equals;
+	// NotEqualsBytes fails only on identical bytes.
+	NotEquals      *string `yaml:"not_equals,omitempty"`
+	NotEqualsBytes *string `yaml:"not_equals_bytes,omitempty"`
 	// PermutationOf and SubsetOf are the line relations (#658): they compare the
 	// stream's LINES against a reference as multisets rather than its bytes
 	// against a text. `equals` is the only relation a spec could state before,
@@ -448,15 +451,18 @@ type FileAssert struct {
 	// Equals on a file still compares the bytes exactly, which the loader
 	// warns about (ATG2109): at v1.0.0 it normalizes as on a stream, and
 	// EqualsBytes is the byte-exact comparison that stays.
-	Equals        *string    `yaml:"equals,omitempty"`
-	EqualsBytes   *string    `yaml:"equals_bytes,omitempty"`
-	NotEquals     *string    `yaml:"not_equals,omitempty"`
-	PermutationOf *string    `yaml:"permutation_of,omitempty"`
-	SubsetOf      *string    `yaml:"subset_of,omitempty"`
-	EqualsFile    *string    `yaml:"equals_file,omitempty"`
-	JSON          JSONChecks `yaml:"json,omitempty"`
-	YAML          JSONChecks `yaml:"yaml,omitempty"`
-	Snapshot      string     `yaml:"snapshot,omitempty"`
+	Equals      *string `yaml:"equals,omitempty"`
+	EqualsBytes *string `yaml:"equals_bytes,omitempty"`
+	// NotEquals on a file, like Equals, still compares bytes and warns; at
+	// v1.0.0 it normalizes, and NotEqualsBytes keeps the byte comparison.
+	NotEquals      *string    `yaml:"not_equals,omitempty"`
+	NotEqualsBytes *string    `yaml:"not_equals_bytes,omitempty"`
+	PermutationOf  *string    `yaml:"permutation_of,omitempty"`
+	SubsetOf       *string    `yaml:"subset_of,omitempty"`
+	EqualsFile     *string    `yaml:"equals_file,omitempty"`
+	JSON           JSONChecks `yaml:"json,omitempty"`
+	YAML           JSONChecks `yaml:"yaml,omitempty"`
+	Snapshot       string     `yaml:"snapshot,omitempty"`
 
 	// Count, MinCount, and MaxCount bound how many times the `contains` or
 	// `matches` matcher next to them occurs in the file (#396), with the same
@@ -495,7 +501,7 @@ func (f *FileAssert) Stream() *StreamAssert {
 		JSONLines: f.JSONLines, Line: f.Line, Empty: f.Empty,
 		Contains: f.Contains, NotContains: f.NotContains,
 		Matches: f.Matches, NotMatches: f.NotMatches,
-		Equals: f.Equals, EqualsBytes: f.EqualsBytes, NotEquals: f.NotEquals,
+		Equals: f.Equals, EqualsBytes: f.EqualsBytes, NotEquals: f.NotEquals, NotEqualsBytes: f.NotEqualsBytes,
 		PermutationOf: f.PermutationOf, SubsetOf: f.SubsetOf,
 		JSON: f.JSON, YAML: f.YAML, Snapshot: f.Snapshot,
 		Count: f.Count, MinCount: f.MinCount, MaxCount: f.MaxCount,

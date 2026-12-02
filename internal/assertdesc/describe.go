@@ -91,18 +91,19 @@ func DescribeJSONMatcher(j *spec.JSONAssert, style JSONStyle) string {
 }
 
 type StreamStyle struct {
-	List          func(spec.StringList) string
-	Regex         func(string) string
-	Equals        string
-	EqualsBytes   string
-	NotEquals     string
-	PermutationOf string
-	SubsetOf      string
-	JSON          JSONStyle
-	YAML          JSONStyle
-	Snapshot      func(string) string
-	Line          func(int) string
-	NoMatcher     string
+	List           func(spec.StringList) string
+	Regex          func(string) string
+	Equals         string
+	EqualsBytes    string
+	NotEquals      string
+	NotEqualsBytes string
+	PermutationOf  string
+	SubsetOf       string
+	JSON           JSONStyle
+	YAML           JSONStyle
+	Snapshot       func(string) string
+	Line           func(int) string
+	NoMatcher      string
 }
 
 // DescribeStream renders every matcher a stream assertion sets, not just the
@@ -151,6 +152,9 @@ func DescribeStream(s *spec.StreamAssert, style StreamStyle) string {
 	}
 	if s.NotEquals != nil {
 		parts = append(parts, style.NotEquals)
+	}
+	if s.NotEqualsBytes != nil {
+		parts = append(parts, style.NotEqualsBytes)
 	}
 	if s.PermutationOf != nil {
 		parts = append(parts, style.PermutationOf)
@@ -242,6 +246,7 @@ func describeFileMatcher(f *spec.FileAssert, style FileStyle) string {
 		st.Equals = style.ExactBytes
 		st.EqualsBytes = style.ExactBytes
 		st.NotEquals = "does not equal " + strings.TrimPrefix(style.ExactBytes, "equals ")
+		st.NotEqualsBytes = st.NotEquals
 		parts = append(parts, DescribeStream(f.Stream(), st))
 	}
 	if len(parts) == 0 {

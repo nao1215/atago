@@ -1199,7 +1199,7 @@ func TestBugHunt_Rejections(t *testing.T) {
 
 		// ---- validateFile ----
 		{"file path required", specSteps("assert: {file: {exists: true}}"), "file.path is required"},
-		{"file no matcher", specSteps("assert: {file: {path: out.txt}}"), "must set one of exists/executable/mode/empty/contains/not_contains/matches/not_matches/equals/equals_bytes/not_equals/permutation_of/subset_of/json_lines/json/yaml/snapshot/equals_file/size/min_size/max_size"},
+		{"file no matcher", specSteps("assert: {file: {path: out.txt}}"), "must set one of exists/executable/mode/empty/contains/not_contains/matches/not_matches/equals/equals_bytes/not_equals/not_equals_bytes/permutation_of/subset_of/json_lines/json/yaml/snapshot/equals_file/size/min_size/max_size"},
 		{"file two whole-content matchers", specSteps("assert: {file: {path: out.txt, equals: x, snapshot: s}}"), "cannot be combined with another content matcher"},
 		{"file whole-content matcher with a text matcher", specSteps("assert: {file: {path: out.txt, json: {path: $.a, exists: true}, contains: a}}"), "cannot be combined with another content matcher"},
 		{"file exists false with content", specSteps("assert: {file: {path: out.txt, exists: false, contains: a}}"), "exists: false cannot be combined"},

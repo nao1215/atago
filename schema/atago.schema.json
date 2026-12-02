@@ -427,7 +427,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Base URL every http step's `path` is appended to."
+              "description": "Base URL every http step's `path` is appended to. An http runner's address; a grpc runner names its address `target` and an ssh runner `host`."
             }
           }
         },
@@ -502,7 +502,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Remote host, as host or host:port (default port 22)."
+              "description": "Remote host, as host or host:port (default port 22). An ssh runner's address; an http runner names its address `base_url` and a grpc runner `target`."
             },
             "user": {
               "type": [
@@ -570,7 +570,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "host:port of the gRPC server; the schema is resolved via server reflection."
+              "description": "host:port of the gRPC server; the schema is resolved via server reflection. A grpc runner's address; an http runner names its address `base_url` and an ssh runner `host`."
             },
             "tls": {
               "type": "boolean",
@@ -977,7 +977,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Ready when this workdir-relative file exists and is non-empty — the canonical pattern for a server publishing its listen address."
+              "description": "Ready when this workdir-relative file exists and is non-empty — the canonical pattern for a server publishing its listen address. `file` picks the kind of readiness check, next to `log`, `store`, and `delay`."
             },
             "port": {
               "type": [
@@ -1385,7 +1385,7 @@
                       "number",
                       "boolean"
                     ],
-                    "description": "The workdir-relative file to attach; must exist."
+                    "description": "The workdir-relative file to attach; must exist. Workdir-relative like `http.body_file`; copy a file beside the spec in with a fixture first."
                   }
                 },
                 "description": "Sets a file on an `<input type=file>` — no scripted file dialogs."
@@ -1538,7 +1538,7 @@
             "number",
             "boolean"
           ],
-          "description": "Copies an existing file (e.g. committed testdata), resolved relative to the spec file's directory."
+          "description": "Copies an existing file (e.g. committed testdata), resolved relative to the spec file's directory. It is the source to copy, beside the spec; `path` is where it is written in the workdir. `json_lines.set.from` is different: an inline list of values."
         },
         "symlink": {
           "type": [
@@ -1686,7 +1686,7 @@
                     "boolean"
                   ],
                   "minLength": 1,
-                  "description": "Feeds the command's stdin from a workdir-relative file."
+                  "description": "Feeds the command's stdin from a workdir-relative file. `file` picks the kind of source, next to `base64`; it is a workdir path, so copy a file beside the spec in with a fixture first."
                 }
               }
             },
@@ -1782,7 +1782,7 @@
         "times": {
           "type": "integer",
           "minimum": 1,
-          "description": "Maximum number of attempts (>= 1)."
+          "description": "Maximum number of attempts (>= 1). Retries and `send` count repetitions with `times`; a pty `repeat` uses `count` or `max_count`."
         },
         "interval": {
           "type": "string",
@@ -1826,7 +1826,7 @@
         "rows": {
           "type": "integer",
           "minimum": 0,
-          "description": "Terminal height in rows (default 24). Also sizes the `screen:` assertion's emulator."
+          "description": "Terminal height in rows (default 24). Also sizes the `screen:` assertion's emulator. Here `rows` is the terminal height; under `assert` it is a query result."
         },
         "cols": {
           "type": "integer",
@@ -2080,7 +2080,7 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 10000,
-                        "description": "Presses the key this many times, as one terminal write — `{key: left, times: 16}` instead of sixteen identical session entries. Requires `key`; omit it (or `1`) for a single press."
+                        "description": "Presses the key this many times, as one terminal write — `{key: left, times: 16}` instead of sixteen identical session entries. Requires `key`; omit it (or `1`) for a single press. A pty `repeat` counts its iterations with `count` instead."
                       }
                     }
                   }
@@ -2331,7 +2331,7 @@
                                   "type": "integer",
                                   "minimum": 1,
                                   "maximum": 10000,
-                                  "description": "Presses the key this many times, as one terminal write — `{key: left, times: 16}` instead of sixteen identical session entries. Requires `key`; omit it (or `1`) for a single press."
+                                  "description": "Presses the key this many times, as one terminal write — `{key: left, times: 16}` instead of sixteen identical session entries. Requires `key`; omit it (or `1`) for a single press. A pty `repeat` counts its iterations with `count` instead."
                                 }
                               }
                             }
@@ -2497,7 +2497,7 @@
             "boolean"
           ],
           "minLength": 1,
-          "description": "Spec-relative response body file, confined to the spec directory. Served verbatim, without ${name} expansion, so it may hold binary data."
+          "description": "Spec-relative response body file, confined to the spec directory. Served verbatim, without ${name} expansion, so it may hold binary data. Unlike an http step's `body_file`, which reads the scenario workdir, this one reads beside the spec."
         },
         "header": {
           "type": "object",
@@ -2701,7 +2701,7 @@
             "boolean"
           ],
           "minLength": 1,
-          "description": "Workdir-relative file streamed as the raw request body (binary-safe) — for upload endpoints that take file content directly."
+          "description": "Workdir-relative file streamed as the raw request body (binary-safe) — for upload endpoints that take file content directly. Unlike a mock route's `body_file`, which reads beside the spec, this one reads the scenario workdir; copy a committed file in with `fixture: {path: x, from: x}`."
         },
         "form": {
           "type": "object",
@@ -2975,7 +2975,7 @@
         },
         "rows": {
           "$ref": "#/$defs/stream",
-          "description": "Matches the preceding query step's result rows, captured as a JSON array, with the stream matchers (`json` path/length, `contains`, ...)."
+          "description": "Matches the preceding query step's result rows, captured as a JSON array, with the stream matchers (`json` path/length, `contains`, ...). Here `rows` is a query result; on a `pty` step it is the terminal height."
         },
         "grpc_status": {
           "type": "integer",
@@ -3141,7 +3141,7 @@
         },
         "text": {
           "$ref": "#/$defs/stream",
-          "description": "Applies the stream matchers to the text extracted from the PDF's content streams."
+          "description": "Applies the stream matchers to the text extracted from the PDF's content streams. `text` is the extracted PDF text here; on a cdp action it captures an element's text, and on a store file it captures the whole file."
         }
       }
     },
@@ -3190,7 +3190,7 @@
         "count": {
           "type": "integer",
           "minimum": 0,
-          "description": "Asserts the exact number of direct entries (files only under `recursive: true`)."
+          "description": "Asserts the exact number of direct entries (files only under `recursive: true`). Entries are counted with `count`; a `json` check measures an array with `length`."
         },
         "min_count": {
           "type": "integer",
@@ -3294,6 +3294,11 @@
         {
           "required": [
             "not_equals"
+          ]
+        },
+        {
+          "required": [
+            "not_equals_bytes"
           ]
         },
         {
@@ -3477,7 +3482,7 @@
             "count": {
               "type": "integer",
               "minimum": 0,
-              "description": "Exact number of images on screen."
+              "description": "Exact number of images on screen. Images are counted with `count`; a `json` check measures an array with `length`."
             },
             "min_count": {
               "type": "integer",
@@ -3995,6 +4000,11 @@
         },
         {
           "required": [
+            "not_equals_bytes"
+          ]
+        },
+        {
+          "required": [
             "permutation_of"
           ]
         },
@@ -4091,7 +4101,11 @@
           "description": "Byte-exact content match against an inline literal (no CRLF/newline normalization)."
         },
         "not_equals": {
-          "description": "Requires the file content NOT to equal this literal byte-exactly (no CRLF/newline normalization)."
+          "deprecated": true,
+          "description": "Deprecated in meaning: on a file, `not_equals` still compares the bytes exactly, and atago warns (ATG2109). From v1.0.0 it compares as `not_equals` on stdout does, with CRLF read as LF and one trailing newline ignored, so content that differs only in line endings counts as equal and the check fails where it passed before. Write `not_equals_bytes` to keep the byte comparison."
+        },
+        "not_equals_bytes": {
+          "description": "Requires the file to differ from this literal in at least one byte (no CRLF/newline normalization)."
         },
         "permutation_of": {
           "description": "Requires the file to have the SAME LINES as this reference, in any order, compared as a multiset exactly as on a stream (#658)."
@@ -4106,7 +4120,7 @@
             "boolean"
           ],
           "minLength": 1,
-          "description": "Byte-exact content match against another workdir-confined file (round-trip/idempotence; no CRLF/newline normalization)."
+          "description": "Byte-exact content match against another workdir-confined file (round-trip/idempotence; no CRLF/newline normalization). The other file is read from the workdir; to compare with a file beside the spec, copy it in with `fixture: {path: x, from: x}`."
         },
         "json": {
           "description": "Parses the file as JSON and applies one JSONPath check, or a list of checks that must all hold."
@@ -4301,7 +4315,7 @@
         },
         "length": {
           "type": "integer",
-          "description": "Asserts the selected array or string has exactly this length."
+          "description": "Asserts the selected array or string has exactly this length. A `json` check uses `length`; `dir` entries and screen images are counted with `count`."
         },
         "gt": {
           "type": "number",
@@ -4743,6 +4757,14 @@
           ],
           "description": "Requires the stream NOT to equal this string."
         },
+        "not_equals_bytes": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the target to differ from this string in at least one byte: no CRLF folding, no trailing-newline allowance. `not_equals` is the normalized comparison."
+        },
         "permutation_of": {
           "type": [
             "string",
@@ -4851,14 +4873,16 @@
                     "string",
                     "number",
                     "boolean"
-                  ]
+                  ],
+                  "description": "A workdir-relative file of reference values."
                 },
                 "from": {
                   "type": [
                     "string",
                     "number",
                     "boolean"
-                  ]
+                  ],
+                  "description": "Inline values, unlike `fixture.from`, which names a file beside the spec."
                 },
                 "json_lines": {
                   "type": "array",
@@ -4964,6 +4988,11 @@
         },
         {
           "required": [
+            "not_equals_bytes"
+          ]
+        },
+        {
+          "required": [
             "permutation_of"
           ]
         },
@@ -5046,6 +5075,11 @@
               {
                 "required": [
                   "not_equals"
+                ]
+              },
+              {
+                "required": [
+                  "not_equals_bytes"
                 ]
               },
               {
@@ -5228,7 +5262,7 @@
             "count": {
               "type": "integer",
               "minimum": 0,
-              "description": "Exact number of images on screen."
+              "description": "Exact number of images on screen. Images are counted with `count`; a `json` check measures an array with `length`."
             },
             "min_count": {
               "type": "integer",

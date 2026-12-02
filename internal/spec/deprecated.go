@@ -133,6 +133,12 @@ var deprecatedMeanings = []DeprecatedMeaning{
 		Later: "with CRLF read as LF and one trailing newline ignored, as on stdout",
 		Since: "v0.31.0",
 	},
+	{
+		Def: "file", Parent: "file", Key: "not_equals", Use: "not_equals_bytes",
+		Now:   "the bytes exactly",
+		Later: "with CRLF read as LF and one trailing newline ignored, as on stdout, so content that differs only in line endings counts as equal and not_equals fails where it passed before",
+		Since: "v0.31.0",
+	},
 }
 
 // DeprecatedMeanings returns every key whose meaning moves at v1.0.0.

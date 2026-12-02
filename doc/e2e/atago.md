@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-98 suites · 783 scenarios
+99 suites · 787 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -432,6 +432,10 @@
   - [exists false passes on an absent path and exists true accepts null](#scenario-exists-false-passes-on-an-absent-path-and-exists-true-accepts-null)
   - [exists false fails and shows the value the path selected](#scenario-exists-false-fails-and-shows-the-value-the-path-selected)
   - [exists cannot be combined with a value matcher](#scenario-exists-cannot-be-combined-with-a-value-matcher)
+- [atago self-hosting / hints for look-alike keys and relative paths](#atago-self-hosting--hints-for-look-alike-keys-and-relative-paths) — 3 scenarios
+  - [a key from another block is refused with the name this block takes](#scenario-a-key-from-another-block-is-refused-with-the-name-this-block-takes)
+  - [a workdir path that names a file beside the spec says how to copy it in](#scenario-a-workdir-path-that-names-a-file-beside-the-spec-says-how-to-copy-it-in)
+  - [body_file reads the workdir on http and beside the spec on a mock](#scenario-body_file-reads-the-workdir-on-http-and-beside-the-spec-on-a-mock)
 - [atago self-hosting / line selector](#atago-self-hosting--line-selector) — 3 scenarios
   - [line selector narrows stdout to a single 1-based line](#scenario-line-selector-narrows-stdout-to-a-single-1-based-line)
   - [a trailing newline does not add a phantom final line](#scenario-a-trailing-newline-does-not-add-a-phantom-final-line)
@@ -791,9 +795,10 @@
 - [atago self-hosting / store whole-content trim and text selectors (#158)](#atago-self-hosting--store-whole-content-trim-and-text-selectors-158) — 2 scenarios
   - [trim captures an opaque token and round-trips it as an argument](#scenario-trim-captures-an-opaque-token-and-round-trips-it-as-an-argument)
   - [text captures a whole multi-line file verbatim](#scenario-text-captures-a-whole-multi-line-file-verbatim)
-- [atago self-hosting / stream matcher boundary values](#atago-self-hosting--stream-matcher-boundary-values) — 20 scenarios
+- [atago self-hosting / stream matcher boundary values](#atago-self-hosting--stream-matcher-boundary-values) — 21 scenarios
   - [equals a multibyte and emoji line](#scenario-equals-a-multibyte-and-emoji-line)
   - [equals ignores CRLF and a trailing newline, equals_bytes does not](#scenario-equals-ignores-crlf-and-a-trailing-newline-equals_bytes-does-not)
+  - [not_equals_bytes passes on a CRLF-only difference that not_equals calls equal](#scenario-not_equals_bytes-passes-on-a-crlf-only-difference-that-not_equals-calls-equal)
   - [contains a multibyte substring inside a longer line](#scenario-contains-a-multibyte-substring-inside-a-longer-line)
   - [a regex matches across multibyte runes](#scenario-a-regex-matches-across-multibyte-runes)
   - [line selection returns a multibyte line intact](#scenario-line-selection-returns-a-multibyte-line-intact)
@@ -4696,6 +4701,7 @@ scenarios:
       - fixture: {path: out.txt, content: "a\r\n"}
       - assert: {file: {path: out.txt, equals: "a\r\n"}}
       - assert: {file: {path: out.txt, equals_bytes: "a\r\n"}}
+      - assert: {file: {path: out.txt, not_equals: "a\n"}}
 ```
 #### When
 ```shell
@@ -4704,6 +4710,7 @@ ${atago} run --ci old.atago.yaml
 #### Then
 - exit code is `0`
 - stderr contains `old.atago.yaml:7:40: warning: ATG2109: "equals" on file compares the bytes exactly; write "equals_bytes" to keep that comparison` exactly 1 time
+- stderr contains `old.atago.yaml:9:40: warning: ATG2109: "not_equals" on file compares the bytes exactly; write "not_equals_bytes" to keep that comparison (from v1.0.0, "not_equals" compares with CRLF read as LF and one trailing newline ignored, as on stdout, so content that differs only in line endings counts as equal and not_equals fails where it passed before)`
 
 ### Scenario: ATG2110 is a matcher that says little about a JSON-only target
 #### Given
@@ -9975,6 +9982,112 @@ ${atago} run both.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `must set exactly one of equals/matches/length/gt/gte/lt/lte/exists`
+
+## atago self-hosting / hints for look-alike keys and relative paths
+Source: `test/e2e/atago/key_hints.atago.yaml`
+### Scenario: a key from another block is refused with the name this block takes
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: a
+    steps:
+      - run: {command: x, retry: {count: 2, until: {exit_code: 0}}}
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `2`
+- stderr contains `hint: in retry, write "times", not "count"`
+
+### Scenario: a workdir path that names a file beside the spec says how to copy it in
+#### Given
+- Fixture file `data.txt` is created.
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `data.txt`:_
+```text
+hi
+```
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: stdin
+    steps:
+      - run: {command: no-such-program, stdin: {file: data.txt}}
+  - name: equals_file
+    steps:
+      - fixture: {path: out.txt, content: "hi\n"}
+      - assert: {file: {path: out.txt, equals_file: data.txt}}
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- stdout contains `run.stdin.file "data.txt": no such file; run.stdin.file resolves a relative path against the scenario workdir, so atago tried`, `assert.file.equals_file "data.txt": no such file`
+- stdout contains `To use a file that sits beside the spec, copy it into the workdir first: fixture: {path: data.txt, from: data.txt}.` exactly 2 times
+
+### Scenario: body_file reads the workdir on http and beside the spec on a mock
+#### Given
+- Fixture file `beside.txt` is created.
+- Fixture file `http.atago.yaml` is created.
+- Fixture file `mock.atago.yaml` is created.
+
+#### Inputs
+_Fixture `beside.txt`:_
+```text
+x
+```
+_Fixture `http.atago.yaml`:_
+```text
+version: "1"
+suite: {name: http}
+runners: {api: {type: http}}
+scenarios:
+  - name: http
+    mock_servers: [{name: m, routes: [{method: POST, path: /y}]}]
+    steps:
+      - http: {runner: api, method: POST, path: "${m.url}/y", body_file: beside.txt}
+```
+_Fixture `mock.atago.yaml`:_
+```text
+version: "1"
+suite: {name: mock}
+runners: {api: {type: http}}
+scenarios:
+  - name: mock
+    mock_servers: [{name: m, routes: [{method: GET, path: /x, body_file: made.txt}]}]
+    steps:
+      - fixture: {path: made.txt, content: x}
+      - http: {runner: api, method: GET, path: "${m.url}/x"}
+      - assert:
+          status: 500
+          body:
+            contains:
+              - "mock route body_file resolves a relative path against the spec's directory"
+              - "mock route body_file reads beside the spec, not the workdir; commit the file next to the spec."
+```
+#### When
+```shell
+${atago} run http.atago.yaml
+${atago} run mock.atago.yaml
+```
+#### Then
+- after `${atago} run http.atago.yaml`:
+  - stdout contains `http.body_file "beside.txt": no such file; http.body_file resolves a relative path against the scenario workdir`
+- after `${atago} run mock.atago.yaml`:
+  - exit code is `0`
 
 ## atago self-hosting / line selector
 Source: `test/e2e/atago/line.atago.yaml`
@@ -18006,6 +18119,15 @@ _expected stdout:_
 a
 b
 ```
+### Scenario: not_equals_bytes passes on a CRLF-only difference that not_equals calls equal
+#### When
+```shell
+printf 'a\r\n'
+```
+#### Then
+- stdout does not equal exact bytes
+- stdout equals an exact value
+
 ### Scenario: contains a multibyte substring inside a longer line
 #### When
 ```shell

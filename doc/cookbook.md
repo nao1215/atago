@@ -145,11 +145,11 @@ A `file:` assertion takes the same matchers as `stdout:`, and several of them
 in one block all have to hold. The text matchers (`contains`, `not_contains`,
 `matches`, `not_matches`) combine, `exists` and `executable` combine with a
 content matcher, and `line: N` narrows the matchers to one line. The text
-matchers and `not_equals` read a file as written, CRLF and a trailing newline
-included. `equals_bytes` compares the whole file byte for byte. `equals` on a
-file still does too, but warns (ATG2109): from v1.0.0 it ignores CRLF and one
-trailing newline, as on `stdout:`, so write `equals_bytes` for a byte-exact
-check. `mode: "0600"`
+matchers read a file as written, CRLF and a trailing newline included.
+`equals_bytes` and `not_equals_bytes` compare the whole file byte for byte.
+`equals` and `not_equals` on a file still do too, but warn (ATG2109): from
+v1.0.0 they ignore CRLF and one trailing newline, as on `stdout:`, so write the
+`_bytes` form for a byte-exact check. `mode: "0600"`
 compares the permission bits exactly (POSIX only; skip the step on Windows),
 where `executable` asks only whether the file runs.
 

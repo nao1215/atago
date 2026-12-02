@@ -42,6 +42,16 @@ scenarios:
           stdout:
             contains: "did not equal the expected bytes exactly"
 
+  - name: not_equals_bytes passes on a CRLF-only difference that not_equals calls equal
+    steps:
+      - run: {shell: true, command: "printf 'a\\r\\n'"}
+      - assert:
+          stdout:
+            not_equals_bytes: "a\n"
+      - assert:
+          stdout:
+            equals: "a"
+
   - name: contains a multibyte substring inside a longer line
     steps:
       - run: {shell: true, command: "printf 'café ☕ の résumé\\n'"}
