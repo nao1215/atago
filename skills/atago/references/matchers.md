@@ -25,13 +25,10 @@ scenarios:
             not_contains: [error, panic]
             matches: '[0-9]+\.[0-9]+\.[0-9]+'
       # equals is the whole stream, with CRLF read as LF and one trailing
-      # newline ignored. equals_bytes compares the bytes as captured.
+      # newline ignored; equals_bytes compares the bytes as captured.
       - assert:
           stdout:
             equals: release 1.2.3 ready
-      - assert:
-          stdout:
-            equals_bytes: "release 1.2.3 ready\n"
       # line narrows the stream to one 1-based line before matching.
       - assert:
           stdout:
@@ -70,10 +67,17 @@ scenarios:
             contains: ada
             not_contains: error
       # A whole-file comparison is byte for byte: equals_bytes, not_equals_bytes.
+      - fixture:
+          path: out/crlf.txt
+          content: "a\r\n"
       - assert:
           file:
-            path: out/report.json
-            not_equals_bytes: ""
+            path: out/crlf.txt
+            equals_bytes: "a\r\n"
+      - assert:
+          file:
+            path: out/crlf.txt
+            not_equals_bytes: "a\n"
       # json takes a JSONPath and a check, or a list of them. A lower bound
       # (gt/gte) and an upper bound (lt/lte) can bound a range together.
       - assert:
