@@ -96,7 +96,7 @@ In either family a lower and an upper bound may be set together to bound a range
 
 A key that is renamed keeps its old spelling as a deprecated alias. A deprecated key keeps working, with the same meaning, at least until atago v1.0.0. Using one prints a warning (ATG2109) and never changes a result or an exit code.
 
-The warning goes to standard error once for each place the key is written, as `file:line:col: warning: ATG2109: "old" is deprecated; use "new" instead`, and under `--ci` too it stays a warning. The machine reports carry it as well: `warnings` in the JSON report, a `::warning` annotation on the line in `gha`, a `#` comment in `tap`, and the suite's `system-err` in `junit`. `atago explain` and `atago doc` name each deprecated key a spec uses, with its replacement. In the tables below, a deprecated key is marked **Deprecated** and its description names the key to use instead.
+The warning is printed when the specs load, before the first scenario runs, once for each place the key is written, as `file:line:col: warning: ATG2109: "old" is deprecated; use "new" instead`, and under `--ci` too it stays a warning. The run closes standard error with one line counting the warnings per code, such as `atago run: warnings: 3 (ATG2109: 2, ATG2110: 1)`, and prints no such line when there are none. A human sees each warning once: under `--report gha` it is only the `::warning` annotation on the line, and the count is a `::notice` annotation, with nothing on standard error; every other format prints the line on standard error. `tap` keeps no copy in the stream, since TAP consumers often drop comments. The JSON report's `warnings` array and the suite's `system-err` in `junit` carry the warnings as data for tools. `atago explain` and `atago doc` name each deprecated key a spec uses, with its replacement. In the tables below, a deprecated key is marked **Deprecated** and its description names the key to use instead.
 
 | Deprecated key | Use instead | Deprecated in |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ A key can also keep its name and change what it does at v1.0.0. Until then it wo
 | `file.equals` → `equals_bytes` | compares the bytes exactly | compares with CRLF read as LF and one trailing newline ignored, as `equals` on `stdout` does | `equals_bytes` | v0.31.0 |
 | `file.not_equals` → `not_equals_bytes` | fails only on identical bytes | compares with CRLF read as LF and one trailing newline ignored, so content that differs only in line endings counts as equal and the check fails where it passed before | `not_equals_bytes` | v0.31.0 |
 
-After the change, `equals` and `not_equals` mean the same on every target (`stdout`, `stderr`, `body`, `file`, ...), and `equals_bytes` and `not_equals_bytes` are the byte-exact comparisons on every target. `equals_file`, which compares two files, stays byte-exact.
+Today, on `stdout`, `stderr`, `body`, and the other streams, `equals`/`not_equals` read CRLF as LF and ignore one trailing newline, and on a `file:` they still compare the bytes exactly until v1.0.0. From v1.0.0, `equals` and `not_equals` mean the same on every target (`stdout`, `stderr`, `body`, `file`, ...), and `equals_bytes` and `not_equals_bytes` are the byte-exact comparisons on every target. `equals_file`, which compares two files, stays byte-exact.
 
 ### Matchers that say little
 

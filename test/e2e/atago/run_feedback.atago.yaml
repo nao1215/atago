@@ -1,0 +1,234 @@
+version: "1"
+
+suite:
+  name: atago self-hosting / run feedback
+
+# What a run tells a human beyond pass and fail: warnings at load time and
+# their count at the end, each warning shown once per format, an earlier
+# step's non-zero exit next to the failure it caused, the document a JSON
+# path missed, the failed check count, and a progress line for a quiet log.
+# Every inner spec drives only atago and files, so this runs under cmd.exe.
+scenarios:
+  - name: warnings print before the run and a count closes stderr
+    steps:
+      - fixture:
+          path: old.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: writes the old key
+                steps:
+                  - fixture: {file: in.txt, content: hi}
+                  - assert: {file: {path: in.txt, contains: hi}}
+      # --verbose traces each scenario on stderr under a machine report, so
+      # the warning, the trace, and the summary share one stream in order.
+      - run: {command: "${atago} run --verbose --report json old.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stderr:
+            matches: '(?s)^old\.atago\.yaml:6:19: warning: ATG2109: .*writes the old key.*\natago run: warnings: 1 \(ATG2109: 1\)\n$'
+      - assert:
+          stderr:
+            contains: 'warning: ATG2109'
+            count: 1
+
+  - name: a run without warnings prints no count
+    steps:
+      - fixture:
+          path: new.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: clean
+                steps:
+                  - fixture: {path: in.txt, content: hi}
+      - run: {command: "${atago} run new.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stderr: {not_contains: "warnings:"}
+
+  - name: under gha a warning is the annotation alone and the count a notice
+    steps:
+      - fixture:
+          path: old.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: writes the old key
+                steps:
+                  - fixture: {file: in.txt, content: hi}
+      - run: {command: "${atago} run --report gha old.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stderr: {not_contains: "ATG2109"}
+      - assert:
+          stdout:
+            contains: '::warning file=old.atago.yaml,line=6,col=19,title=ATG2109'
+            count: 1
+      - assert:
+          stdout:
+            contains: '::notice title=atago warnings::warnings: 1 (ATG2109: 1)'
+
+  - name: under tap a warning is the stderr line alone
+    steps:
+      - fixture:
+          path: old.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: writes the old key
+                steps:
+                  - fixture: {file: in.txt, content: hi}
+      - run: {command: "${atago} run --report tap old.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout: {not_contains: "ATG2109"}
+          stderr:
+            contains: 'old.atago.yaml:6:19: warning: ATG2109'
+            count: 1
+
+  - name: a failure names the earlier step that exited non-zero unchecked
+    steps:
+      # Step 0 runs atago on a spec that does not exist: exit 3, nothing
+      # checks it. Step 1 succeeds and step 2's assertion fails, so the
+      # failure is explained by step 0, not by the assertion.
+      - fixture:
+          path: build.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: uses the build
+                steps:
+                  - run: {command: '${atago} run missing.atago.yaml'}
+                  - run: {command: '${atago} version'}
+                  - assert: {stdout: {contains: built}}
+      - run: {command: "${atago} run build.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: |
+              Earlier step:
+                step 0 (run) exited with code 3, and no exit_code assertion checks it
+      - assert:
+          stdout:
+            contains: 'ATG3201: cannot access "missing.atago.yaml"'
+      - assert:
+          stdout:
+            contains: 'Run with --verbose to see the output of every step.'
+      # The machine formats carry it in their failure text.
+      - run: {command: "${atago} run --report junit build.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout: {contains: "step 0 (run) exited with code 3"}
+
+  - name: an exit the spec checks gets no earlier-step note
+    steps:
+      - fixture:
+          path: checked.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: expects the failure
+                steps:
+                  - run: {command: '${atago} run missing.atago.yaml'}
+                  - assert: {exit_code: 3}
+                  - run: {command: '${atago} version'}
+                  - assert: {stdout: {contains: built}}
+      - run: {command: "${atago} run checked.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout: {not_contains: "Earlier step"}
+
+  - name: a JSON path that selects nothing shows the document
+    steps:
+      - fixture:
+          path: miss.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: misspelled key
+                steps:
+                  - fixture: {path: doc.json, content: '{"user": {"name": "alice"}}'}
+                  - assert: {file: {path: doc.json, json: {path: $.user.nmae, exists: true}}}
+      - run: {command: "${atago} run miss.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: |
+              Actual:
+                no match in:
+                {"user": {"name": "alice"}}
+
+  - name: the summary counts failed checks when they outnumber failed scenarios
+    steps:
+      - fixture:
+          path: two.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: two checks fail
+                steps:
+                  - run: {command: '${atago} version'}
+                  - assert: {stdout: {contains: one}}
+                  - assert: {stdout: {contains: two}}
+              - name: passes
+                steps:
+                  - run: {command: '${atago} version'}
+      - run: {command: "${atago} run two.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "FAILED  2 scenarios (2 failed checks): 1 passed, 1 failed, 0 errored, 0 skipped"
+
+  - name: a quiet run prints a progress line on stderr
+    tags: [slow]
+    steps:
+      # The inner scenario waits 31s between two attempts and writes nothing
+      # meanwhile: stderr is a pipe here, so after 30 quiet seconds atago says
+      # what is running. stdout carries only the JSON report.
+      - fixture:
+          path: quiet.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: waits quietly
+                steps:
+                  - run:
+                      command: '${atago} version'
+                      retry:
+                        times: 2
+                        interval: 31s
+                        until: {stdout: {contains: never}}
+      - run:
+          command: "${atago} run --report json quiet.atago.yaml"
+          timeout: 120s
+      - assert:
+          stderr:
+            matches: 'atago: 0/1 scenarios done, running: waits quietly, 3[01]s elapsed\n'
+            count: 1
+          stdout: {not_contains: "scenarios done"}
+
+  - name: a short run prints no progress line
+    steps:
+      - fixture:
+          path: short.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: quick
+                steps:
+                  - run: {command: '${atago} version'}
+      - run: {command: "${atago} run --report json short.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stderr: {not_contains: "scenarios done"}
