@@ -29,6 +29,13 @@ func checkScreenImages(si *spec.ScreenImages, images []runner.TerminalImage, env
 			Hint:     noImagesHint(images),
 		}
 	}
+	if si.MaxCount != nil && len(images) > *si.MaxCount {
+		return &CheckResult{
+			Desc:     fmt.Sprintf("assert screen shows at most %d image(s)", *si.MaxCount),
+			Expected: fmt.Sprintf("at most %d image(s)", *si.MaxCount),
+			Actual:   drawn,
+		}
+	}
 	for i := range si.Contains {
 		entry := &si.Contains[i]
 		var last *CheckResult

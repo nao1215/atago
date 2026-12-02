@@ -2442,7 +2442,12 @@
                       "min_count": {
                         "type": "integer",
                         "minimum": 0,
-                        "description": "Minimum number of images on screen."
+                        "description": "Minimum number of images on screen, inclusive."
+                      },
+                      "max_count": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Maximum number of images on screen, inclusive. `max_count: 0` asserts that no image is drawn. Not combinable with count."
                       },
                       "contains": {
                         "type": "array",
@@ -2538,15 +2543,29 @@
                           "string",
                           "number",
                           "boolean"
-                        ]
+                        ],
+                        "description": "How long to observe new distinct frames for min_frames, max_frames, min_fps, and max_fps."
                       },
                       "min_frames": {
                         "type": "integer",
-                        "minimum": 1
+                        "minimum": 1,
+                        "description": "Fewest distinct frames that must arrive in `window`, inclusive."
+                      },
+                      "max_frames": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 999999,
+                        "description": "Most distinct frames that may arrive in `window`, inclusive. `max_frames: 0` asserts that the image holds still."
                       },
                       "min_fps": {
                         "type": "number",
-                        "exclusiveMinimum": 0
+                        "exclusiveMinimum": 0,
+                        "description": "Lowest rate of distinct frames over `window`, in frames per second."
+                      },
+                      "max_fps": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Highest rate of distinct frames over `window`, in frames per second: at most floor(max_fps × window) frames."
                       },
                       "where": {
                         "type": "object",
@@ -2606,7 +2625,13 @@
                             },
                             "min_count": {
                               "type": "integer",
-                              "minimum": 1
+                              "minimum": 1,
+                              "description": "Fewest pictures each block must hold, inclusive."
+                            },
+                            "max_count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "Most pictures each block may hold, inclusive, so a block that draws its picture twice fails."
                             }
                           },
                           "required": [
@@ -3475,7 +3500,12 @@
                                 "min_count": {
                                   "type": "integer",
                                   "minimum": 0,
-                                  "description": "Minimum number of images on screen."
+                                  "description": "Minimum number of images on screen, inclusive."
+                                },
+                                "max_count": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Maximum number of images on screen, inclusive. `max_count: 0` asserts that no image is drawn. Not combinable with count."
                                 },
                                 "contains": {
                                   "type": "array",
@@ -3571,15 +3601,29 @@
                                     "string",
                                     "number",
                                     "boolean"
-                                  ]
+                                  ],
+                                  "description": "How long to observe new distinct frames for min_frames, max_frames, min_fps, and max_fps."
                                 },
                                 "min_frames": {
                                   "type": "integer",
-                                  "minimum": 1
+                                  "minimum": 1,
+                                  "description": "Fewest distinct frames that must arrive in `window`, inclusive."
+                                },
+                                "max_frames": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 999999,
+                                  "description": "Most distinct frames that may arrive in `window`, inclusive. `max_frames: 0` asserts that the image holds still."
                                 },
                                 "min_fps": {
                                   "type": "number",
-                                  "exclusiveMinimum": 0
+                                  "exclusiveMinimum": 0,
+                                  "description": "Lowest rate of distinct frames over `window`, in frames per second."
+                                },
+                                "max_fps": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "description": "Highest rate of distinct frames over `window`, in frames per second: at most floor(max_fps × window) frames."
                                 },
                                 "where": {
                                   "type": "object",
@@ -3639,7 +3683,13 @@
                                       },
                                       "min_count": {
                                         "type": "integer",
-                                        "minimum": 1
+                                        "minimum": 1,
+                                        "description": "Fewest pictures each block must hold, inclusive."
+                                      },
+                                      "max_count": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "description": "Most pictures each block may hold, inclusive, so a block that draws its picture twice fails."
                                       }
                                     },
                                     "required": [
@@ -5443,7 +5493,12 @@
             "min_count": {
               "type": "integer",
               "minimum": 0,
-              "description": "Minimum number of images on screen."
+              "description": "Minimum number of images on screen, inclusive."
+            },
+            "max_count": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Maximum number of images on screen, inclusive. `max_count: 0` asserts that no image is drawn. Not combinable with count."
             },
             "contains": {
               "type": "array",
@@ -5540,15 +5595,29 @@
                 "string",
                 "number",
                 "boolean"
-              ]
+              ],
+              "description": "How long to observe new distinct frames for min_frames, max_frames, min_fps, and max_fps."
             },
             "min_frames": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "description": "Fewest distinct frames that must arrive in `window`, inclusive."
+            },
+            "max_frames": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999999,
+              "description": "Most distinct frames that may arrive in `window`, inclusive. `max_frames: 0` asserts that the image holds still."
             },
             "min_fps": {
               "type": "number",
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "description": "Lowest rate of distinct frames over `window`, in frames per second."
+            },
+            "max_fps": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Highest rate of distinct frames over `window`, in frames per second: at most floor(max_fps × window) frames."
             },
             "where": {
               "type": "object",
@@ -5608,7 +5677,13 @@
                   },
                   "min_count": {
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 1,
+                    "description": "Fewest pictures each block must hold, inclusive."
+                  },
+                  "max_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Most pictures each block may hold, inclusive, so a block that draws its picture twice fails."
                   }
                 },
                 "required": [

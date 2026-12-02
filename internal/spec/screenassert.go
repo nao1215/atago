@@ -2,7 +2,9 @@ package spec
 
 import (
 	"fmt"
+	"math"
 	"strings"
+	"time"
 )
 
 // ScreenAssert is the rendered-terminal assertion target (#27, #382): the
@@ -42,13 +44,19 @@ type ScreenImages struct {
 	Where  *ImageRegion `yaml:"where,omitempty"`
 	Within *ImageRegion `yaml:"within,omitempty"`
 	// Window observes new distinct image contents for a fixed duration.
+	// MinFrames/MaxFrames bound how many distinct frames arrive in it, and
+	// MinFPS/MaxFPS bound the same count divided by the window.
 	Window    string   `yaml:"window,omitempty"`
 	MinFrames *int     `yaml:"min_frames,omitempty"`
+	MaxFrames *int     `yaml:"max_frames,omitempty"`
 	MinFPS    *float64 `yaml:"min_fps,omitempty"`
+	MaxFPS    *float64 `yaml:"max_fps,omitempty"`
 	// Count is the exact number of recorded images, or placements with Visible.
 	Count *int `yaml:"count,omitempty"`
-	// MinCount is the minimum number of recorded images, or placements with Visible.
+	// MinCount and MaxCount bound the number of recorded images, or placements
+	// with Visible, inclusively.
 	MinCount *int `yaml:"min_count,omitempty"`
+	MaxCount *int `yaml:"max_count,omitempty"`
 	// Contains lists images that must be among those on screen: an entry holds
 	// when at least one of them meets every constraint the entry sets. Matching
 	// is by content rather than position because a program that loads images
@@ -94,7 +102,11 @@ func (si *ScreenImages) Describe() string {
 		parts = append(parts, "currently visible placements")
 	}
 	for _, r := range si.Regions {
-		parts = append(parts, fmt.Sprintf("at least %d image(s) after each /%s/ before /%s/", r.MinCount, r.After, r.Before))
+		n := fmt.Sprintf("at least %d", r.MinCount)
+		if r.MaxCount != nil {
+			n = fmt.Sprintf("%d to %d", r.MinCount, *r.MaxCount)
+		}
+		parts = append(parts, fmt.Sprintf("%s image(s) after each /%s/ before /%s/", n, r.After, r.Before))
 	}
 	if si.Where != nil {
 		parts = append(parts, fmt.Sprintf("images in region %+v", *si.Where))
@@ -105,14 +117,23 @@ func (si *ScreenImages) Describe() string {
 	if si.MinFrames != nil {
 		parts = append(parts, fmt.Sprintf("at least %d distinct frames over %s", *si.MinFrames, si.Window))
 	}
+	if si.MaxFrames != nil {
+		parts = append(parts, fmt.Sprintf("at most %d distinct frames over %s", *si.MaxFrames, si.Window))
+	}
 	if si.MinFPS != nil {
 		parts = append(parts, fmt.Sprintf("at least %g distinct frames/s over %s", *si.MinFPS, si.Window))
+	}
+	if si.MaxFPS != nil {
+		parts = append(parts, fmt.Sprintf("at most %g distinct frames/s over %s", *si.MaxFPS, si.Window))
 	}
 	if si.Count != nil {
 		parts = append(parts, "exactly "+itoa(*si.Count)+" image(s)")
 	}
 	if si.MinCount != nil {
 		parts = append(parts, "at least "+itoa(*si.MinCount)+" image(s)")
+	}
+	if si.MaxCount != nil {
+		parts = append(parts, "at most "+itoa(*si.MaxCount)+" image(s)")
 	}
 	for i := range si.Contains {
 		parts = append(parts, "an image "+si.Contains[i].Describe())
@@ -237,4 +258,33 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(digits)
+}
+
+// Temporal reports whether the check observes frames over a window rather
+// than one screen.
+func (si *ScreenImages) Temporal() bool {
+	return si.MinFrames != nil || si.MaxFrames != nil || si.MinFPS != nil || si.MaxFPS != nil
+}
+
+// FrameBounds resolves the frame bounds over a window of the given length into
+// the fewest distinct frames that pass (0 when nothing asks for a minimum) and
+// the most that pass (-1 when nothing caps them).
+func (si *ScreenImages) FrameBounds(window time.Duration) (least, most int) {
+	most = -1
+	if si.MinFrames != nil {
+		least = *si.MinFrames
+	}
+	if si.MinFPS != nil {
+		least = max(least, int(math.Ceil(*si.MinFPS*window.Seconds())))
+	}
+	if si.MaxFrames != nil {
+		most = *si.MaxFrames
+	}
+	if si.MaxFPS != nil {
+		capped := int(math.Floor(*si.MaxFPS * window.Seconds()))
+		if most < 0 || capped < most {
+			most = capped
+		}
+	}
+	return least, most
 }

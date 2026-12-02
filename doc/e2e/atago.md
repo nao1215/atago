@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-98 suites · 775 scenarios
+98 suites · 777 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -691,11 +691,12 @@
 - [atago self-hosting / screen_geometry](#atago-self-hosting--screen_geometry) — 2 scenarios
   - [screen_geometry succeeds through the CLI](#scenario-screen_geometry-succeeds-through-the-cli)
   - [incorrect expected grapheme width fails](#scenario-incorrect-expected-grapheme-width-fails)
-- [atago self-hosting / screen_image_regions](#atago-self-hosting--screen_image_regions) — 4 scenarios
+- [atago self-hosting / screen_image_regions](#atago-self-hosting--screen_image_regions) — 5 scenarios
   - [screen_image_regions succeeds through the CLI](#scenario-screen_image_regions-succeeds-through-the-cli)
   - [a missing thumbnail cannot borrow another blocks image](#scenario-a-missing-thumbnail-cannot-borrow-another-blocks-image)
   - [kitty placeholders count in live waits and final regions](#scenario-kitty-placeholders-count-in-live-waits-and-final-regions)
   - [a kitty placeholder copy cannot satisfy another blocks minimum](#scenario-a-kitty-placeholder-copy-cannot-satisfy-another-blocks-minimum)
+  - [max_count catches a block that draws its picture twice](#scenario-max_count-catches-a-block-that-draws-its-picture-twice)
 - [atago self-hosting / security](#atago-self-hosting--security) — 9 scenarios
   - [retry keeps a security violation from an earlier attempt](#scenario-retry-keeps-a-security-violation-from-an-earlier-attempt)
   - [repeat keeps a security violation from a later iteration](#scenario-repeat-keeps-a-security-violation-from-a-later-iteration)
@@ -830,9 +831,10 @@
   - [a failing setup errors every scenario and none runs (exit 4)](#scenario-a-failing-setup-errors-every-scenario-and-none-runs-exit-4)
   - [a suite service starts once and its store reaches every scenario](#scenario-a-suite-service-starts-once-and-its-store-reaches-every-scenario)
   - [a failing suite teardown is loud but does not flip the verdict](#scenario-a-failing-suite-teardown-is-loud-but-does-not-flip-the-verdict)
-- [atago self-hosting / terminal_images](#atago-self-hosting--terminal_images) — 2 scenarios
+- [atago self-hosting / terminal_images](#atago-self-hosting--terminal_images) — 3 scenarios
   - [terminal_images succeeds through the CLI](#scenario-terminal_images-succeeds-through-the-cli)
   - [a picture crossing the panel border fails](#scenario-a-picture-crossing-the-panel-border-fails)
+  - [maximum bounds cap the images and the frames](#scenario-maximum-bounds-cap-the-images-and-the-frames)
 - [atago self-hosting / step timeouts (suite default + escape hatch)](#atago-self-hosting--step-timeouts-suite-default--escape-hatch) — 11 scenarios
   - [suite.timeout kills a hanging step and the hint names it](#scenario-suitetimeout-kills-a-hanging-step-and-the-hint-names-it)
   - [a step timeout beats the suite timeout and the hint says run.timeout](#scenario-a-step-timeout-beats-the-suite-timeout-and-the-hint-says-runtimeout)
@@ -15765,6 +15767,44 @@ ${atago} run --report console missing.atago.yaml
 - exit code is `1`
 - stdout contains `got 1 images, need at least 2`
 
+### Scenario: max_count catches a block that draws its picture twice
+_skipped on Windows_
+#### Given
+- Fixture file `twice.atago.yaml` is created.
+
+#### Inputs
+_Fixture `twice.atago.yaml`:_
+```text
+version: "1"
+suite: {name: one picture per block}
+scenarios:
+  - name: the second post draws two thumbnails
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: posts.sh
+          content: |
+            printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+            printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
+            printf '\033[5;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=2,q=2;AAAB\033\\'
+            printf '\033[6;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=3,q=2;AAAC\033\\'
+            read -r done
+      - pty:
+          command: sh posts.sh
+          graphics: kitty
+          rows: 10
+          cols: 30
+          session:
+… (truncated, 10 more lines)
+```
+#### When
+```shell
+${atago} run --report console twice.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `got 2 images, allow at most 1`
+
 ## atago self-hosting / security
 Source: `test/e2e/atago/security.atago.yaml`
 ### Scenario: retry keeps a security violation from an earlier attempt
@@ -18854,6 +18894,74 @@ ${atago} run --report console check.atago.yaml
 #### Then
 - exit code is `1`
 - stdout contains `spills outside the region`
+
+### Scenario: maximum bounds cap the images and the frames
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+- Fixture file `over.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: image maximums}
+scenarios:
+  - name: two frames fit under max_frames and max_count
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: frames.sh
+          content: |
+            printf ready
+            read -r start
+            sleep 0.1
+            printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAB\033\\'
+            printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAC\033\\'
+            read -r done
+      - pty:
+          command: sh frames.sh
+          graphics: kitty
+          timeout: 5s
+          session:
+… (truncated, 13 more lines)
+```
+_Fixture `over.atago.yaml`:_
+```text
+version: "1"
+suite: {name: image maximums}
+scenarios:
+  - name: two frames break max_frames 1
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: frames.sh
+          content: |
+            printf ready
+            read -r start
+            sleep 0.1
+            printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAB\033\\'
+            printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAC\033\\'
+            read -r done
+      - pty:
+          command: sh frames.sh
+          graphics: kitty
+          timeout: 5s
+          session:
+… (truncated, 8 more lines)
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+${atago} run --report console over.atago.yaml
+```
+#### Then
+- after `${atago} run --report json inner.atago.yaml`:
+  - exit code is `0`
+  - stdout at `$.suites[0].status` equals `passed`
+- after `${atago} run --report console over.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `at most 1 distinct frames over 500ms`, `2 distinct frames`
 
 ## atago self-hosting / step timeouts (suite default + escape hatch)
 Source: `test/e2e/atago/timeouts.atago.yaml`

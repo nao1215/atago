@@ -38,7 +38,7 @@ func validateScreen(add addFunc, where string, sa *spec.ScreenAssert) {
 }
 
 func validateScreenImages(add addFunc, where string, si *spec.ScreenImages) {
-	if si.Count == nil && si.MinCount == nil && len(si.Contains) == 0 && si.Within == nil && si.Where == nil && si.MinFrames == nil && si.MinFPS == nil && len(si.Regions) == 0 {
+	if si.Count == nil && si.MinCount == nil && si.MaxCount == nil && len(si.Contains) == 0 && si.Within == nil && si.Where == nil && !si.Temporal() && len(si.Regions) == 0 {
 		add(diag.ChooseAtLeastOne, "%s needs at least one of count/min_count/contains", where)
 	}
 	validateImageRegion(add, where, si)
@@ -49,17 +49,26 @@ func validateScreenImages(add addFunc, where string, si *spec.ScreenImages) {
 		if r.MinCount < 1 {
 			add(diag.OutOfRange, "%s.min_count must be positive", rw)
 		}
+		if r.MaxCount != nil && *r.MaxCount < r.MinCount {
+			add(diag.EmptyInterval, "%s: min_count %d exceeds max_count %d", rw, r.MinCount, *r.MaxCount)
+		}
 	}
 	for _, c := range []struct {
 		name string
 		v    *int
-	}{{"count", si.Count}, {"min_count", si.MinCount}} {
+	}{{"count", si.Count}, {"min_count", si.MinCount}, {"max_count", si.MaxCount}} {
 		if c.v != nil && *c.v < 0 {
 			add(diag.NegativeValue, "%s.%s must be >= 0 (got %d)", where, c.name, *c.v)
 		}
 	}
 	if si.Count != nil && si.MinCount != nil {
 		add(diag.ExclusiveKeys, "%s: set count or min_count, not both", where)
+	}
+	if si.Count != nil && si.MaxCount != nil {
+		add(diag.ExclusiveKeys, "%s: set count or max_count, not both", where)
+	}
+	if si.MinCount != nil && si.MaxCount != nil && *si.MinCount > *si.MaxCount {
+		add(diag.EmptyInterval, "%s: min_count %d exceeds max_count %d", where, *si.MinCount, *si.MaxCount)
 	}
 	for i := range si.Contains {
 		ew := fmt.Sprintf("%s.contains[%d]", where, i)
@@ -123,15 +132,20 @@ func validateImageRegion(add addFunc, where string, si *spec.ScreenImages) {
 			add(diag.OutOfRange, "%s.%s needs positive row, col, rows, and cols, or contains", where, regionKey)
 		}
 	}
-	temporal := si.MinFrames != nil || si.MinFPS != nil
+	validateFrameWindow(add, where, si)
+}
+
+// validateFrameWindow checks the frame bounds observed over a window.
+func validateFrameWindow(add addFunc, where string, si *spec.ScreenImages) {
+	temporal := si.Temporal()
 	if temporal && si.Window == "" {
-		add(diag.RequiredKey, "%s.window is required with min_frames/min_fps", where)
+		add(diag.RequiredKey, "%s.window is required with min_frames/min_fps/max_frames/max_fps", where)
 	}
 	if si.Window != "" && !temporal {
-		add(diag.RequiredKey, "%s.window needs min_frames or min_fps", where)
+		add(diag.RequiredKey, "%s.window needs min_frames, min_fps, max_frames, or max_fps", where)
 	}
 	if temporal && si.Within == nil && si.Where == nil {
-		add(diag.RequiredKey, "%s.where or within is required with min_frames/min_fps", where)
+		add(diag.RequiredKey, "%s.where or within is required with min_frames/min_fps/max_frames/max_fps", where)
 	}
 	positiveDuration(add, where+".window", si.Window, "", "")
 	validateFrameBudget(add, where, si)
@@ -141,14 +155,38 @@ func validateImageRegion(add addFunc, where string, si *spec.ScreenImages) {
 	if si.MinFPS != nil && (*si.MinFPS <= 0 || math.IsNaN(*si.MinFPS) || math.IsInf(*si.MinFPS, 0)) {
 		add(diag.OutOfRange, "%s.min_fps must be positive and finite", where)
 	}
+	// A maximum may be 0: no new frame at all over the window is the contract
+	// of an image that must hold still.
+	if si.MaxFrames != nil && (*si.MaxFrames < 0 || *si.MaxFrames >= 1000000) {
+		add(diag.OutOfRange, "%s.max_frames must be between 0 and 999999", where)
+	}
+	if si.MaxFPS != nil && (*si.MaxFPS < 0 || math.IsNaN(*si.MaxFPS) || math.IsInf(*si.MaxFPS, 0)) {
+		add(diag.OutOfRange, "%s.max_fps must be >= 0 and finite", where)
+	}
+	if si.MinFrames != nil && si.MaxFrames != nil && *si.MinFrames > *si.MaxFrames {
+		add(diag.EmptyInterval, "%s: min_frames %d exceeds max_frames %d", where, *si.MinFrames, *si.MaxFrames)
+	}
+	if si.MinFPS != nil && si.MaxFPS != nil && *si.MinFPS > *si.MaxFPS {
+		add(diag.EmptyInterval, "%s: min_fps %g exceeds max_fps %g", where, *si.MinFPS, *si.MaxFPS)
+	}
 }
 
 func validateFrameBudget(add addFunc, where string, si *spec.ScreenImages) {
-	if si.MinFPS == nil {
+	window, err := time.ParseDuration(si.Window)
+	if err != nil {
 		return
 	}
-	window, err := time.ParseDuration(si.Window)
-	if err == nil && *si.MinFPS*window.Seconds() > 1000000 {
+	if si.MinFPS != nil && *si.MinFPS*window.Seconds() > 1000000 {
 		add(diag.OutOfRange, "%s.min_fps times window must not require more than 1000000 distinct frames", where)
+	}
+	if si.MaxFPS != nil && *si.MaxFPS*window.Seconds() >= 1000000 {
+		add(diag.OutOfRange, "%s.max_fps times window must allow fewer than 1000000 distinct frames", where)
+	}
+	// Each pair is checked above; this catches a minimum and a maximum of the
+	// other kind (min_fps with max_frames) that no frame count meets.
+	pairInverted := si.MinFrames != nil && si.MaxFrames != nil && *si.MinFrames > *si.MaxFrames ||
+		si.MinFPS != nil && si.MaxFPS != nil && *si.MinFPS > *si.MaxFPS
+	if least, most := si.FrameBounds(window); most >= 0 && least > most && window > 0 && !pairInverted {
+		add(diag.EmptyInterval, "%s: over %s the frame bounds need at least %d and at most %d distinct frames, so nothing can satisfy them", where, si.Window, least, most)
 	}
 }

@@ -184,3 +184,45 @@ scenarios:
           exit_code: 1
           stdout:
             contains: got 1 images, need at least 2
+
+  - name: max_count catches a block that draws its picture twice
+    skip: {os: windows}
+    steps:
+      - fixture:
+          file: twice.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: one picture per block}
+            scenarios:
+              - name: the second post draws two thumbnails
+                skip: {os: windows}
+                steps:
+                  - fixture:
+                      file: posts.sh
+                      content: |
+                        printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+                        printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
+                        printf '\033[5;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=2,q=2;AAAB\033\\'
+                        printf '\033[6;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=3,q=2;AAAC\033\\'
+                        read -r done
+                  - pty:
+                      command: sh posts.sh
+                      graphics: kitty
+                      rows: 10
+                      cols: 30
+                      session:
+                        - expect_screen:
+                            images:
+                              regions:
+                                - {after: '^Post ', before: '^Footer', min_count: 1}
+                        - send: "done\n"
+                  - assert:
+                      screen:
+                        images:
+                          regions:
+                            - {after: '^Post ', before: '^Footer', min_count: 1, max_count: 1}
+      - run: {command: '${atago} run --report console twice.atago.yaml'}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "got 2 images, allow at most 1"

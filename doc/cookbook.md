@@ -3545,7 +3545,9 @@ A region is either `{row: 2, col: 3, rows: 8, cols: 20}`, using 1-based cell coo
 
 Use `min_count: 1` when a picture must exist: placement constraints alone allow zero pictures, while unknown or unsupported placements fail explicitly whenever they are encountered.
 
-In `expect_screen.images`, `window` observes new image presentations for a complete positive duration and requires at least one of `min_frames` or `min_fps`; a region is required, `min_frames` counts distinct decoded image contents, and `min_fps` is that count divided by the requested window in seconds.
+Use `max_count` to cap the pictures (`max_count: 0` asserts that none is drawn), and `max_count` on a `regions` entry to catch a block that draws its picture twice.
+
+In `expect_screen.images`, `window` observes new image presentations for a complete positive duration and requires at least one of `min_frames`, `max_frames`, `min_fps`, or `max_fps`; a region is required, the frame bounds count distinct decoded image contents, and the fps bounds are that count divided by the requested window in seconds. All four are inclusive. A maximum caps a program that redraws more than it should: `max_frames: 0` asserts that the image holds still, and `max_fps` caps the frame rate.
 
 Observation starts when the wait begins, using the region resolved from that screen; images already present do not count, identical retransmissions count once, image replacements arriving in one read are all seen, and an image overlapping the chosen region but spilling over its boundary fails even if it is replaced before the next screen poll.
 
@@ -3569,6 +3571,7 @@ scenarios:
                   window: 2s
                   min_frames: 10
                   min_fps: 5
+                  max_fps: 60
             - send: q
 ```
 

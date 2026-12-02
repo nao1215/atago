@@ -118,6 +118,8 @@ func TestScreenImagesPerBlock(t *testing.T) {
 		{"image on header", []runner.TerminalImage{{Placed: true, Row: 1, Col: 1, Rows: 1, Cols: 1}, second}, rule, "got 0 images"},
 		{"offscreen image", []runner.TerminalImage{{Placed: true, Row: 2, Col: 100, Rows: 1, Cols: 1}, second}, rule, "got 0 images"},
 		{"crosses boundary", []runner.TerminalImage{{Placed: true, Row: 2, Col: 1, Rows: 2, Cols: 1}, second}, rule, "got 0 images"},
+		{"within max_count", []runner.TerminalImage{first, second}, spec.ScreenImageRegion{After: "^post", Before: "^footer", MinCount: 1, MaxCount: intp(1)}, ""},
+		{"a block over max_count", []runner.TerminalImage{first, first, second}, spec.ScreenImageRegion{After: "^post", Before: "^footer", MinCount: 1, MaxCount: intp(1)}, "got 2 images, allow at most 1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
