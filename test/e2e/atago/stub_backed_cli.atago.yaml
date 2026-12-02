@@ -65,14 +65,14 @@ scenarios:
                       exit_code: 0
                       stdout: {equals: "✓ Added API_KEY (test)"}
                       stderr: {empty: true}
-                  - run: {shell: true, command: mytool list}
+                  - run: {command: mytool list}
                   - assert:
                       stdout:
                         json:
                           - {path: "$.items[1].name", equals: TOKEN}
                           - {path: "$.items", length: 2}
                           - {path: "$.count", equals: 2}
-                  - run: {shell: true, command: mytool quiet}
+                  - run: {command: mytool quiet}
                   - assert:
                       stdout: {empty: true}
                   - run: {shell: true, command: mytool bogus}

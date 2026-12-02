@@ -62,6 +62,7 @@ func runSessionExec(ctx context.Context, e *spec.PTYExec, dir string, env []stri
 	}
 	cmd.Dir = dir
 	cmd.Env = env
+	runnercmd.UseEnvPath(cmd)
 	// Killing the command on timeout is not enough to get Run back: a helper run
 	// through the shell leaves grandchildren holding the output pipes open, and
 	// Run waits for those to close. `sh -c 'sleep 30'` bounded at 150ms took the

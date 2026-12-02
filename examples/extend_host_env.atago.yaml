@@ -33,6 +33,13 @@ scenarios:
       - assert:
           stdout:
             equals: stubbed-foo
+      # The same lookup applies without a shell: a bare program name is
+      # resolved on the step's PATH first.
+      - run:
+          command: foo
+      - assert:
+          stdout:
+            equals: stubbed-foo
       - run:
           shell: true
           command: command -v sh # a real tool from the inherited PATH still resolves

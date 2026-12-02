@@ -40,6 +40,7 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 		cmd.Dir = runnercmd.ResolveDir(workdir, p.Cwd)
 	}
 	cmd.Env = env
+	runnercmd.UseEnvPath(cmd)
 	// A fresh session and controlling terminal: the child owns the pty, and
 	// cleanup can still kill the whole tree by the negative process-group pid.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}

@@ -13,6 +13,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Reference the running scenario's name as `${scenario}`, including its matrix or forall row. A matrix key, forall variable, or `store` named `scenario` still takes precedence.
 - Assert that a JSON or YAML path is absent with `exists: false` on a `json`/`yaml` check. `exists: true` passes for any selected value, including null. A failing `exists: false` shows the value the path selected.
 
+### Bug Fixes
+
+- Resolve a bare program name in an argv-form `run`, `pty`, or `service` command on the step's own `PATH` before atago's. A stub directory prepended through `env: {PATH: ...}` was used by `shell: true` steps but ignored without a shell. Windows `pty` steps still resolve on atago's `PATH`.
+
 ### Documentation
 
 - Document that `--artifacts-dir` is never cleared, so two runs into one directory keep both runs' failure files.
