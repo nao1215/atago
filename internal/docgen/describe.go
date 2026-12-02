@@ -100,6 +100,7 @@ var docgenJSONStyle = assertdesc.JSONStyle{
 	Matches: func(s string) string { return "matches " + codeRegex(s) },
 	Length:  func(n int) string { return fmt.Sprintf("has length %d", n) },
 	Compare: func(op string, v any) string { return "is " + code(fmt.Sprintf("%s %v", op, v)) },
+	Exists:  assertdesc.ExistsText,
 	Default: "is checked",
 }
 

@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### New Features
+
+- Assert that a JSON or YAML path is absent with `exists: false` on a `json`/`yaml` check. `exists: true` passes for any selected value, including null. A failing `exists: false` shows the value the path selected.
+
 ## [0.29.1] - 2026-11-29
 
 ### Bug Fixes

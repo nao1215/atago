@@ -122,8 +122,10 @@ func applyJSONMatch(desc string, parsed any, j *spec.JSONAssert) *CheckResult {
 		return jsonCompare(desc, j.Path, nodes, "lte", *j.Lte)
 	case j.HasEquals():
 		return jsonEquals(desc, j.Path, nodes, j.Equals)
+	case j.Exists != nil:
+		return jsonExists(desc, j.Path, nodes, *j.Exists)
 	default:
-		return &CheckResult{Desc: desc, Hint: "json matcher must set equals/matches/length/gt/gte/lt/lte"}
+		return &CheckResult{Desc: desc, Hint: "json matcher must set equals/matches/length/gt/gte/lt/lte/exists"}
 	}
 }
 
@@ -312,6 +314,43 @@ func jsonLength(desc, path string, nodes []any, want int) *CheckResult {
 		Expected: fmt.Sprintf("%s length == %d", path, want),
 		Actual:   fmt.Sprintf("%s length == %d", path, got),
 		Hint:     fmt.Sprintf("length at %s was %d, expected %d", path, got, want),
+	}
+}
+
+// jsonExists asserts whether the path selects anything. Unlike the value
+// matchers it does not go through single: a wildcard path that selects several
+// values exists, and a path that selects none is the passing case of
+// exists: false rather than a failure.
+func jsonExists(desc, path string, nodes []any, want bool) *CheckResult {
+	if want {
+		if len(nodes) > 0 {
+			return pass(desc + " exists")
+		}
+		return &CheckResult{
+			Desc:     desc + " exists",
+			Expected: fmt.Sprintf("a value at %s", path),
+			Actual:   "no match",
+			Hint:     fmt.Sprintf("JSON path %s selected no value", path),
+		}
+	}
+	d := desc + " does not exist"
+	switch len(nodes) {
+	case 0:
+		return pass(d)
+	case 1:
+		return &CheckResult{
+			Desc:     d,
+			Expected: fmt.Sprintf("no value at %s", path),
+			Actual:   fmt.Sprintf("%s = %s", path, displayValue(nodes[0])),
+			Hint:     fmt.Sprintf("JSON path %s selected a value, expected none", path),
+		}
+	default:
+		return &CheckResult{
+			Desc:     d,
+			Expected: fmt.Sprintf("no value at %s", path),
+			Actual:   plural.Count(len(nodes), "match", "matches"),
+			Hint:     fmt.Sprintf("JSON path %s selected %s, expected none", path, plural.Count(len(nodes), "value", "values")),
+		}
 	}
 }
 

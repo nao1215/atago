@@ -3132,3 +3132,58 @@ func TestCheckStream_EarlyEOFHint(t *testing.T) {
 		}
 	})
 }
+
+// TestCheck_JSON_Exists covers the presence matcher: `exists: false` is the
+// only way to say a path selects nothing, and `exists: true` accepts any
+// selected value, JSON null included, which `equals: null` would narrow.
+func TestCheck_JSON_Exists(t *testing.T) {
+	t.Parallel()
+	yes, no := true, false
+	tests := []struct {
+		name    string
+		stdout  string
+		path    string
+		exists  *bool
+		wantOK  bool
+		wantOut string // substring the failure must name
+	}{
+		{name: "absent key with exists false passes", stdout: `{"record":{"text":"x"}}`, path: "$.record.embed", exists: &no, wantOK: true},
+		{name: "absent nested key with exists false passes", stdout: `{"record":{"embed":{"title":"a"}}}`, path: "$.record.embed.thumb", exists: &no, wantOK: true},
+		{name: "present key with exists false fails and shows the value", stdout: `{"record":{"embed":{"title":"a"}}}`, path: "$.record.embed.title", exists: &no, wantOut: `$.record.embed.title = "a"`},
+		{name: "present null with exists false fails", stdout: `{"v":null}`, path: "$.v", exists: &no, wantOut: "$.v = null"},
+		{name: "wildcard selecting values with exists false names the count", stdout: `{"a":[1,2]}`, path: "$.a[*]", exists: &no, wantOut: "2 matches"},
+		{name: "present key with exists true passes", stdout: `{"v":1}`, path: "$.v", exists: &yes, wantOK: true},
+		{name: "null value with exists true passes", stdout: `{"v":null}`, path: "$.v", exists: &yes, wantOK: true},
+		{name: "several selected values with exists true passes", stdout: `{"a":[1,2]}`, path: "$.a[*]", exists: &yes, wantOK: true},
+		{name: "absent key with exists true fails", stdout: `{"other":1}`, path: "$.v", exists: &yes, wantOut: "selected no value"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			res := &runner.Result{Stdout: []byte(tt.stdout)}
+			check := spec.JSONChecks{{Path: tt.path, Exists: tt.exists}}
+			got := Check(&spec.Assert{Stdout: &spec.StreamAssert{JSON: check}}, res, Env{})
+			if got.OK != tt.wantOK {
+				t.Fatalf("OK = %v, want %v (hint: %s)", got.OK, tt.wantOK, got.Hint)
+			}
+			if tt.wantOK {
+				return
+			}
+			if !strings.Contains(got.Actual+" "+got.Hint, tt.wantOut) {
+				t.Errorf("Actual = %q / Hint = %q, want one to contain %q", got.Actual, got.Hint, tt.wantOut)
+			}
+		})
+	}
+}
+
+// TestCheck_YAML_ExistsFalse pins that the yaml matcher shares the presence
+// check with json.
+func TestCheck_YAML_ExistsFalse(t *testing.T) {
+	t.Parallel()
+	no := false
+	res := &runner.Result{Stdout: []byte("a: 1\n")}
+	got := Check(&spec.Assert{Stdout: &spec.StreamAssert{YAML: spec.JSONChecks{{Path: "$.b", Exists: &no}}}}, res, Env{})
+	if !got.OK {
+		t.Fatalf("yaml exists: false on an absent key failed: %s", got.Hint)
+	}
+}

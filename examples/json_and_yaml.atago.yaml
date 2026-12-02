@@ -71,6 +71,23 @@ scenarios:
               path: "$.error_rate"
               lte: 0.05
 
+  - name: assert that a path is present or absent
+    steps:
+      - fixture:
+          file: post.json
+          content: |
+            {"record":{"text":"hello","embed":{"title":"A note","thumb":null}}}
+      # exists: false passes only when the path selects nothing. exists: true
+      # accepts any value, null included; equals: null would require null.
+      - assert:
+          file:
+            path: post.json
+            json:
+              - { path: "$.record.embed.title", equals: "A note" }
+              - { path: "$.record.embed.thumb", exists: true }
+              - { path: "$.record.embed.uri", exists: false }
+              - { path: "$.record.langs", exists: false }
+
   - name: the same matchers apply to a command's stdout
     skip:
       os: windows   # `cat` is POSIX; the matchers themselves work everywhere

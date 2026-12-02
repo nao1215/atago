@@ -335,3 +335,59 @@ scenarios:
           exit_code: 0
           stdout:
             contains: "equals `null`"
+
+  - name: exists false passes on an absent path and exists true accepts null
+    steps:
+      - run: {shell: true, command: 'printf ''{"record":{"text":"x","thumb":null}}'''}
+      - assert:
+          stdout:
+            json:
+              - path: "$.record.embed"
+                exists: false
+              - path: "$.record.embed.thumb"
+                exists: false
+              - path: "$.record.thumb"
+                exists: true
+
+  - name: exists false fails and shows the value the path selected
+    steps:
+      - fixture:
+          file: present.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: present}
+            scenarios:
+              - name: the field should be gone
+                steps:
+                  - run: {shell: true, command: 'printf ''{"embed": {"title": "a"}}'''}
+                  - assert: {stdout: {json: {path: "$.embed.title", exists: false}}}
+      - run: {command: "${atago} run present.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "selected a value, expected none"
+              - '$.embed.title = "a"'
+      - run: {command: "${atago} explain present.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: "stdout JSON $.embed.title does not exist"
+
+  - name: exists cannot be combined with a value matcher
+    steps:
+      - fixture:
+          file: both.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: both}
+            scenarios:
+              - name: exists and equals together
+                steps:
+                  - run: {shell: true, command: 'printf ''{"v": 1}'''}
+                  - assert: {stdout: {json: {path: "$.v", exists: true, equals: 1}}}
+      - run: {command: "${atago} run both.atago.yaml"}
+      - assert:
+          exit_code: 2
+          stderr:
+            contains: "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"

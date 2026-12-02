@@ -6466,6 +6466,10 @@
         "lte": {
           "type": "number",
           "description": "Requires the selected numeric value to be at most this bound."
+        },
+        "exists": {
+          "type": "boolean",
+          "description": "false requires the path to select no value (the key is absent); true requires it to select at least one value, JSON null included."
         }
       }
     },

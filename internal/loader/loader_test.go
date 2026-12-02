@@ -1245,6 +1245,8 @@ func TestBugHunt_Rejections(t *testing.T) {
 		{"json no matcher", specSteps("assert: {stdout: {json: {path: \"$.a\"}}}"), "must set one of equals/matches/length/gt/gte/lt/lte"},
 		{"json two matchers", specSteps("assert: {stdout: {json: {path: \"$.a\", equals: 1, length: 2}}}"), "must set exactly one of equals/matches/length/gt/gte/lt/lte"},
 		{"json bad matches", specSteps("assert: {stdout: {json: {path: \"$.a\", matches: \"a[\"}}}"), "is not a valid regexp"},
+		{"json exists with equals", specSteps("assert: {stdout: {json: {path: \"$.a\", exists: false, equals: 1}}}"), "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"},
+		{"json exists with length", specSteps("assert: {stdout: {json: {path: \"$.a\", exists: true, length: 0}}}"), "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"},
 
 		// ---- validateMockAssert ----
 		{"mock name required", specSteps("assert: {mock: {count: 1}}"), "mock.name is required"},

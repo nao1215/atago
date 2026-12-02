@@ -35,6 +35,7 @@ type JSONStyle struct {
 	Matches func(string) string
 	Length  func(int) string
 	Compare func(string, any) string
+	Exists  func(bool) string
 	Default string
 }
 
@@ -83,6 +84,8 @@ func DescribeJSONMatcher(j *spec.JSONAssert, style JSONStyle) string {
 		return style.Compare("<", *j.Lt)
 	case j.Lte != nil:
 		return style.Compare("<=", *j.Lte)
+	case j.Exists != nil:
+		return style.Exists(*j.Exists)
 	default:
 		return style.Default
 	}
@@ -477,4 +480,12 @@ func describeSize(exact, minSize, maxSize *int64) string {
 	default:
 		return ""
 	}
+}
+
+// ExistsText renders a json/yaml presence matcher for prose.
+func ExistsText(exists bool) string {
+	if exists {
+		return "exists"
+	}
+	return "does not exist"
 }

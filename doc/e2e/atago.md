@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-96 suites · 755 scenarios
+96 suites · 758 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -392,7 +392,7 @@
   - [a json list fails the inner spec when one listed path mismatches](#scenario-a-json-list-fails-the-inner-spec-when-one-listed-path-mismatches)
   - [a stdout json list against a JSON-producing command](#scenario-a-stdout-json-list-against-a-json-producing-command)
   - [a yaml list asserts several paths on one document](#scenario-a-yaml-list-asserts-several-paths-on-one-document)
-- [atago self-hosting / json matcher boundary values](#atago-self-hosting--json-matcher-boundary-values) — 19 scenarios
+- [atago self-hosting / json matcher boundary values](#atago-self-hosting--json-matcher-boundary-values) — 22 scenarios
   - [an array element is addressable by index](#scenario-an-array-element-is-addressable-by-index)
   - [a top-level array reports its length](#scenario-a-top-level-array-reports-its-length)
   - [an empty array has length zero](#scenario-an-empty-array-has-length-zero)
@@ -412,6 +412,9 @@
   - [an absent path is not null either](#scenario-an-absent-path-is-not-null-either)
   - [a json check with no matcher at all is still rejected](#scenario-a-json-check-with-no-matcher-at-all-is-still-rejected)
   - [explain and doc describe a null assertion as one](#scenario-explain-and-doc-describe-a-null-assertion-as-one)
+  - [exists false passes on an absent path and exists true accepts null](#scenario-exists-false-passes-on-an-absent-path-and-exists-true-accepts-null)
+  - [exists false fails and shows the value the path selected](#scenario-exists-false-fails-and-shows-the-value-the-path-selected)
+  - [exists cannot be combined with a value matcher](#scenario-exists-cannot-be-combined-with-a-value-matcher)
 - [atago self-hosting / line selector](#atago-self-hosting--line-selector) — 3 scenarios
   - [line selector narrows stdout to a single 1-based line](#scenario-line-selector-narrows-stdout-to-a-single-1-based-line)
   - [a trailing newline does not add a phantom final line](#scenario-a-trailing-newline-does-not-add-a-phantom-final-line)
@@ -9475,6 +9478,65 @@ ${atago} doc nullspec.atago.yaml
 - after `${atago} doc nullspec.atago.yaml`:
   - exit code is `0`
   - stdout contains `` equals `null` ``
+
+### Scenario: exists false passes on an absent path and exists true accepts null
+#### When
+```shell
+printf '{"record":{"text":"x","thumb":null}}'
+```
+#### Then
+- stdout at `$.record.embed` does not exist; at `$.record.embed.thumb` does not exist; at `$.record.thumb` exists
+
+### Scenario: exists false fails and shows the value the path selected
+#### Given
+- Fixture file `present.atago.yaml` is created.
+
+#### Inputs
+_Fixture `present.atago.yaml`:_
+```text
+version: "1"
+suite: {name: present}
+scenarios:
+  - name: the field should be gone
+    steps:
+      - run: {shell: true, command: 'printf ''{"embed": {"title": "a"}}'''}
+      - assert: {stdout: {json: {path: "$.embed.title", exists: false}}}
+```
+#### When
+```shell
+${atago} run present.atago.yaml
+${atago} explain present.atago.yaml
+```
+#### Then
+- after `${atago} run present.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `selected a value, expected none`, `$.embed.title = "a"`
+- after `${atago} explain present.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `stdout JSON $.embed.title does not exist`
+
+### Scenario: exists cannot be combined with a value matcher
+#### Given
+- Fixture file `both.atago.yaml` is created.
+
+#### Inputs
+_Fixture `both.atago.yaml`:_
+```text
+version: "1"
+suite: {name: both}
+scenarios:
+  - name: exists and equals together
+    steps:
+      - run: {shell: true, command: 'printf ''{"v": 1}'''}
+      - assert: {stdout: {json: {path: "$.v", exists: true, equals: 1}}}
+```
+#### When
+```shell
+${atago} run both.atago.yaml
+```
+#### Then
+- exit code is `2`
+- stderr contains `must set exactly one of equals/matches/length/gt/gte/lt/lte/exists`
 
 ## atago self-hosting / line selector
 Source: `test/e2e/atago/line.atago.yaml`
