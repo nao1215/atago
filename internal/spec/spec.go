@@ -253,6 +253,10 @@ type Scenario struct {
 	// loader sets them on every instance a forall block expands to; they are
 	// nil for every other scenario. Never decoded from YAML.
 	ForallVars []generator.Var `yaml:"-"`
+	// ForallName is the authored name of the forall template an instance came
+	// from, so a shrink candidate can be named after the row it actually runs
+	// with (and ${scenario} names that row). Never decoded from YAML.
+	ForallName string `yaml:"-"`
 	// SourceIndex is the scenario's index in the authored (pre-matrix-expansion)
 	// scenarios list. The loader sets it before matrix expansion, so every
 	// instance expanded from one matrix template shares the template's authored

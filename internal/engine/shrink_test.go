@@ -3,8 +3,11 @@ package engine
 import (
 	"context"
 	"maps"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/nao1215/atago/internal/generator"
@@ -180,5 +183,40 @@ func TestShrinkRow_StopsWhenACandidateCannotRun(t *testing.T) {
 	smallest, runs, capped := shrinkRow(vars, row, maxShrinkRuns, func(map[string]string) (bool, bool) { return false, false })
 	if runs != 1 || capped || smallest["n"] != "90" {
 		t.Errorf("got %v after %d runs (capped %v), want the original after 1", smallest, runs, capped)
+	}
+}
+
+// TestShrink_CandidateRunsAreNamedAfterTheirRow: ${scenario} in a candidate run
+// names the row it runs with, not the generated instance it is shrinking, so
+// per-scenario outputs keyed on the name are not overwritten by candidates.
+func TestShrink_CandidateRunsAreNamedAfterTheirRow(t *testing.T) {
+	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a POSIX shell test")
+	}
+	dir := t.TempDir()
+	failed := runForall(t, `
+version: "1"
+suite: {name: shrink}
+scenarios:
+  - name: logs its name
+    forall:
+      vars: {n: {type: int, min: 0, max: 1000}}
+      runs: 3
+    steps:
+      - run: {shell: true, command: "echo '${scenario}' >> `+dir+`/names.txt; test ${n} -lt 37"}
+      - assert: {exit_code: 0}
+`)
+	data, err := os.ReadFile(filepath.Join(dir, "names.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "logs its name [n=37]") {
+		t.Errorf("candidate runs did not use their own row in ${scenario}:\n%s", data)
+	}
+	for _, sc := range failed {
+		if strings.Count(string(data), sc.Name+"\n") != 1 {
+			t.Errorf("%q ran more than once under its own name:\n%s", sc.Name, data)
+		}
 	}
 }

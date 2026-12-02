@@ -81,6 +81,10 @@ func (e *Engine) shrinkForall(ctx context.Context, idx int, sc *spec.Scenario, r
 		}
 		cand := *sc
 		cand.Vars = row
+		// Named after its own row, so ${scenario} and anything keyed on the
+		// name (a coverage label, a file under ${suitedir}) never collide with
+		// the instance being shrunk.
+		cand.Name = spec.MatrixInstanceName(sc.ForallName, row)
 		attempt++
 		r := e.runScenario(ctx, idx, &cand, rc, attempt)
 		got, failed := firstFailure(&r)
