@@ -176,8 +176,24 @@ func runCmd(label string, args []string, stdout, stderr io.Writer) int {
 		return ExitInternal
 	}
 
+	// A log that stays silent through a long scenario reads as a hang. When
+	// stderr is not a terminal, say what is running after every quiet period.
+	var hb *heartbeat
+	if !isTerminal(stderr) {
+		total := 0
+		for i, l := range loaded {
+			if l.spec != nil {
+				total += eng.CountSelected(l.spec, paths[i])
+			}
+		}
+		hb = newHeartbeat(stderr, "atago", total, time.Now, heartbeatQuiet)
+		hb.attach(eng)
+		hb.run(heartbeatPoll)
+	}
+
 	start := time.Now()
 	suiteResults, loadErrs := runLoaded(ctx, eng, paths, loaded)
+	hb.close()
 	elapsed := time.Since(start)
 	// Read the rewrite count from the engine that did the writing: a run that
 	// ends red still has to report the goldens it replaced along the way.
