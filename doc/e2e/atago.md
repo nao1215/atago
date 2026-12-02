@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-97 suites · 764 scenarios
+97 suites · 766 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -842,7 +842,7 @@
   - [a failing screen assert frames a CJK screen squarely](#scenario-a-failing-screen-assert-frames-a-cjk-screen-squarely)
   - [a screen assert sees wide characters at their true width](#scenario-a-screen-assert-sees-wide-characters-at-their-true-width)
   - [less -X renders a real pager onto the screen](#scenario-less--x-renders-a-real-pager-onto-the-screen)
-- [atago self-hosting / variable resolution semantics](#atago-self-hosting--variable-resolution-semantics) — 9 scenarios
+- [atago self-hosting / variable resolution semantics](#atago-self-hosting--variable-resolution-semantics) — 11 scenarios
   - [a doubled dollar keeps the braces literal](#scenario-a-doubled-dollar-keeps-the-braces-literal)
   - [the workdir builtin expands to the scenario directory](#scenario-the-workdir-builtin-expands-to-the-scenario-directory)
   - [the atago builtin resolves to the binary under test](#scenario-the-atago-builtin-resolves-to-the-binary-under-test)
@@ -852,6 +852,8 @@
   - [an unset env reference names the missing variable](#scenario-an-unset-env-reference-names-the-missing-variable)
   - [the same rule covers the command that starts a pty session](#scenario-the-same-rule-covers-the-command-that-starts-a-pty-session)
   - [an unresolved reference reports one diagnostic code everywhere](#scenario-an-unresolved-reference-reports-one-diagnostic-code-everywhere)
+  - [the scenario builtin expands to the name of the running scenario](#scenario-the-scenario-builtin-expands-to-the-name-of-the-running-scenario)
+  - [a matrix instance's scenario builtin carries its row, and a binding named scenario wins](#scenario-a-matrix-instances-scenario-builtin-carries-its-row-and-a-binding-named-scenario-wins)
 - [atago self-hosting / verbose](#atago-self-hosting--verbose) — 4 scenarios
   - [verbose shows a passing scenario's command, output, and verdicts](#scenario-verbose-shows-a-passing-scenarios-command-output-and-verdicts)
   - [without --verbose the trace is absent](#scenario-without---verbose-the-trace-is-absent)
@@ -19191,6 +19193,56 @@ ${atago} run coded.atago.yaml
 #### Then
 - exit code is `4`
 - stdout contains `ATG4505`, `run.command references ${no_such_var}`
+
+### Scenario: the scenario builtin expands to the name of the running scenario
+#### When
+```shell
+echo ${scenario}
+```
+#### Then
+- stdout equals an exact value
+
+#### Expected output
+_expected stdout:_
+```text
+the scenario builtin expands to the name of the running scenario
+```
+### Scenario: a matrix instance's scenario builtin carries its row, and a binding named scenario wins
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+  env:
+    LABEL: "cov/$${scenario}"
+scenarios:
+  - name: per format
+    matrix:
+      - {fmt: json}
+    steps:
+      - run: {command: "echo $${scenario}"}
+      - assert: {stdout: {equals: "per format [fmt=json]"}}
+  - name: suite env sees the scenario name
+    skip:
+      os: windows   # printenv is POSIX
+    steps:
+      - run: {command: printenv LABEL}
+      - assert: {stdout: {equals: "cov/suite env sees the scenario name"}}
+  - name: "an author binding of $${scenario} keeps working"
+    matrix:
+… (truncated, 4 more lines)
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout contains `0 failed`, `0 errored`
 
 ## atago self-hosting / verbose
 Source: `test/e2e/atago/verbose.atago.yaml`

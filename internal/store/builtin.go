@@ -39,3 +39,10 @@ var Builtins = []string{
 // IsBuiltin reports whether name is one the engine seeds, and so one a spec must
 // not bind itself.
 func IsBuiltin(name string) bool { return slices.Contains(Builtins, name) }
+
+// Scenario is the name of the running scenario, as reports print it (a matrix
+// or forall instance includes its row). It is seeded like the names above but
+// deliberately not one of the Builtins: it was added after specs could already
+// bind a variable called scenario, so a matrix key, forall variable, or store
+// of that name keeps working and takes precedence over it.
+const Scenario = "scenario"

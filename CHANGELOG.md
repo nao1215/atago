@@ -10,6 +10,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ### New Features
 
 - Shrink a failing `forall` instance: atago reruns it with smaller inputs (shorter strings, ints closer to 0, `false`, earlier `one_of` choices, one variable at a time and inside each variable's range) and reports the smallest input that fails at the same step and assertion. The instance keeps its generated name. Console, JUnit, TAP and GitHub Actions output print the values quoted for `examples:`, and the JSON report adds a `shrink` object. Shrinking runs at most 100 candidates per instance and is skipped under `--repeat`, `--retry-failed`, `--update-snapshots`, and for `expect_fail` scenarios.
+- Reference the running scenario's name as `${scenario}`, including its matrix or forall row. A matrix key, forall variable, or `store` named `scenario` still takes precedence.
 - Assert that a JSON or YAML path is absent with `exists: false` on a `json`/`yaml` check. `exists: true` passes for any selected value, including null. A failing `exists: false` shows the value the path selected.
 
 ### Documentation

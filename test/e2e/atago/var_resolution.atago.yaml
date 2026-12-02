@@ -143,3 +143,47 @@ scenarios:
             contains:
               - "ATG4505"
               - "run.command references ${no_such_var}"
+
+  - name: the scenario builtin expands to the name of the running scenario
+    steps:
+      - run: {command: "echo ${scenario}"}
+      - assert:
+          stdout: {equals: "the scenario builtin expands to the name of the running scenario"}
+
+  - name: a matrix instance's scenario builtin carries its row, and a binding named scenario wins
+    steps:
+      # suite.env is expanded per scenario, so one line there gives every
+      # scenario its own label (a coverage record name, a log prefix) without
+      # the spec repeating each name.
+      - fixture:
+          file: inner.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: inner
+              env:
+                LABEL: "cov/$${scenario}"
+            scenarios:
+              - name: per format
+                matrix:
+                  - {fmt: json}
+                steps:
+                  - run: {command: "echo $${scenario}"}
+                  - assert: {stdout: {equals: "per format [fmt=json]"}}
+              - name: suite env sees the scenario name
+                skip:
+                  os: windows   # printenv is POSIX
+                steps:
+                  - run: {command: printenv LABEL}
+                  - assert: {stdout: {equals: "cov/suite env sees the scenario name"}}
+              - name: "an author binding of $${scenario} keeps working"
+                matrix:
+                  - {scenario: mine}
+                steps:
+                  - run: {command: "echo $${scenario}"}
+                  - assert: {stdout: {equals: mine}}
+      - run: {command: "${atago} run inner.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: ["0 failed", "0 errored"]
