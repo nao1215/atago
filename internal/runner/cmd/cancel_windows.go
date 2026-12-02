@@ -15,7 +15,7 @@ import (
 // Windows has no process groups, so `taskkill /T` is the equivalent: it walks
 // the LIVE tree at kill time, which is race-free with respect to a descendant
 // spawned moments earlier. KillTree is shared with the pty, service and record
-// code, so none of them leaves anything behind when a step is cancelled or
+// code, so none of them leaves anything behind when a step is canceled or
 // times out.
 //
 // Before this, CommandContext's default cancel killed only the spawned leader:
