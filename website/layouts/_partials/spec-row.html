@@ -65,7 +65,7 @@
 <tr>
 <td class="spec-key" style="padding-left:{{ printf "%.1f" (add 0.7 (mul $depth 1.4)) }}rem"><code>{{ $key }}</code></td>
 <td class="spec-type">{{ $type | safeHTML }}</td>
-<td>{{ if $req }}<strong>Required.</strong> {{ end }}{{ default "" $prop.description | markdownify }}</td>
+<td>{{ if $req }}<strong>Required.</strong> {{ end }}{{ if $prop.deprecated }}<strong>Deprecated.</strong> {{ end }}{{ default "" $prop.description | markdownify }}</td>
 <td class="spec-since"><code>{{ $ver }}</code></td>
 </tr>
 {{- /* expand inline (non-$ref) object children */ -}}

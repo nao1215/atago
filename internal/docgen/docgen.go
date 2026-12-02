@@ -99,6 +99,17 @@ func writeSuite(md *mdDoc, src Source, outputDir string) {
 	if len(s.Secrets) > 0 {
 		md.PlainTextf("Secrets declared: %s.", codeList(spec.StringList(s.Secrets)))
 	}
+	// A deprecated key reads exactly like its replacement, so the rest of the
+	// doc cannot show it; name each with the key to move to.
+	for _, d := range s.Deprecations {
+		// A manifest's path is absolute; its base name keeps the doc the same
+		// on every machine that generates it.
+		file := d.File
+		if filepath.IsAbs(file) {
+			file = filepath.Base(file)
+		}
+		md.PlainTextf("Deprecated key: `%s` (line %d of `%s`) is deprecated; use `%s`.", d.Old, d.Line, filepath.ToSlash(file), d.New)
+	}
 
 	// The suite lifecycle is part of the documented behavior: setup runs once
 	// before any scenario and teardown always runs after the last, and explain

@@ -49,7 +49,7 @@ func Markdown() []byte {
 	b.WriteString("## Every code\n\n")
 	b.WriteString("| Code | Meaning | Exit | Since |\n|---|---|---|---|\n")
 	for _, e := range all {
-		fmt.Fprintf(&b, "| [`%s`](#%s) | %s | %d | %s |\n", e.Code, anchor(e), e.Summary, e.Code.ExitCode(), e.Since)
+		fmt.Fprintf(&b, "| [`%s`](#%s) | %s | %s | %s |\n", e.Code, anchor(e), e.Summary, exitCell(e), e.Since)
 	}
 	b.WriteString("\n")
 
@@ -64,7 +64,7 @@ func Markdown() []byte {
 			b.WriteString(e.Detail)
 			b.WriteString("\n\n")
 			fmt.Fprintf(&b, "Fix: %s\n\n", e.Fix)
-			fmt.Fprintf(&b, "Exits %d. Since %s.\n\n", e.Code.ExitCode(), e.Since)
+			fmt.Fprintf(&b, "%s Since %s.\n\n", exitSentence(e), e.Since)
 		}
 	}
 
@@ -80,9 +80,25 @@ func Text(e Entry) string {
 	b.WriteString(wrap(e.Detail, 76))
 	b.WriteString("\n\nFix\n")
 	b.WriteString(wrap(e.Fix, 76))
-	fmt.Fprintf(&b, "\n\nExits %d. Since %s.\n", e.Code.ExitCode(), e.Since)
+	fmt.Fprintf(&b, "\n\n%s Since %s.\n", exitSentence(e), e.Since)
 	fmt.Fprintf(&b, "https://nao1215.github.io/atago/errors/#%s\n", anchor(e))
 	return b.String()
+}
+
+// exitCell is an entry's cell in the Exit column of the code table.
+func exitCell(e Entry) string {
+	if e.Warning {
+		return "none (warning)"
+	}
+	return fmt.Sprint(e.Code.ExitCode())
+}
+
+// exitSentence says what the diagnostic does to the exit status.
+func exitSentence(e Entry) string {
+	if e.Warning {
+		return "A warning: the run continues and the exit status is unchanged, under --ci too."
+	}
+	return fmt.Sprintf("Exits %d.", e.Code.ExitCode())
 }
 
 // wrap breaks prose at width for a terminal. The registry stores each field as

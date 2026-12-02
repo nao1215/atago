@@ -261,6 +261,9 @@ func Render(w io.Writer, f Format, results []*engine.SuiteResult, opts ...Option
 			// fields naming files must not disagree about the separator on Windows.
 			doc.LoadFailures = append(doc.LoadFailures, jsonLoadFailure{SpecPath: filepath.ToSlash(lf.SpecPath), Error: lf.Message})
 		}
+		for _, wn := range Warnings(results) {
+			doc.Warnings = append(doc.Warnings, jsonWarning{Code: wn.Code.String(), Path: filepath.ToSlash(wn.File), Line: wn.Line, Column: wn.Col, Message: wn.Message})
+		}
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
 		return enc.Encode(doc)

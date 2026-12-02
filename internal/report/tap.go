@@ -119,6 +119,11 @@ func writeTAP(w io.Writer, results []*engine.SuiteResult, loadFailures []LoadFai
 	if n := snapsUpdated; n > 0 {
 		fmt.Fprintf(&b, "# %s\n", snapshotsUpdatedText(n))
 	}
+	// A warning is the same kind of fact: a consumer should see it, and it
+	// verified nothing, so it is a comment rather than a point.
+	for _, wn := range Warnings(results) {
+		fmt.Fprintf(&b, "# %s\n", tapFlatten(wn.Text()))
+	}
 	_, err := io.WriteString(w, b.String())
 	return err
 }

@@ -1,0 +1,16 @@
+version: "1"
+suite:
+  name: deprecated key fixture
+scenarios:
+  - name: passes under either spelling
+    steps:
+      - run: {shell: true, command: echo hello}
+      - assert:
+          exit_code: 0
+          stdout: {contains: "hello"}
+  - name: fails under either spelling
+    steps:
+      - run: {shell: true, command: echo hello}
+      - assert:
+          stdout:
+            contains: "no such text"

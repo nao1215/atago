@@ -1,0 +1,120 @@
+package spec
+
+import (
+	"cmp"
+	"fmt"
+	"reflect"
+	"slices"
+	"sync"
+
+	"github.com/nao1215/atago/internal/diag"
+	"github.com/nao1215/atago/internal/yaml"
+)
+
+// DeprecationPolicy is the promise atago makes about a deprecated key, in the
+// words every surface that lists one repeats: the schema, `atago explain`, and
+// the reference docs.
+const DeprecationPolicy = "A deprecated key keeps working, with the same meaning, at least until atago v1.0.0. Using one prints a warning (ATG2109) and never changes a result or an exit code."
+
+// DeprecatedKey is a spec key that has been renamed. The old spelling still
+// reads into the same field, so a spec written before the rename runs exactly
+// as it did, and the loader reports each place it is used so the author can
+// move to the new one.
+type DeprecatedKey struct {
+	// Owner is the struct the key belongs to. The rename applies wherever that
+	// struct is decoded, including where another struct inlines it.
+	Owner reflect.Type
+	// Def is the JSON Schema definition the key is a property of
+	// (`$defs/<Def>`), which is also the section the reference docs list it in.
+	Def string
+	// Old is the deprecated spelling; New is the key that replaces it.
+	Old, New string
+	// Since is the atago version that deprecated the key.
+	Since string
+}
+
+// deprecatedKeys is every key atago has deprecated. A rename adds an entry
+// here and nowhere else in Go: the decoder, the loader's warning, `atago
+// explain`, and the drift tests over the schema and the docs all read it. An
+// entry is not removed before v1.0.0 (see DeprecationPolicy).
+var deprecatedKeys = []DeprecatedKey{}
+
+var (
+	deprecatedMu sync.RWMutex
+	// registered is deprecatedKeys plus whatever a test declared on top. The
+	// renames are declared to the decoder as the package initializes, before
+	// anything can decode a spec.
+	registered = declareRenames(deprecatedKeys)
+)
+
+// declareRenames hands each deprecated key to the decoder and returns the list
+// it declared.
+func declareRenames(keys []DeprecatedKey) []DeprecatedKey {
+	for _, d := range keys {
+		mustBeComplete(d)
+		yaml.RenameKey(d.Owner, d.Old, d.New)
+	}
+	return slices.Clone(keys)
+}
+
+// mustBeComplete refuses a declaration with a field left empty: every surface
+// that lists a deprecated key needs all of them.
+func mustBeComplete(d DeprecatedKey) {
+	if d.Owner == nil || d.Def == "" || d.Old == "" || d.New == "" || d.Since == "" {
+		panic(fmt.Sprintf("spec: deprecated key %+v leaves a field empty", d))
+	}
+}
+
+// RegisterDeprecatedKey declares a deprecated key and returns the function
+// that withdraws it. atago's own renames are declared once from
+// deprecatedKeys; a test uses it to declare a fixture rename and withdraws it
+// when it is done.
+func RegisterDeprecatedKey(d DeprecatedKey) (undo func()) {
+	mustBeComplete(d)
+	undoRename := yaml.RenameKey(d.Owner, d.Old, d.New)
+	deprecatedMu.Lock()
+	registered = append(registered, d)
+	deprecatedMu.Unlock()
+	return func() {
+		undoRename()
+		deprecatedMu.Lock()
+		defer deprecatedMu.Unlock()
+		for i, r := range registered {
+			if r.Owner == d.Owner && r.Old == d.Old {
+				registered = slices.Delete(registered, i, i+1)
+				return
+			}
+		}
+	}
+}
+
+// DeprecatedKeys returns every deprecated key, ordered by definition and then
+// by the deprecated spelling, for the surfaces that list them.
+func DeprecatedKeys() []DeprecatedKey {
+	deprecatedMu.RLock()
+	out := slices.Clone(registered)
+	deprecatedMu.RUnlock()
+	slices.SortFunc(out, func(a, b DeprecatedKey) int {
+		return cmp.Or(cmp.Compare(a.Def, b.Def), cmp.Compare(a.Old, b.Old))
+	})
+	return out
+}
+
+// DeprecatedUse is one place a spec writes a deprecated key.
+type DeprecatedUse struct {
+	// Code is the warning's diagnostic, set by the loader that found the use.
+	Code diag.Code
+	// File is the file the key is written in: the spec, or the directory
+	// manifest (atago.project.yaml) that applies to it.
+	File string
+	// Line and Col locate the key in File, counted from 1.
+	Line, Col int
+	// Old is the spelling written; New is the key that replaces it.
+	Old, New string
+}
+
+// Message is the warning for this use, without the file position and the
+// diagnostic code the caller adds.
+func (u DeprecatedUse) Message() string {
+	return fmt.Sprintf("%q is deprecated; use %q instead (the old key keeps working until at least v1.0.0)", u.Old, u.New)
+}

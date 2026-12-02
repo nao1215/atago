@@ -45,12 +45,14 @@ func manifestCmd(args []string, stdout, stderr io.Writer) int {
 	}
 
 	inputs := make([]manifest.Input, 0, len(paths))
+	warn := newSpecWarnings(stderr)
 	for _, p := range paths {
 		s, src, lerr := loader.LoadWithSource(p)
 		if lerr != nil {
 			fmt.Fprintf(stderr, "%v\n", lerr)
 			return ExitParse
 		}
+		warn.report(s)
 		// src carries authored line/column positions so the manifest exposes source
 		// locations for editor/review tooling (#80).
 		inputs = append(inputs, manifest.Input{Spec: s, Path: p, Source: src})

@@ -204,6 +204,10 @@ type SuiteResult struct {
 	Duration time.Duration
 	// SecurityViolation is true when any scenario breached the security policy.
 	SecurityViolation bool
+	// Deprecations are the deprecated keys the spec (or the directory manifest
+	// over it) writes. They never change Status; the reports carry them as
+	// warnings.
+	Deprecations []spec.DeprecatedUse
 }
 
 // Counts summarizes scenario outcomes.

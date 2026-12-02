@@ -34,6 +34,11 @@ type Spec struct {
 	// (#394), absolute. Set by the loader from atago.project.yaml, never
 	// authored in a spec, and exposed to every scenario as ${fixtures}.
 	FixturesDir string `yaml:"-"`
+	// Deprecations lists every place the spec writes a deprecated key (see
+	// DeprecatedKeys), in file order. The loader fills it in; the key itself
+	// has already been read as its replacement, so nothing else consults it —
+	// it exists for the warning.
+	Deprecations []DeprecatedUse `yaml:"-"`
 	// Subject is the binary under test declared by that manifest (#393), when
 	// it declares one. It is recorded here — rather than staying inside the
 	// loader — because the build is a command that runs on the host before any

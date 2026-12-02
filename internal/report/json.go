@@ -33,6 +33,19 @@ type jsonDocument struct {
 	// matched nothing. The suites then hold no scenario, and this is what tells
 	// a consumer the run was refused rather than clean. Omitted otherwise.
 	EmptySelection string `json:"empty_selection,omitempty"`
+	// Warnings are what the run reports without failing — a deprecated key a
+	// spec still uses. They never change a status or the exit code. Omitted
+	// when there are none, so an ordinary run's document is unchanged.
+	Warnings []jsonWarning `json:"warnings,omitempty"`
+}
+
+// jsonWarning is one warning, located in the file it is about.
+type jsonWarning struct {
+	Code    string `json:"code"`
+	Path    string `json:"path"`
+	Line    int    `json:"line"`
+	Column  int    `json:"column"`
+	Message string `json:"message"`
 }
 
 // jsonLoadFailure names one unreadable spec and why it could not be read.

@@ -170,6 +170,14 @@ func buildJUnit(results []*engine.SuiteResult, allowXPass bool, loadFailures []L
 		if td := stepsDetailText(res.Teardown); td != "" {
 			ts.SystemErr = "suite teardown failed (teardown outcomes never change the suite status):\n" + td
 		}
+		// Warnings ride in the same slot, for the same reason: they never
+		// change a count, and junit has no element of its own for them.
+		for _, wn := range Warnings([]*engine.SuiteResult{res}) {
+			if ts.SystemErr != "" {
+				ts.SystemErr += "\n"
+			}
+			ts.SystemErr += wn.Text()
+		}
 		if res.SecurityViolation {
 			ts.Testcases = append(ts.Testcases, junitTestcase{
 				Name: "security policy", Error: &junitMessage{Message: "security policy violated"},

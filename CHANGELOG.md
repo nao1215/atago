@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### New Features
+
+- Rename a spec key without breaking existing specs: a renamed key keeps its old spelling as a deprecated alias that reads into the same field, so results and exit codes stay the same. Each place a spec or directory manifest writes a deprecated key prints `file:line:col: warning: ATG2109: "old" is deprecated; use "new" instead` on stderr, once per place. It is a warning only and never fails a run, including under `--ci`. The JSON report lists it under a new `warnings` array, `gha` adds a `::warning` annotation on the line, `tap` adds a `#` comment, and `junit` adds it to the suite's `system-err`. Writing the old and the new key in one block is refused with ATG2103. No key is deprecated yet. A deprecated key keeps working at least until v1.0.0.
+
 ## [0.30.0] - 2026-12-02
 
 ### New Features

@@ -178,7 +178,19 @@ func loadBytesWithProject(path string, data []byte, proj *Project) (*spec.Spec, 
 		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(positionFeatureErrors(errs, doc, &s))}
 	}
 	attachRuntimeSources(path, doc, &s)
+	s.Deprecations = append(s.Deprecations, deprecatedUses(path, doc)...)
 	return &s, doc, nil
+}
+
+// deprecatedUses lists the deprecated keys the decode read in doc. The decoder
+// has already read each into the field of its replacement; this is what is
+// left to say about it.
+func deprecatedUses(path string, doc *yaml.Node) []spec.DeprecatedUse {
+	var out []spec.DeprecatedUse
+	for _, k := range yaml.RenamedKeys(doc) {
+		out = append(out, spec.DeprecatedUse{Code: diag.DeprecatedKey, File: path, Line: k.Line, Col: k.Col, Old: k.Value, New: k.RenamedTo})
+	}
+	return out
 }
 
 // firstDocument returns the root of the file's first document. A spec or a
@@ -227,6 +239,9 @@ func classifyYAMLError(err error) diag.Code {
 	var ye *yaml.Error
 	if errors.As(err, &ye) && ye.Key != "" {
 		return diag.UnknownKey
+	}
+	if errors.As(err, &ye) && ye.Conflict {
+		return diag.ExclusiveKeys
 	}
 	return diag.WrongValueShape
 }

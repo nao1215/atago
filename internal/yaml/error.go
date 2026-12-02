@@ -21,6 +21,9 @@ type Error struct {
 	// takes ("a mapping", "a string"), Got the node the document has there.
 	Want string
 	Got  Kind
+	// Conflict marks a mapping that sets one field twice, under its current key
+	// and under a deprecated spelling of it (see RenameKey).
+	Conflict bool
 }
 
 func (e *Error) Error() string {

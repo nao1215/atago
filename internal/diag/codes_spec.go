@@ -142,6 +142,16 @@ var (
 		Fix:     "Add the key the message names, or drop the one that depends on it.",
 		Since:   specSince,
 	})
+
+	// DeprecatedKey is a key that still works under a name it is moving away
+	// from. It is the one ATG2xxx that is a warning rather than an error.
+	DeprecatedKey = register(2109, "DeprecatedKey", Entry{
+		Summary: "the spec uses a deprecated key",
+		Detail:  "The key was renamed, and the old spelling is still read as the new one, so the spec runs exactly as it did: same results, same exit status. This is a warning, never an error, under `--ci` too. Each place the old key is written is reported once, with its file, line, and column, on standard error and in the report formats that have room for a warning. A deprecated key keeps working at least until atago v1.0.0.",
+		Fix:     "Rename the key to the one the warning names. The meaning is the same, so nothing else in the spec has to change. `atago explain` and the spec reference list every deprecated key with its replacement.",
+		Since:   "v0.31.0",
+		Warning: true,
+	})
 )
 
 // ATG22xx — something required is missing.

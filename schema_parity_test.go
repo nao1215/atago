@@ -206,6 +206,11 @@ func collectStructPaths() map[string]bool {
 	}
 
 	walkStruct(reflect.TypeOf(spec.Spec{}), "")
+	// A deprecated key is still accepted, so the schema has to keep it (marked
+	// deprecated) for an editor not to reject a spec the loader runs.
+	for _, d := range spec.DeprecatedKeys() {
+		paths[d.Def+"."+d.Old] = true
+	}
 	for typ, prefix := range boundaries {
 		if typ == reflect.TypeOf(spec.ExitCode{}) {
 			for _, s := range exitCodeKeys {

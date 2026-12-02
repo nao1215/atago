@@ -76,6 +76,10 @@ type Node struct {
 	Pairs []Pair
 	// Line and Col are where the node starts, both counted from 1.
 	Line, Col int
+	// RenamedTo is set by Decode on a mapping key that is a deprecated
+	// spelling (see RenameKey): it holds the key's current spelling. A caller
+	// walks the document after decoding to warn about each one.
+	RenamedTo string
 }
 
 // Pair is one entry of a mapping.

@@ -58,6 +58,14 @@ Every key a spec file accepts, from the committed [JSON Schema](https://github.c
 
 All keys belong to spec format version `1`, the only one so far, so every spec starts with `version: "1"`. Since is the atago release that introduced the key (`unreleased` means merged to main but not yet tagged).
 
+### Deprecated keys
+
+A key that is renamed keeps its old spelling as a deprecated alias. A deprecated key keeps working, with the same meaning, at least until atago v1.0.0. Using one prints a warning (ATG2109) and never changes a result or an exit code.
+
+The warning goes to standard error once for each place the key is written, as `file:line:col: warning: ATG2109: "old" is deprecated; use "new" instead`, and under `--ci` too it stays a warning. The machine reports carry it as well: `warnings` in the JSON report, a `::warning` annotation on the line in `gha`, a `#` comment in `tap`, and the suite's `system-err` in `junit`. `atago explain` and `atago doc` name each deprecated key a spec uses, with its replacement. In the tables below, a deprecated key is marked **Deprecated** and its description names the key to use instead.
+
+No key is deprecated at present.
+
 {{< spec-reference >}}
 
 ## Directory manifest

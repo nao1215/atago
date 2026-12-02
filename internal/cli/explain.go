@@ -114,6 +114,7 @@ func explainCmd(args []string, stdout, stderr io.Writer) int {
 	}
 
 	exit := ExitOK
+	warn := newSpecWarnings(stderr)
 	for _, p := range paths {
 		s, lerr := loader.Load(p)
 		if lerr != nil {
@@ -121,6 +122,7 @@ func explainCmd(args []string, stdout, stderr io.Writer) int {
 			exit = worseExit(exit, ExitParse)
 			continue
 		}
+		warn.report(s)
 		if err := explain.Explain(stdout, s, p); err != nil {
 			fmt.Fprintf(stderr, "atago explain: %v\n", err)
 			return worseExit(exit, ExitInternal)

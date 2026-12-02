@@ -6,6 +6,7 @@ package explain
 import (
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 
 	"github.com/nao1215/atago/internal/assertdesc"
@@ -44,6 +45,14 @@ func Explain(w io.Writer, s *spec.Spec, path string) error {
 		fmt.Fprintf(&b, "Secrets declared: %s\n", strings.Join(s.Secrets, ", "))
 	}
 	fmt.Fprintf(&b, "Network policy: %s\n", networkPolicy(s))
+	// A deprecated key still works, so nothing else in the summary shows it:
+	// name each one with its replacement, where the reader is already looking.
+	if len(s.Deprecations) > 0 {
+		b.WriteString("Deprecated keys (still accepted; rename them):\n")
+		for _, d := range s.Deprecations {
+			fmt.Fprintf(&b, "  - %s:%d:%d: %s -> %s\n", filepath.ToSlash(d.File), d.Line, d.Col, d.Old, d.New)
+		}
+	}
 	explainSuiteBlock(&b, "Suite setup (runs once before any scenario)", s.Suite.Setup, s.Runners)
 	explainSuiteBlock(&b, "Suite teardown (always runs after the last scenario)", s.Suite.Teardown, s.Runners)
 	// The lifecycle's own outputs: a redirect in setup or teardown writes a file

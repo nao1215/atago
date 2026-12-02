@@ -150,7 +150,7 @@ func builtinVars() map[string]string {
 // failure report stay in definition order for determinism.
 func (e *Engine) Run(ctx context.Context, s *spec.Spec, specPath string) *SuiteResult {
 	start := time.Now()
-	res := &SuiteResult{Suite: s.Suite.Name, SpecPath: specPath, Status: StatusPassed}
+	res := &SuiteResult{Suite: s.Suite.Name, SpecPath: specPath, Status: StatusPassed, Deprecations: s.Deprecations}
 	rc := newRunConfig(s, specPath)
 
 	selected := e.selectScenarios(s, specPath)

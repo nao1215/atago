@@ -795,6 +795,7 @@ func TestE2E_EveryCodeIsProvoked(t *testing.T) {
 // table of prose rather than a flag: adding a code here is a claim a reviewer
 // can disagree with.
 var unprovokableFromASpec = map[diag.Code]string{
+	diag.DeprecatedKey:         "no key is deprecated yet, so no spec can write one; the first rename in internal/spec/deprecated.go adds the scenario and drops this line (internal/cli/deprecated_test.go covers the warning with a test-only rename until then)",
 	diag.RunInterrupted:        "needs a signal delivered to atago itself mid-run, which a scenario cannot arrange for its own runner",
 	diag.MockServerFailed:      "needs the mock server's port to be taken, and a spec cannot pin the port it binds",
 	diag.PTYFailed:             "needs the kernel to refuse a pseudo-terminal; every shape a spec can ask for is rejected by the loader first",
