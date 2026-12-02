@@ -129,6 +129,10 @@ type ScenarioResult struct {
 	// (#395), so every report can name the reason and issue next to the XFAIL
 	// or XPASS verdict rather than making a reader open the spec.
 	ExpectFail *spec.ExpectFail
+	// Shrink is set when a failing forall instance was rerun with smaller
+	// inputs: the input it was generated with and the smallest one found that
+	// still fails at the same step and assertion.
+	Shrink *Shrink
 }
 
 // PassedIterations counts how many --repeat iterations came out clean (passed,

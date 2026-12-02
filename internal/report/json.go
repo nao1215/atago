@@ -77,6 +77,9 @@ type jsonScenario struct {
 	// status. Both additive, so schema_version stays "1".
 	Attempts   int      `json:"attempts,omitempty"`
 	Iterations []string `json:"iterations,omitempty"`
+	// Shrink is what shrinking found for a failing forall instance; omitted
+	// for every other scenario. Additive, so schema_version stays "1".
+	Shrink *jsonShrink `json:"shrink,omitempty"`
 	// TeardownFailures lists teardown steps that failed or errored. Teardown
 	// outcomes never change the scenario's status — the verdict is decided by
 	// the steps — but incomplete cleanup of external resources must stay
@@ -152,6 +155,9 @@ func buildJSON(res *engine.SuiteResult, allowXPass bool) jsonReport {
 		}
 		if sc.Attempts > 1 {
 			js.Attempts = sc.Attempts
+		}
+		if sc.Shrink != nil {
+			js.Shrink = &jsonShrink{Original: sc.Shrink.Original, Smallest: sc.Shrink.Smallest, Runs: sc.Shrink.Runs, Capped: sc.Shrink.Capped}
 		}
 		for _, it := range sc.Iterations {
 			js.Iterations = append(js.Iterations, string(it))
@@ -338,4 +344,14 @@ func firstCode(msg string) string {
 		return ""
 	}
 	return codes[0].String()
+}
+
+// jsonShrink mirrors engine.Shrink: the generated input of a failing forall
+// instance, the smallest input found that fails the same way, the candidate
+// runs spent, and whether the run cap stopped shrinking.
+type jsonShrink struct {
+	Original map[string]string `json:"original"`
+	Smallest map[string]string `json:"smallest"`
+	Runs     int               `json:"runs"`
+	Capped   bool              `json:"capped"`
 }

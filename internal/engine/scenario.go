@@ -154,7 +154,7 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 // running. Every artifact path is composed from here, so a phase cannot be
 // forgotten at one call site while the others carry it.
 func (x *scenarioRun) artifactScope() artifact.Scenario {
-	return artifact.Scenario{SpecPath: x.rc.specPath, Name: x.sc.Name, Index: x.idx, Attempt: x.attempt, Phase: x.phase}
+	return artifact.Scenario{SpecPath: x.rc.specPath, Name: x.sc.Name, Index: x.idx, Attempt: x.attempt, Phase: x.phase, Discard: x.rc.discardArtifacts}
 }
 
 // skipReason reports whether a scenario should be skipped given its skip/only

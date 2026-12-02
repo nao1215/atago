@@ -245,6 +245,10 @@
             "type": "string"
           }
         },
+        "shrink": {
+          "description": "What shrinking found for a failing forall instance: the generated input, the smallest input that still fails at the same step and assertion, the candidate runs spent, and whether the run cap stopped it.",
+          "$ref": "#/$defs/shrink"
+        },
         "teardown_failures": {
           "description": "Teardown steps that failed or errored. Teardown outcomes never change the scenario's status; omitted when clean or absent.",
           "type": "array",
@@ -384,6 +388,40 @@
         },
         "error": {
           "type": "string"
+        }
+      }
+    },
+    "shrink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "original",
+        "smallest",
+        "runs",
+        "capped"
+      ],
+      "properties": {
+        "original": {
+          "description": "The generated variable values the instance ran with and is named after.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "smallest": {
+          "description": "The smallest variable values found that fail the same way. Equal to original when no smaller input did.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "runs": {
+          "description": "Candidate scenario runs shrinking spent.",
+          "type": "integer"
+        },
+        "capped": {
+          "description": "Shrinking stopped at the run cap with candidates left.",
+          "type": "boolean"
         }
       }
     },

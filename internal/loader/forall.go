@@ -221,12 +221,14 @@ func expandForall(s *spec.Spec) {
 		// The suite and scenario names are part of the seed so that two
 		// scenarios in one file do not test the same generated inputs twice.
 		seed := generator.Seed(sc.Forall.Seed, s.Suite.Name, sc.Name)
-		rows := generator.Rows(seed, runs, forallVars(sc.Forall))
+		vars := forallVars(sc.Forall)
+		rows := generator.Rows(seed, runs, vars)
 		sc.Forall = nil
 		if len(rows) == 0 {
 			continue
 		}
 		sc.Matrix = rows
+		sc.ForallVars = vars
 	}
 }
 

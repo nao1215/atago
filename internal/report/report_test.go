@@ -1892,3 +1892,93 @@ func TestVerbose_EmptyStreamStatedOnlyWhenItMatters(t *testing.T) {
 		}
 	})
 }
+
+// shrunkResults is a failing forall instance whose input shrank.
+func shrunkResults(sh *engine.Shrink) []*engine.SuiteResult {
+	return []*engine.SuiteResult{{
+		Suite: "s", Status: engine.StatusFailed,
+		Scenarios: []engine.ScenarioResult{{
+			Name: "limit [n=812 w=hello]", Status: engine.StatusFailed,
+			Steps:  []engine.StepResult{{Index: 1, Kind: spec.StepAssert, Checks: []*assert.CheckResult{{Desc: "exit_code == 0", Expected: "0", Actual: "1"}}}},
+			Shrink: sh,
+		}},
+	}}
+}
+
+// TestRender_ShrinkInEveryFormat: the smallest failing input appears in every
+// format a failing instance is reported in, quoted so it can be pasted into
+// examples:, next to the generated value it replaced.
+func TestRender_ShrinkInEveryFormat(t *testing.T) {
+	t.Parallel()
+	sh := &engine.Shrink{
+		Original: map[string]string{"n": "812", "w": "hello"},
+		Smallest: map[string]string{"n": "37", "w": ""},
+		Runs:     14,
+	}
+	for _, f := range []Format{FormatConsole, FormatJUnit, FormatTAP, FormatGHA} {
+		var b strings.Builder
+		if err := Render(&b, f, shrunkResults(sh)); err != nil {
+			t.Fatal(err)
+		}
+		out := b.String()
+		for _, want := range []string{"Smallest failing input (14 shrink runs)", `n: "37" (generated: "812")`, `w: "" (generated: "hello")`} {
+			if f == FormatJUnit {
+				want = strings.ReplaceAll(want, `"`, "&#34;")
+			}
+			if !strings.Contains(out, want) {
+				t.Errorf("%s output lacks %q:\n%s", f, want, out)
+			}
+		}
+	}
+	var b strings.Builder
+	if err := Render(&b, FormatJSON, shrunkResults(sh)); err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Suites []struct {
+			Scenarios []struct {
+				Shrink *struct {
+					Original map[string]string `json:"original"`
+					Smallest map[string]string `json:"smallest"`
+					Runs     int               `json:"runs"`
+					Capped   bool              `json:"capped"`
+				} `json:"shrink"`
+			} `json:"scenarios"`
+		} `json:"suites"`
+	}
+	if err := json.Unmarshal([]byte(b.String()), &doc); err != nil {
+		t.Fatal(err)
+	}
+	got := doc.Suites[0].Scenarios[0].Shrink
+	if got == nil || got.Smallest["n"] != "37" || got.Original["n"] != "812" || got.Runs != 14 || got.Capped {
+		t.Errorf("json shrink = %+v, want the engine values", got)
+	}
+}
+
+// TestRender_ShrinkCappedAndUnshrunk covers the two other outcomes: the cap
+// stopped shrinking, and no smaller input failed the same way.
+func TestRender_ShrinkCappedAndUnshrunk(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		sh   *engine.Shrink
+		want string
+	}{
+		{"capped", &engine.Shrink{Original: map[string]string{"n": "812"}, Smallest: map[string]string{"n": "400"}, Runs: 100, Capped: true},
+			"shrinking stopped at the cap of 100 runs"},
+		{"nothing smaller", &engine.Shrink{Original: map[string]string{"n": "812"}, Smallest: map[string]string{"n": "812"}, Runs: 9},
+			"Shrinking found no smaller input that fails the same way (9 runs)."},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var b strings.Builder
+			if err := Render(&b, FormatConsole, shrunkResults(tt.sh)); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(b.String(), tt.want) {
+				t.Errorf("console output lacks %q:\n%s", tt.want, b.String())
+			}
+		})
+	}
+}

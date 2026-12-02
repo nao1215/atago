@@ -62,7 +62,7 @@ forall:
   vars: {text: {type: ascii, min: 0, max: 40}}
 ```
 
-The generators are seeded from the spec, not the clock, so the same file tests the same inputs on every machine, `atago list` shows them before anything runs, and a failing instance has its input in its name. Boundary values come first (the empty argument, the longest one, both booleans, every `one_of` choice), since that is where a CLI breaks.
+The generators are seeded from the spec, not the clock, so the same file tests the same inputs on every machine, `atago list` shows them before anything runs, and a failing instance has its input in its name. Boundary values come first (the empty argument, the longest one, both booleans, every `one_of` choice), since that is where a CLI breaks. When an instance fails, atago reruns it with smaller inputs and reports the smallest one that still fails the same way, quoted so it can be pasted into `examples:`.
 
 ## Snapshots for CLI output
 

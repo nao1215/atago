@@ -27,7 +27,7 @@ func (e *Engine) runScenarioWithPolicy(ctx context.Context, idx int, sc *spec.Sc
 	case e.RetryFailed > 0:
 		return e.runWithRetries(ctx, idx, sc, rc)
 	default:
-		return e.runScenario(ctx, idx, sc, rc, 1)
+		return e.shrinkForall(ctx, idx, sc, rc, e.runScenario(ctx, idx, sc, rc, 1))
 	}
 }
 

@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-96 suites · 758 scenarios
+96 suites · 759 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -326,13 +326,14 @@
   - [repeat surfaces flakiness that a single run would miss](#scenario-repeat-surfaces-flakiness-that-a-single-run-would-miss)
   - [a gated-out scenario reports no repeat rate](#scenario-a-gated-out-scenario-reports-no-repeat-rate)
   - [repeat and retry-failed are mutually exclusive](#scenario-repeat-and-retry-failed-are-mutually-exclusive)
-- [atago self-hosting / forall generated scenarios (#656)](#atago-self-hosting--forall-generated-scenarios-656) — 6 scenarios
+- [atago self-hosting / forall generated scenarios (#656)](#atago-self-hosting--forall-generated-scenarios-656) — 7 scenarios
   - [forall expands into one scenario per generated row](#scenario-forall-expands-into-one-scenario-per-generated-row)
   - [the generated values are the same on every machine](#scenario-the-generated-values-are-the-same-on-every-machine)
   - [runs is an upper bound because duplicate rows are dropped](#scenario-runs-is-an-upper-bound-because-duplicate-rows-are-dropped)
   - [choices that look like numbers are the text written](#scenario-choices-that-look-like-numbers-are-the-text-written)
   - [the examples an author names are the first instances](#scenario-the-examples-an-author-names-are-the-first-instances)
   - [an unknown generator is a load error, not a silent default](#scenario-an-unknown-generator-is-a-load-error-not-a-silent-default)
+  - [a failing generated input is shrunk to the smallest one that still fails](#scenario-a-failing-generated-input-is-shrunk-to-the-smallest-one-that-still-fails)
 - [atago self-hosting / grpc runner](#atago-self-hosting--grpc-runner) — 3 scenarios
   - [a grpc runner without a target fails validation (exit 2)](#scenario-a-grpc-runner-without-a-target-fails-validation-exit-2)
   - [a grpc step naming an undeclared runner fails validation (exit 2)](#scenario-a-grpc-step-naming-an-undeclared-runner-fails-validation-exit-2)
@@ -8080,6 +8081,39 @@ ${atago} run bad.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `ATG2307`, `is not a generator`, `alpha, alphanumeric, ascii, bool, digits, int, unicode`
+
+### Scenario: a failing generated input is shrunk to the smallest one that still fails
+_skipped on Windows_
+#### Given
+- Fixture file `limit.atago.yaml` is created.
+
+#### Inputs
+_Fixture `limit.atago.yaml`:_
+```text
+version: "1"
+suite: {name: limit}
+scenarios:
+  - name: numbers below 37
+    forall:
+      vars:
+        n: {type: int, min: 0, max: 1000}
+      runs: 3
+    steps:
+      - run: {shell: true, command: "test ${n} -lt 37"}
+      - assert: {exit_code: 0}
+```
+#### When
+```shell
+${atago} run limit.atago.yaml
+${atago} run --report json limit.atago.yaml
+```
+#### Then
+- after `${atago} run limit.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `numbers below 37 [n=1000]`, `Smallest failing input`, `n: "37" (generated: "1000")`
+- after `${atago} run --report json limit.atago.yaml`:
+  - exit code is `1`
+  - stdout at `$.suites[0].scenarios[1].name` equals `numbers below 37 [n=1000]`; at `$.suites[0].scenarios[1].shrink.original.n` equals `1000`; at `$.suites[0].scenarios[1].shrink.smallest.n` equals `37`; at `$.suites[0].scenarios[1].shrink.capped` equals `false`; at `$.suites[0].scenarios[0].shrink` does not exist
 
 ## atago self-hosting / grpc runner
 Source: `test/e2e/atago/grpc.atago.yaml`

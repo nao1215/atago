@@ -6,6 +6,8 @@
 // polymorphic nodes in the format (see schema/atago.schema.json).
 package spec
 
+import "github.com/nao1215/atago/internal/generator"
+
 // Spec is a complete atago file.
 type Spec struct {
 	Version     string            `yaml:"version"`
@@ -246,6 +248,11 @@ type Scenario struct {
 	// populated by matrix expansion, never decoded from YAML, and seeded into the
 	// scenario store before steps run.
 	Vars map[string]string `yaml:"-"`
+	// ForallVars are the generators a forall instance's Vars were drawn from,
+	// kept so the engine can shrink a failing instance to a smaller input. The
+	// loader sets them on every instance a forall block expands to; they are
+	// nil for every other scenario. Never decoded from YAML.
+	ForallVars []generator.Var `yaml:"-"`
 	// SourceIndex is the scenario's index in the authored (pre-matrix-expansion)
 	// scenarios list. The loader sets it before matrix expansion, so every
 	// instance expanded from one matrix template shares the template's authored

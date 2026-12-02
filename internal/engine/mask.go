@@ -89,7 +89,7 @@ func (e *Engine) recordChecks(m *security.Masker, checks []*assert.CheckResult, 
 // carries no exportable payload. Masking has already happened via maskCheck, so
 // the bytes written here never contain secrets.
 func (e *Engine) writeArtifacts(cr *assert.CheckResult, sc artifact.Scenario, stepIdx int) {
-	if e.Artifacts == nil || cr == nil || cr.OK || cr.ArtifactKind == "" {
+	if e.Artifacts == nil || sc.Discard || cr == nil || cr.OK || cr.ArtifactKind == "" {
 		return
 	}
 	write := func(role string, content []byte) {
@@ -128,7 +128,7 @@ func (e *Engine) writeArtifacts(cr *assert.CheckResult, sc artifact.Scenario, st
 // are masked before the log is written, keeping saved logs consistent with the
 // rest of the report. Already-recorded services are not written twice.
 func (e *Engine) writeServiceLogs(out *ScenarioResult, m *security.Masker, procs []*servicerunner.Proc, sc artifact.Scenario) {
-	if e.Artifacts == nil {
+	if e.Artifacts == nil || sc.Discard {
 		return
 	}
 	for _, proc := range procs {
@@ -155,7 +155,7 @@ func (e *Engine) writeServiceLogs(out *ScenarioResult, m *security.Masker, procs
 // client path shows up as a recorded 404. Failure-gated and artifacts-dir-gated
 // like service logs; a mock that recorded no request writes nothing.
 func (e *Engine) writeMockLogs(out *ScenarioResult, m *security.Masker, mocks []*mockrunner.Server, sc artifact.Scenario) {
-	if e.Artifacts == nil {
+	if e.Artifacts == nil || sc.Discard {
 		return
 	}
 	for _, srv := range mocks {
