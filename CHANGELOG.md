@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-02
+
 ### New Features
 
 - Shrink a failing `forall` instance: atago reruns it with smaller inputs (shorter strings, ints closer to 0, `false`, earlier `one_of` choices, one variable at a time and inside each variable's range) and reports the smallest input that fails at the same step and assertion. The instance keeps its generated name. Console, JUnit, TAP and GitHub Actions output print the values quoted for `examples:`, and the JSON report adds a `shrink` object. Shrinking runs at most 100 candidates per instance and is skipped under `--repeat`, `--retry-failed`, `--update-snapshots`, and for `expect_fail` scenarios.
