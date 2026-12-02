@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-97 suites · 766 scenarios
+99 suites · 787 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -164,7 +164,7 @@
   - [file not_contains passes when the substring is absent](#scenario-file-not_contains-passes-when-the-substring-is-absent)
   - [not_contains fails when the substring is present](#scenario-not_contains-fails-when-the-substring-is-present)
   - [a shell metacharacter without shell is a load-time error](#scenario-a-shell-metacharacter-without-shell-is-a-load-time-error)
-- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 85 scenarios
+- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 88 scenarios
   - [ATG2001 is a spec file that cannot be read](#scenario-atg2001-is-a-spec-file-that-cannot-be-read)
   - [ATG2002 is a spec file with no YAML document in it](#scenario-atg2002-is-a-spec-file-with-no-yaml-document-in-it)
   - [ATG2003 is a document that is not valid YAML](#scenario-atg2003-is-a-document-that-is-not-valid-yaml)
@@ -182,6 +182,9 @@
   - [ATG2106 is a block at the wrong level of the spec](#scenario-atg2106-is-a-block-at-the-wrong-level-of-the-spec)
   - [ATG2107 is an assertion with no step to describe](#scenario-atg2107-is-an-assertion-with-no-step-to-describe)
   - [ATG2108 is a key whose companion key is not set](#scenario-atg2108-is-a-key-whose-companion-key-is-not-set)
+  - [ATG2109 is a deprecated key, which warns and changes nothing](#scenario-atg2109-is-a-deprecated-key-which-warns-and-changes-nothing)
+  - [ATG2109 also marks equals on a file, whose meaning moves at v1.0.0](#scenario-atg2109-also-marks-equals-on-a-file-whose-meaning-moves-at-v100)
+  - [ATG2110 is a matcher that says little about a JSON-only target](#scenario-atg2110-is-a-matcher-that-says-little-about-a-json-only-target)
   - [ATG2201 is a required key that is absent](#scenario-atg2201-is-a-required-key-that-is-absent)
   - [ATG2202 is a list that must hold an entry and holds none](#scenario-atg2202-is-a-list-that-must-hold-an-entry-and-holds-none)
   - [ATG2203 is a group that needs at least one member and got none](#scenario-atg2203-is-a-group-that-needs-at-least-one-member-and-got-none)
@@ -313,6 +316,15 @@
   - [an ordinary difference keeps its plain form](#scenario-an-ordinary-difference-keeps-its-plain-form)
   - [the byte-exact matchers expand ${name} like every other matcher](#scenario-the-byte-exact-matchers-expand-name-like-every-other-matcher)
   - [a variable in equals_file is reported as a variable the scenario uses](#scenario-a-variable-in-equals_file-is-reported-as-a-variable-the-scenario-uses)
+- [atago self-hosting / file takes the stream matchers](#atago-self-hosting--file-takes-the-stream-matchers) — 8 scenarios
+  - [the text matchers combine in one file block](#scenario-the-text-matchers-combine-in-one-file-block)
+  - [line, empty, and not_equals read the file as written](#scenario-line-empty-and-not_equals-read-the-file-as-written)
+  - [the line relations and yaml apply to a file](#scenario-the-line-relations-and-yaml-apply-to-a-file)
+  - [matches counts its occurrences in a file](#scenario-matches-counts-its-occurrences-in-a-file)
+  - [a file matcher that does not hold fails the inner run](#scenario-a-file-matcher-that-does-not-hold-fails-the-inner-run)
+  - [two whole-content matchers on one file are refused](#scenario-two-whole-content-matchers-on-one-file-are-refused)
+  - [mode compares the permission bits exactly](#scenario-mode-compares-the-permission-bits-exactly)
+  - [a different mode fails and names both](#scenario-a-different-mode-fails-and-names-both)
 - [atago self-hosting / fixture from (copy committed testdata)](#atago-self-hosting--fixture-from-copy-committed-testdata) — 2 scenarios
   - [a committed binary blob is copied verbatim into the workdir](#scenario-a-committed-binary-blob-is-copied-verbatim-into-the-workdir)
   - [copying from a missing source errors the scenario](#scenario-copying-from-a-missing-source-errors-the-scenario)
@@ -375,11 +387,14 @@
   - [the default cli template runs green](#scenario-the-default-cli-template-runs-green)
   - [the db template runs green with the bundled sqlite driver](#scenario-the-db-template-runs-green-with-the-bundled-sqlite-driver)
   - [the services template runs green and exercises readiness + retry](#scenario-the-services-template-runs-green-and-exercises-readiness--retry)
-- [atago self-hosting / json numeric comparators](#atago-self-hosting--json-numeric-comparators) — 6 scenarios
+- [atago self-hosting / json numeric comparators](#atago-self-hosting--json-numeric-comparators) — 9 scenarios
   - [gt and gte pass on a value at or above the bound](#scenario-gt-and-gte-pass-on-a-value-at-or-above-the-bound)
   - [lt and lte pass on a value at or below the bound](#scenario-lt-and-lte-pass-on-a-value-at-or-below-the-bound)
   - [comparators work on a numeric string](#scenario-comparators-work-on-a-numeric-string)
   - [comparators apply to rows and file json targets too](#scenario-comparators-apply-to-rows-and-file-json-targets-too)
+  - [a lower and an upper bound together bound a range](#scenario-a-lower-and-an-upper-bound-together-bound-a-range)
+  - [a value outside the range names the bound it broke](#scenario-a-value-outside-the-range-names-the-bound-it-broke)
+  - [two lower bounds or an empty range are refused](#scenario-two-lower-bounds-or-an-empty-range-are-refused)
   - [a value below the gt bound fails the inner spec](#scenario-a-value-below-the-gt-bound-fails-the-inner-spec)
   - [a non-numeric value cannot be compared and fails](#scenario-a-non-numeric-value-cannot-be-compared-and-fails)
 - [atago self-hosting / json_lines](#atago-self-hosting--json_lines) — 2 scenarios
@@ -417,6 +432,10 @@
   - [exists false passes on an absent path and exists true accepts null](#scenario-exists-false-passes-on-an-absent-path-and-exists-true-accepts-null)
   - [exists false fails and shows the value the path selected](#scenario-exists-false-fails-and-shows-the-value-the-path-selected)
   - [exists cannot be combined with a value matcher](#scenario-exists-cannot-be-combined-with-a-value-matcher)
+- [atago self-hosting / hints for look-alike keys and relative paths](#atago-self-hosting--hints-for-look-alike-keys-and-relative-paths) — 3 scenarios
+  - [a key from another block is refused with the name this block takes](#scenario-a-key-from-another-block-is-refused-with-the-name-this-block-takes)
+  - [a workdir path that names a file beside the spec says how to copy it in](#scenario-a-workdir-path-that-names-a-file-beside-the-spec-says-how-to-copy-it-in)
+  - [body_file reads the workdir on http and beside the spec on a mock](#scenario-body_file-reads-the-workdir-on-http-and-beside-the-spec-on-a-mock)
 - [atago self-hosting / line selector](#atago-self-hosting--line-selector) — 3 scenarios
   - [line selector narrows stdout to a single 1-based line](#scenario-line-selector-narrows-stdout-to-a-single-1-based-line)
   - [a trailing newline does not add a phantom final line](#scenario-a-trailing-newline-does-not-add-a-phantom-final-line)
@@ -474,7 +493,7 @@
   - [an empty-matching scrub rule is rejected](#scenario-an-empty-matching-scrub-rule-is-rejected)
   - [matchers of one assert that contradict each other are rejected](#scenario-matchers-of-one-assert-that-contradict-each-other-are-rejected)
   - [a file assertion with no matcher names the size bounds too](#scenario-a-file-assertion-with-no-matcher-names-the-size-bounds-too)
-  - [a file assertion with two content matchers still names only those](#scenario-a-file-assertion-with-two-content-matchers-still-names-only-those)
+  - [a file assertion with two whole-content matchers names them](#scenario-a-file-assertion-with-two-whole-content-matchers-names-them)
   - [a list written where one value belongs names the key and the shape](#scenario-a-list-written-where-one-value-belongs-names-the-key-and-the-shape)
   - [of several unknown keys the first one written is reported](#scenario-of-several-unknown-keys-the-first-one-written-is-reported)
   - [a mapping written where text belongs names the key too](#scenario-a-mapping-written-where-text-belongs-names-the-key-too)
@@ -681,11 +700,12 @@
 - [atago self-hosting / screen_geometry](#atago-self-hosting--screen_geometry) — 2 scenarios
   - [screen_geometry succeeds through the CLI](#scenario-screen_geometry-succeeds-through-the-cli)
   - [incorrect expected grapheme width fails](#scenario-incorrect-expected-grapheme-width-fails)
-- [atago self-hosting / screen_image_regions](#atago-self-hosting--screen_image_regions) — 4 scenarios
+- [atago self-hosting / screen_image_regions](#atago-self-hosting--screen_image_regions) — 5 scenarios
   - [screen_image_regions succeeds through the CLI](#scenario-screen_image_regions-succeeds-through-the-cli)
   - [a missing thumbnail cannot borrow another blocks image](#scenario-a-missing-thumbnail-cannot-borrow-another-blocks-image)
   - [kitty placeholders count in live waits and final regions](#scenario-kitty-placeholders-count-in-live-waits-and-final-regions)
   - [a kitty placeholder copy cannot satisfy another blocks minimum](#scenario-a-kitty-placeholder-copy-cannot-satisfy-another-blocks-minimum)
+  - [max_count catches a block that draws its picture twice](#scenario-max_count-catches-a-block-that-draws-its-picture-twice)
 - [atago self-hosting / security](#atago-self-hosting--security) — 9 scenarios
   - [retry keeps a security violation from an earlier attempt](#scenario-retry-keeps-a-security-violation-from-an-earlier-attempt)
   - [repeat keeps a security violation from a later iteration](#scenario-repeat-keeps-a-security-violation-from-a-later-iteration)
@@ -775,8 +795,10 @@
 - [atago self-hosting / store whole-content trim and text selectors (#158)](#atago-self-hosting--store-whole-content-trim-and-text-selectors-158) — 2 scenarios
   - [trim captures an opaque token and round-trips it as an argument](#scenario-trim-captures-an-opaque-token-and-round-trips-it-as-an-argument)
   - [text captures a whole multi-line file verbatim](#scenario-text-captures-a-whole-multi-line-file-verbatim)
-- [atago self-hosting / stream matcher boundary values](#atago-self-hosting--stream-matcher-boundary-values) — 19 scenarios
+- [atago self-hosting / stream matcher boundary values](#atago-self-hosting--stream-matcher-boundary-values) — 21 scenarios
   - [equals a multibyte and emoji line](#scenario-equals-a-multibyte-and-emoji-line)
+  - [equals ignores CRLF and a trailing newline, equals_bytes does not](#scenario-equals-ignores-crlf-and-a-trailing-newline-equals_bytes-does-not)
+  - [not_equals_bytes passes on a CRLF-only difference that not_equals calls equal](#scenario-not_equals_bytes-passes-on-a-crlf-only-difference-that-not_equals-calls-equal)
   - [contains a multibyte substring inside a longer line](#scenario-contains-a-multibyte-substring-inside-a-longer-line)
   - [a regex matches across multibyte runes](#scenario-a-regex-matches-across-multibyte-runes)
   - [line selection returns a multibyte line intact](#scenario-line-selection-returns-a-multibyte-line-intact)
@@ -820,9 +842,10 @@
   - [a failing setup errors every scenario and none runs (exit 4)](#scenario-a-failing-setup-errors-every-scenario-and-none-runs-exit-4)
   - [a suite service starts once and its store reaches every scenario](#scenario-a-suite-service-starts-once-and-its-store-reaches-every-scenario)
   - [a failing suite teardown is loud but does not flip the verdict](#scenario-a-failing-suite-teardown-is-loud-but-does-not-flip-the-verdict)
-- [atago self-hosting / terminal_images](#atago-self-hosting--terminal_images) — 2 scenarios
+- [atago self-hosting / terminal_images](#atago-self-hosting--terminal_images) — 3 scenarios
   - [terminal_images succeeds through the CLI](#scenario-terminal_images-succeeds-through-the-cli)
   - [a picture crossing the panel border fails](#scenario-a-picture-crossing-the-panel-border-fails)
+  - [maximum bounds cap the images and the frames](#scenario-maximum-bounds-cap-the-images-and-the-frames)
 - [atago self-hosting / step timeouts (suite default + escape hatch)](#atago-self-hosting--step-timeouts-suite-default--escape-hatch) — 11 scenarios
   - [suite.timeout kills a hanging step and the hint names it](#scenario-suitetimeout-kills-a-hanging-step-and-the-hint-names-it)
   - [a step timeout beats the suite timeout and the hint says run.timeout](#scenario-a-step-timeout-beats-the-suite-timeout-and-the-hint-says-runtimeout)
@@ -1047,8 +1070,8 @@ suite: {name: filefail}
 scenarios:
   - name: file drifts
     steps:
-      - fixture: {file: out.txt, content: "written-bytes"}
-      - assert: {file: {path: out.txt, equals: "wanted-bytes"}}
+      - fixture: {path: out.txt, content: "written-bytes"}
+      - assert: {file: {path: out.txt, equals_bytes: "wanted-bytes"}}
 ```
 #### When
 ```shell
@@ -2379,7 +2402,7 @@ scenarios:
   - name: the file carries a trailing newline
     steps:
       - fixture:
-          file: nl.txt
+          path: nl.txt
           content: "abc\n"
       - assert:
           file:
@@ -2889,8 +2912,8 @@ runners:
 scenarios:
   - name: the step lands in the runner's directory
     steps:
-      - fixture: {file: from-defaults/keep, content: keep}
-      - fixture: {file: from-runner/keep, content: keep}
+      - fixture: {path: from-defaults/keep, content: keep}
+      - fixture: {path: from-runner/keep, content: keep}
       - run: {runner: located, command: "echo here > made.txt"}
       - assert: {exit_code: 0}
       - assert: {file: {path: from-runner/made.txt, exists: true}}
@@ -3080,7 +3103,7 @@ scenarios:
   - name: each run appends to the file it prints
     steps:
       - fixture:
-          file: log.txt
+          path: log.txt
           content: "start\n"
       - run:
           shell: true
@@ -3281,8 +3304,8 @@ suite:
 scenarios:
   - name: the generator produced the wrong tree
     steps:
-      - fixture: {file: out/index.html, content: "x"}
-      - fixture: {file: out/app.js, content: "x"}
+      - fixture: {path: out/index.html, content: "x"}
+      - fixture: {path: out/app.js, content: "x"}
       - run: {command: echo built}
       - assert:
           dir:
@@ -3310,7 +3333,7 @@ suite:
 scenarios:
   - name: the count is off
     steps:
-      - fixture: {file: out/only.txt, content: "x"}
+      - fixture: {path: out/only.txt, content: "x"}
       - run: {command: echo built}
       - assert:
           dir:
@@ -3338,8 +3361,8 @@ suite:
 scenarios:
   - name: the nested path is missing
     steps:
-      - fixture: {file: out/assets/app.css, content: "x"}
-      - fixture: {file: out/index.html, content: "x"}
+      - fixture: {path: out/assets/app.css, content: "x"}
+      - fixture: {path: out/index.html, content: "x"}
       - run: {command: echo built}
       - assert:
           dir:
@@ -3367,7 +3390,7 @@ suite: {name: mistaken}
 scenarios:
   - name: out is a file, not a directory
     steps:
-      - fixture: {file: out, content: "report\n"}
+      - fixture: {path: out, content: "report\n"}
       - run: {command: echo built}
       - assert:
           dir:
@@ -3429,7 +3452,7 @@ scenarios:
   - name: the tool left a pipe where a file was expected
     steps:
       - run: {shell: true, command: "mkfifo out.txt"}
-      - assert: {file: {path: out.txt, equals: "data"}}
+      - assert: {file: {path: out.txt, equals_bytes: "data"}}
 ```
 #### When
 ```shell
@@ -3456,10 +3479,10 @@ scenarios:
   - name: tree matches its golden
     steps:
       - fixture:
-          file: site/hugo.toml
+          path: site/hugo.toml
           content: "baseURL = 'x'\n"
       - fixture:
-          file: site/content/posts/hello.md
+          path: site/content/posts/hello.md
           content: "# hello\n"
       - assert:
           dir:
@@ -3475,13 +3498,13 @@ scenarios:
   - name: tree matches its golden
     steps:
       - fixture:
-          file: site/hugo.toml
+          path: site/hugo.toml
           content: "baseURL = 'x'\n"
       - fixture:
-          file: site/content/posts/hello.md
+          path: site/content/posts/hello.md
           content: "# CHANGED\n"
       - fixture:
-          file: site/extra.txt
+          path: site/extra.txt
           content: "new\n"
       - assert:
           dir:
@@ -3541,10 +3564,10 @@ scenarios:
   - name: tree file count misses
     steps:
       - fixture:
-          file: out/kept.txt
+          path: out/kept.txt
           content: "kept\n"
       - fixture:
-          file: out/sub/nested.txt
+          path: out/sub/nested.txt
           content: "nested\n"
       - assert:
           dir:
@@ -3659,7 +3682,7 @@ scenarios:
     tags: [smoke]
     steps:
       - fixture:
-          file: data.csv
+          path: data.csv
           content: "id,name\n1,ada\n"
       - run:
           command: cat data.csv
@@ -3899,7 +3922,7 @@ version: "1"
 suite:
   name: narrative
   setup:
-    - fixture: {file: seed.json, content: "{}"}
+    - fixture: {path: seed.json, content: "{}"}
 permissions:
   network:
     allow: [api.example.com]
@@ -4040,7 +4063,7 @@ suite: {name: invalid expanded duration}
 scenarios:
   - name: bad bound
     steps:
-      - fixture: {file: bound.txt, content: later}
+      - fixture: {path: bound.txt, content: later}
       - store: {name: bound, from: {file: {path: bound.txt, text: true}}}
       - run:
           command: >-
@@ -4197,7 +4220,7 @@ suite: {name: badjson}
 scenarios:
   - name: json on broken bytes
     steps:
-      - fixture: {file: broken.json, content: '{"":f,"":0 0'}
+      - fixture: {path: broken.json, content: '{"":f,"":0 0'}
       - assert: {file: {path: broken.json, json: {path: "$.x", equals: 1}}}
 ```
 #### When
@@ -4492,7 +4515,7 @@ scenarios:
   - name: a
     steps:
       - run: {command: echo}
-        fixture: {file: f, content: c}
+        fixture: {path: f, content: c}
 ```
 #### When
 ```shell
@@ -4634,6 +4657,85 @@ ${atago} run bad.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `ATG2108`
+
+### Scenario: ATG2109 is a deprecated key, which warns and changes nothing
+#### Given
+- Fixture file `old.atago.yaml` is created.
+
+#### Inputs
+_Fixture `old.atago.yaml`:_
+```text
+version: "1"
+suite: {name: x}
+scenarios:
+  - name: a
+    steps:
+      - fixture: {file: in.txt, content: hi}
+      - assert: {file: {path: in.txt, contains: hi}}
+```
+#### When
+```shell
+${atago} run --ci old.atago.yaml
+${atago} run --report json old.atago.yaml
+```
+#### Then
+- after `${atago} run --ci old.atago.yaml`:
+  - exit code is `0`
+  - stderr contains `old.atago.yaml:6:19: warning: ATG2109: "file" is deprecated; use "path" instead`
+- after `${atago} run --report json old.atago.yaml`:
+  - exit code is `0`
+  - stdout at `$.warnings[0].code` equals `ATG2109`; at `$.suites[0].status` equals `passed`
+
+### Scenario: ATG2109 also marks equals on a file, whose meaning moves at v1.0.0
+#### Given
+- Fixture file `old.atago.yaml` is created.
+
+#### Inputs
+_Fixture `old.atago.yaml`:_
+```text
+version: "1"
+suite: {name: x}
+scenarios:
+  - name: a
+    steps:
+      - fixture: {path: out.txt, content: "a\r\n"}
+      - assert: {file: {path: out.txt, equals: "a\r\n"}}
+      - assert: {file: {path: out.txt, equals_bytes: "a\r\n"}}
+      - assert: {file: {path: out.txt, not_equals: "a\n"}}
+```
+#### When
+```shell
+${atago} run --ci old.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr contains `old.atago.yaml:7:40: warning: ATG2109: "equals" on file compares the bytes exactly; write "equals_bytes" to keep that comparison` exactly 1 time
+- stderr contains `old.atago.yaml:9:40: warning: ATG2109: "not_equals" on file compares the bytes exactly; write "not_equals_bytes" to keep that comparison (from v1.0.0, "not_equals" compares with CRLF read as LF and one trailing newline ignored, as on stdout, so content that differs only in line endings counts as equal and not_equals fails where it passed before)`
+
+### Scenario: ATG2110 is a matcher that says little about a JSON-only target
+#### Given
+- Fixture file `weak.atago.yaml` is created.
+
+#### Inputs
+_Fixture `weak.atago.yaml`:_
+```text
+version: "1"
+suite: {name: x}
+runners:
+  db: {type: db, dsn: "sqlite::memory:"}
+scenarios:
+  - name: a
+    steps:
+      - query: {runner: db, sql: "SELECT 1 AS n WHERE 1 = 0"}
+      - assert: {rows: {empty: false}}
+```
+#### When
+```shell
+${atago} run --ci weak.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr contains `weak.atago.yaml:9:25: warning: ATG2110: rows is never empty (nothing returned reads as [])`
 
 ### Scenario: ATG2201 is a required key that is absent
 #### Given
@@ -4991,7 +5093,7 @@ suite: {name: x}
 scenarios:
   - name: a
     steps:
-      - fixture: {file: f, content: c, mode: "99"}
+      - fixture: {path: f, content: c, mode: "99"}
 ```
 #### When
 ```shell
@@ -7011,7 +7113,7 @@ scenarios:
   - name: no secret leaked
     steps:
       - fixture:
-          file: out.txt
+          path: out.txt
           content: "public\n"
       - run:
           command: echo hi
@@ -7022,7 +7124,7 @@ scenarios:
   - name: installer stays executable
     steps:
       - fixture:
-          file: install.sh
+          path: install.sh
           content: "#!/bin/sh\n"
 … (truncated, 7 more lines)
 ```
@@ -7172,7 +7274,7 @@ scenarios:
   - name: reads the environment from quiet corners
     steps:
       - fixture:
-          file: seed.txt
+          path: seed.txt
           content: "token=$${env:SEED_TOKEN}"
       - run:
           command: echo ready
@@ -7376,10 +7478,10 @@ scenarios:
   - name: two files differ by one byte
     steps:
       - fixture:
-          file: a.hex
+          path: a.hex
           content: "DEADBEEF"
       - fixture:
-          file: b.hex
+          path: b.hex
           content: "DEADBEEE"
       - assert:
           file:
@@ -7408,10 +7510,10 @@ scenarios:
   - name: LF and CRLF files are not byte-identical
     steps:
       - fixture:
-          file: lf.txt
+          path: lf.txt
           base64: "bGluZQo="
       - fixture:
-          file: crlf.txt
+          path: crlf.txt
           base64: "bGluZQ0K"
       - assert:
           file:
@@ -7492,11 +7594,11 @@ scenarios:
   - name: a real executable file
     steps:
       - fixture:
-          file: tool.bat
+          path: tool.bat
           content: "@echo hi\n"
           mode: "0755"
       - fixture:
-          file: notes.txt
+          path: notes.txt
           content: "plain\n"
           mode: "0644"
       - run: {command: echo hi}
@@ -7530,7 +7632,7 @@ scenarios:
   - name: a POSIX script is not runnable by name on Windows
     steps:
       - fixture:
-          file: tool.sh
+          path: tool.sh
           content: "echo hi\n"
           mode: "0755"
       - assert:
@@ -7557,13 +7659,13 @@ scenarios:
   - name: the file ends with CRLF, the expectation with LF
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           base64: c2hhcmVkDQo=
       - run: {command: echo hi}
       - assert:
           file:
             path: a.txt
-            equals: "shared\n"
+            equals_bytes: "shared\n"
 ```
 #### When
 ```shell
@@ -7676,6 +7778,181 @@ ${atago} manifest vars.atago.yaml
 - exit code is `0`
 - stdout contains `"reference"`
 
+## atago self-hosting / file takes the stream matchers
+Source: `test/e2e/atago/file_matchers.atago.yaml`
+### Scenario: the text matchers combine in one file block
+#### Given
+- Fixture file `out.txt` is created.
+
+#### Inputs
+_Fixture `out.txt`:_
+```text
+alpha
+beta 42
+```
+#### Then
+- file `out.txt` exists, contains `alpha`, does not contain `gamma`, matches `/beta [0-9]+/`, does not match `/^gamma/`
+
+#### Generated artifacts
+- `out.txt`
+
+### Scenario: line, empty, and not_equals read the file as written
+#### Given
+- Fixture file `out.txt` is created.
+- Fixture file `blank.txt` is created.
+
+#### Inputs
+_Fixture `out.txt`:_
+```text
+alpha
+beta
+```
+_Fixture `blank.txt`:_
+```text
+  
+```
+#### Then
+- file `out.txt` line `2` equals exact bytes
+- file `out.txt` line `1` matches `/^alp/`
+- file `out.txt` does not equal exact bytes
+- file `blank.txt` is empty
+- file `out.txt` is not empty
+
+### Scenario: the line relations and yaml apply to a file
+#### Given
+- Fixture file `list.txt` is created.
+- Fixture file `conf.yaml` is created.
+
+#### Inputs
+_Fixture `list.txt`:_
+```text
+b
+a
+c
+```
+_Fixture `conf.yaml`:_
+```text
+name: demo
+replicas: 3
+```
+#### Then
+- file `list.txt` has the same lines as the reference, in any order
+- file `list.txt` has only lines the reference also has
+- file `conf.yaml` YAML at `$.name` equals `demo`; YAML at `$.replicas` is `>= 2`
+
+### Scenario: matches counts its occurrences in a file
+#### Given
+- Fixture file `log.txt` is created.
+
+#### Inputs
+_Fixture `log.txt`:_
+```text
+warn: a
+warn: b
+info: c
+```
+#### Then
+- file `log.txt` matches `/warn: /` exactly 2 times
+
+### Scenario: a file matcher that does not hold fails the inner run
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: matches fails
+    steps:
+      - fixture:
+          path: out.txt
+          content: "alpha\n"
+      - assert:
+          file:
+            path: out.txt
+            contains: alpha
+            matches: '^beta'
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `regexp /^beta/ did not match file "out.txt"`
+
+### Scenario: two whole-content matchers on one file are refused
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: refused
+    steps:
+      - fixture:
+          path: out.txt
+          content: "alpha\n"
+      - assert:
+          file:
+            path: out.txt
+            equals_bytes: "alpha\n"
+            empty: false
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `2`
+- stderr contains `ATG2104`
+
+### Scenario: mode compares the permission bits exactly
+_skipped on Windows_
+#### Given
+- Fixture file `deploy.sh` is created.
+
+#### Inputs
+_Fixture `deploy.sh`:_
+```text
+#!/bin/sh
+echo ok
+```
+#### Then
+- file `deploy.sh` is executable, has mode 0750, line `1` equals exact bytes
+
+### Scenario: a different mode fails and names both
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: mode differs
+    steps:
+      - fixture: {path: key.pem, content: secret, mode: "0644"}
+      - assert: {file: {path: key.pem, mode: "0600"}}
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `mode 0600`, `file "key.pem" has mode 0644, not 0600`
+
 ## atago self-hosting / fixture from (copy committed testdata)
 Source: `test/e2e/atago/fixture_from.atago.yaml`
 ### Scenario: a committed binary blob is copied verbatim into the workdir
@@ -7705,7 +7982,7 @@ scenarios:
   - name: missing source
     steps:
       - fixture:
-          file: x.bin
+          path: x.bin
           from: testdata/does-not-exist.bin
       - run:
           command: "true"
@@ -8480,7 +8757,7 @@ scenarios:
   - name: a red 2x2 png
     steps:
       - fixture:
-          file: red.png
+          path: red.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGL5zwACTGCSARAAAP//DUcBBkxXt5sAAAAASUVORK5CYII=
       - assert:
           image:
@@ -8517,7 +8794,7 @@ scenarios:
   - name: output matches the committed baseline
     steps:
       - fixture:
-          file: out.png
+          path: out.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAGUlEQVR4nGJJSUlhwAaYsIoOWglAAAAA///xaAE/jf0lQAAAAABJRU5ErkJggg==
       - assert:
           image:
@@ -8546,7 +8823,7 @@ scenarios:
   - name: width does not match
     steps:
       - fixture:
-          file: red.png
+          path: red.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGL5zwACTGCSARAAAP//DUcBBkxXt5sAAAAASUVORK5CYII=
       - assert:
           image:
@@ -8576,7 +8853,7 @@ scenarios:
   - name: output differs from the baseline
     steps:
       - fixture:
-          file: out.png
+          path: out.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGElEQVR4nGJhYPjPAANMDEgANwcQAAD//zJvAQo6fkx6AAAAAElFTkSuQmCC
       - assert:
           image:
@@ -8615,7 +8892,7 @@ scenarios:
   - name: a copy of the output matches it pixel for pixel
     steps:
       - fixture:
-          file: source.png
+          path: source.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAGUlEQVR4nGJJSUlhwAaYsIoOWglAAAAA///xaAE/jf0lQAAAAABJRU5ErkJggg==
       - run:
           shell: true
@@ -8648,10 +8925,10 @@ scenarios:
   - name: a different image is not the baseline
     steps:
       - fixture:
-          file: source.png
+          path: source.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFUlEQVR4nGL5z4AATAxEcQABAAD//zRtAQqfxpGAAAAAAElFTkSuQmCC
       - fixture:
-          file: other.png
+          path: other.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGElEQVR4nGJhYPjPAANMDEgANwcQAAD//zJvAQo6fkx6AAAAAElFTkSuQmCC
       - run:
           command: echo compared
@@ -8682,7 +8959,7 @@ scenarios:
   - name: the baseline was never produced
     steps:
       - fixture:
-          file: out.png
+          path: out.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFUlEQVR4nGL5z4AATAxEcQABAAD//zRtAQqfxpGAAAAAAElFTkSuQmCC
       - run:
           command: echo compared
@@ -8968,6 +9245,89 @@ _Fixture `metrics.json`:_
 - file `metrics.json` at `$.processed` is `> 1000`
 - file `metrics.json` at `$.errors` is `<= 0`
 
+### Scenario: a lower and an upper bound together bound a range
+#### When
+```shell
+echo '{"ms":120,"rate":0.5}'
+```
+#### Then
+- stdout at `$.ms` is `< 500` and is `>= 10`; at `$.rate` is `<= 0.5` and is `> 0`
+
+### Scenario: a value outside the range names the bound it broke
+#### Given
+- Fixture file `cmp.atago.yaml` is created.
+
+#### Inputs
+_Fixture `cmp.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: ms must be in 10..500
+    steps:
+      - run:
+          shell: true
+          command: "echo '{\"ms\":700}'"
+      - assert:
+          stdout:
+            json: {path: "$.ms", gte: 10, lt: 500}
+```
+#### When
+```shell
+${atago} run cmp.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `json < 500 and >= 10`, `$.ms < 500`, `$.ms = 700`
+
+### Scenario: two lower bounds or an empty range are refused
+#### Given
+- Fixture file `two.atago.yaml` is created.
+- Fixture file `empty.atago.yaml` is created.
+
+#### Inputs
+_Fixture `two.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: two lower bounds
+    steps:
+      - run:
+          command: ${atago} --version
+      - assert:
+          stdout:
+            json: {path: "$.ms", gt: 1, gte: 2}
+```
+_Fixture `empty.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: empty range
+    steps:
+      - run:
+          command: ${atago} --version
+      - assert:
+          stdout:
+            json: {path: "$.ms", gte: 5, lt: 5}
+```
+#### When
+```shell
+${atago} run two.atago.yaml
+${atago} run empty.atago.yaml
+```
+#### Then
+- after `${atago} run two.atago.yaml`:
+  - exit code is `2`
+  - stderr contains `ATG2104`
+- after `${atago} run empty.atago.yaml`:
+  - exit code is `2`
+  - stderr contains `ATG2308`
+
 ### Scenario: a value below the gt bound fails the inner spec
 #### Given
 - Fixture file `cmp.atago.yaml` is created.
@@ -9044,11 +9404,11 @@ scenarios:
   - name: compare an export with inline file and stored reference sets
     steps:
       - fixture:
-          file: events.jsonl
+          path: events.jsonl
           content: |
             {"id":1,"at":"2026-01-01T00:00:00Z"}
             {"id":2,"at":"2026-01-01T00:00:01Z"}
-      - fixture: {file: ids.json, content: '[2,1]'}
+      - fixture: {path: ids.json, content: '[2,1]'}
       - store: {name: ids, from: {file: {path: ids.json, text: true}}}
       - assert:
           file:
@@ -9079,7 +9439,7 @@ suite: {name: duplicate}
 scenarios:
   - name: duplicates
     steps:
-      - fixture: {file: events.jsonl, content: "{\"id\":1}\n{\"id\":1}\n"}
+      - fixture: {path: events.jsonl, content: "{\"id\":1}\n{\"id\":1}\n"}
       - assert: {file: {path: events.jsonl, json_lines: {path: $.id, unique: true}}}
 ```
 #### When
@@ -9212,7 +9572,7 @@ scenarios:
   - name: one listed path is wrong
     steps:
       - fixture:
-          file: data.json
+          path: data.json
           content: '{"a": 1, "b": 2}'
       - assert:
           file:
@@ -9622,6 +9982,112 @@ ${atago} run both.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `must set exactly one of equals/matches/length/gt/gte/lt/lte/exists`
+
+## atago self-hosting / hints for look-alike keys and relative paths
+Source: `test/e2e/atago/key_hints.atago.yaml`
+### Scenario: a key from another block is refused with the name this block takes
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: a
+    steps:
+      - run: {command: x, retry: {count: 2, until: {exit_code: 0}}}
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `2`
+- stderr contains `hint: in retry, write "times", not "count"`
+
+### Scenario: a workdir path that names a file beside the spec says how to copy it in
+#### Given
+- Fixture file `data.txt` is created.
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `data.txt`:_
+```text
+hi
+```
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: stdin
+    steps:
+      - run: {command: no-such-program, stdin: {file: data.txt}}
+  - name: equals_file
+    steps:
+      - fixture: {path: out.txt, content: "hi\n"}
+      - assert: {file: {path: out.txt, equals_file: data.txt}}
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- stdout contains `run.stdin.file "data.txt": no such file; run.stdin.file resolves a relative path against the scenario workdir, so atago tried`, `assert.file.equals_file "data.txt": no such file`
+- stdout contains `To use a file that sits beside the spec, copy it into the workdir first: fixture: {path: data.txt, from: data.txt}.` exactly 2 times
+
+### Scenario: body_file reads the workdir on http and beside the spec on a mock
+#### Given
+- Fixture file `beside.txt` is created.
+- Fixture file `http.atago.yaml` is created.
+- Fixture file `mock.atago.yaml` is created.
+
+#### Inputs
+_Fixture `beside.txt`:_
+```text
+x
+```
+_Fixture `http.atago.yaml`:_
+```text
+version: "1"
+suite: {name: http}
+runners: {api: {type: http}}
+scenarios:
+  - name: http
+    mock_servers: [{name: m, routes: [{method: POST, path: /y}]}]
+    steps:
+      - http: {runner: api, method: POST, path: "${m.url}/y", body_file: beside.txt}
+```
+_Fixture `mock.atago.yaml`:_
+```text
+version: "1"
+suite: {name: mock}
+runners: {api: {type: http}}
+scenarios:
+  - name: mock
+    mock_servers: [{name: m, routes: [{method: GET, path: /x, body_file: made.txt}]}]
+    steps:
+      - fixture: {path: made.txt, content: x}
+      - http: {runner: api, method: GET, path: "${m.url}/x"}
+      - assert:
+          status: 500
+          body:
+            contains:
+              - "mock route body_file resolves a relative path against the spec's directory"
+              - "mock route body_file reads beside the spec, not the workdir; commit the file next to the spec."
+```
+#### When
+```shell
+${atago} run http.atago.yaml
+${atago} run mock.atago.yaml
+```
+#### Then
+- after `${atago} run http.atago.yaml`:
+  - stdout contains `http.body_file "beside.txt": no such file; http.body_file resolves a relative path against the scenario workdir`
+- after `${atago} run mock.atago.yaml`:
+  - exit code is `0`
 
 ## atago self-hosting / line selector
 Source: `test/e2e/atago/line.atago.yaml`
@@ -10141,7 +10607,7 @@ scenarios:
   - name: a
     steps:
       - run: {command: echo}
-        fixture: {file: f, content: c}
+        fixture: {path: f, content: c}
 ```
 #### When
 ```shell
@@ -10311,7 +10777,7 @@ _Fixture `bad.atago.yaml`:_
 ```text
 version: "1"
 suite: {name: x}
-scenarios: [{name: a, steps: [{fixture: {file: f, content: c, base64: "QQ=="}}]}]
+scenarios: [{name: a, steps: [{fixture: {path: f, content: c, base64: "QQ=="}}]}]
 ```
 #### When
 ```shell
@@ -10660,9 +11126,9 @@ ${atago} run bad.atago.yaml
 ```
 #### Then
 - exit code is `2`
-- stderr contains `must set one of exists/contains/not_contains/executable/equals/equals_file/json/snapshot/size/min_size/max_size`
+- stderr contains `assert.file: must set one of exists/executable/`, `/equals_file/size/min_size/max_size`
 
-### Scenario: a file assertion with two content matchers still names only those
+### Scenario: a file assertion with two whole-content matchers names them
 #### Given
 - Fixture file `bad.atago.yaml` is created.
 
@@ -10675,7 +11141,7 @@ scenarios:
   - name: a
     steps:
       - run: {command: echo}
-      - assert: {file: {path: out.txt, exists: true, snapshot: s.txt}}
+      - assert: {file: {path: out.txt, exists: true, equals: x, snapshot: s.txt}}
 ```
 #### When
 ```shell
@@ -10683,7 +11149,7 @@ ${atago} run bad.atago.yaml
 ```
 #### Then
 - exit code is `2`
-- stderr contains `must set exactly one of exists/contains/not_contains/executable/equals/equals_file/json/snapshot`
+- stderr contains `ATG2104`, `equals/snapshot cannot be combined with another content matcher`
 
 ### Scenario: a list written where one value belongs names the key and the shape
 #### Given
@@ -12122,7 +12588,7 @@ scenarios:
   - name: the title lives in a Flate-compressed object stream
     steps:
       - fixture:
-          file: compressed.pdf
+          path: compressed.pdf
           base64: JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvUGFnZSA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvT2JqU3RtIC9OIDEgL0ZpcnN0IDAgL0ZpbHRlciAvRmxhdGVEZWNvZGUgL0xlbmd0aCA1MCA+PgpzdHJlYW0KeJyzsdEPySzJSdVwzs8tKEotLk5NUQALaOo7lpZk5BdpBJcUpSbmKkB4mnZ2AMDhEaAKZW5kc3RyZWFtCmVuZG9iagp0cmFpbGVyCjw8IC9Sb290IDEgMCBSID4+CiUlRU9GCg==
       - run: {command: echo produced}
       - assert:
@@ -12153,7 +12619,7 @@ scenarios:
   - name: the title is not what the spec claims
     steps:
       - fixture:
-          file: compressed.pdf
+          path: compressed.pdf
           base64: JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvUGFnZSA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvT2JqU3RtIC9OIDEgL0ZpcnN0IDAgL0ZpbHRlciAvRmxhdGVEZWNvZGUgL0xlbmd0aCA1MCA+PgpzdHJlYW0KeJyzsdEPySzJSdVwzs8tKEotLk5NUQALaOo7lpZk5BdpBJcUpSbmKkB4mnZ2AMDhEaAKZW5kc3RyZWFtCmVuZG9iagp0cmFpbGVyCjw8IC9Sb290IDEgMCBSID4+CiUlRU9GCg==
       - run: {command: echo produced}
       - assert:
@@ -12183,7 +12649,7 @@ scenarios:
   - name: both pages contribute their text
     steps:
       - fixture:
-          file: two-pages.pdf
+          path: two-pages.pdf
           base64: JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvUGFnZSA+PgplbmRvYmoKMiAwIG9iago8PCAvRmlsdGVyIC9GbGF0ZURlY29kZSA+PgpzdHJlYW0KeJxzClHQcMssKi5RKEhMT1Uozy9KKdZUCMlScA0BAHn8CLNlbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0ZpbHRlciAvRmxhdGVEZWNvZGUgPj4Kc3RyZWFtCniccwpR0AhOTc7PS1EoSExPVSjPL0op1lQIyVJwDQEAgxUJBwplbmRzdHJlYW0KZW5kb2JqCnRyYWlsZXIKPDwgL1Jvb3QgMSAwIFIgPj4KJSVFT0YK
       - run: {command: echo produced}
       - assert:
@@ -13354,7 +13820,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: list.sh
+          path: list.sh
           content: |
             printf 'item ready\n'
             read -r first
@@ -15265,8 +15731,8 @@ scenarios:
       - assert: {stdout: {equals: "[007]"}}
   - name: a fixture keeps the digits it was written with
     steps:
-      - fixture: {file: version.txt, content: 1.10}
-      - assert: {file: {path: version.txt, equals: "1.10"}}
+      - fixture: {path: version.txt, content: 1.10}
+      - assert: {file: {path: version.txt, equals_bytes: "1.10"}}
   - name: a boolean-looking command still names the program
     steps:
       - run: {command: true}
@@ -15329,7 +15795,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: layout.sh
+          path: layout.sh
           content: |
             printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
             read -r done
@@ -15367,7 +15833,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: layout.sh
+          path: layout.sh
           content: |
             printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
             read -r done
@@ -15407,7 +15873,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: posts.sh
+          path: posts.sh
           content: |
             printf 'Post one\033[4;1HPost two\033[7;1HFooter'
             printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
@@ -15445,7 +15911,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: posts.sh
+          path: posts.sh
           content: |
             printf 'Post one\033[4;1HPost two\033[7;1HFooter'
             printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
@@ -15483,7 +15949,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: placeholders.sh
+          path: placeholders.sh
           content: |
             printf 'Post one\033[4;1HPost two\033[7;1HFooter'
             # U=1 uploads an invisible prototype. These two visible copies share its ID.
@@ -15517,7 +15983,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: placeholders.sh
+          path: placeholders.sh
           content: |
             printf 'Post one\033[4;1HPost two\033[7;1HFooter'
             # U=1 uploads an invisible prototype. These two visible copies share its ID.
@@ -15535,6 +16001,44 @@ ${atago} run --report console missing.atago.yaml
 #### Then
 - exit code is `1`
 - stdout contains `got 1 images, need at least 2`
+
+### Scenario: max_count catches a block that draws its picture twice
+_skipped on Windows_
+#### Given
+- Fixture file `twice.atago.yaml` is created.
+
+#### Inputs
+_Fixture `twice.atago.yaml`:_
+```text
+version: "1"
+suite: {name: one picture per block}
+scenarios:
+  - name: the second post draws two thumbnails
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: posts.sh
+          content: |
+            printf 'Post one\033[4;1HPost two\033[7;1HFooter'
+            printf '\033[2;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=1,q=2;AAAA\033\\'
+            printf '\033[5;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=2,q=2;AAAB\033\\'
+            printf '\033[6;1H\033_Ga=T,f=24,s=1,v=1,c=2,r=1,i=3,q=2;AAAC\033\\'
+            read -r done
+      - pty:
+          command: sh posts.sh
+          graphics: kitty
+          rows: 10
+          cols: 30
+          session:
+… (truncated, 10 more lines)
+```
+#### When
+```shell
+${atago} run --report console twice.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `got 2 images, allow at most 1`
 
 ## atago self-hosting / security
 Source: `test/e2e/atago/security.atago.yaml`
@@ -15562,7 +16066,7 @@ scenarios:
   - name: denied before retry
     steps:
       - run: {shell: true, command: "echo ready"}
-      - fixture: {file: source.txt, from: "${workdir}/retry_source.txt"}
+      - fixture: {path: source.txt, from: "${workdir}/retry_source.txt"}
       - http: {runner: api, method: GET, path: /}
     teardown:
       - run: {shell: true, command: "rm -f '${workdir}/retry_source.txt'"}
@@ -15594,7 +16098,7 @@ scenarios:
   - name: denied on second iteration
     steps:
       - run: {shell: true, command: "echo ready"}
-      - fixture: {file: source.txt, from: "${workdir}/source.txt"}
+      - fixture: {path: source.txt, from: "${workdir}/source.txt"}
       - http: {runner: api, method: GET, path: /}
     teardown:
       - run: {shell: true, command: "touch '${workdir}/source.txt'"}
@@ -17576,6 +18080,54 @@ printf 'テスト🎌\n'
 #### Then
 - stdout equals an exact value
 
+### Scenario: equals ignores CRLF and a trailing newline, equals_bytes does not
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: bytes differ
+    steps:
+      - run: {shell: true, command: "printf 'a\\r\\n'"}
+      - assert: {stdout: {equals_bytes: "a\n"}}
+```
+#### When
+```shell
+printf 'a\r\nb\r\n'
+${atago} run inner.atago.yaml
+```
+#### Then
+- after `printf 'a\r\nb\r\n'`:
+  - stdout equals an exact value
+  - stdout equals exact bytes
+- after `${atago} run inner.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `did not equal the expected bytes exactly`
+
+#### Expected output
+_expected stdout:_
+```text
+a
+b
+```
+_expected stdout:_
+```text
+a
+b
+```
+### Scenario: not_equals_bytes passes on a CRLF-only difference that not_equals calls equal
+#### When
+```shell
+printf 'a\r\n'
+```
+#### Then
+- stdout does not equal exact bytes
+- stdout equals an exact value
+
 ### Scenario: contains a multibyte substring inside a longer line
 #### When
 ```shell
@@ -18574,7 +19126,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: picture.sh
+          path: picture.sh
           content: |
             printf '+--------+\r\n|Photos  |\r\n|        |\r\n+--------+\033[3;2H'
             printf '\033_Ga=T,f=24,s=1,v=1,c=2,r=1;AAAA\033\\'
@@ -18625,6 +19177,74 @@ ${atago} run --report console check.atago.yaml
 #### Then
 - exit code is `1`
 - stdout contains `spills outside the region`
+
+### Scenario: maximum bounds cap the images and the frames
+_skipped on Windows_
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+- Fixture file `over.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: image maximums}
+scenarios:
+  - name: two frames fit under max_frames and max_count
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: frames.sh
+          content: |
+            printf ready
+            read -r start
+            sleep 0.1
+            printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAB\033\\'
+            printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAC\033\\'
+            read -r done
+      - pty:
+          command: sh frames.sh
+          graphics: kitty
+          timeout: 5s
+          session:
+… (truncated, 13 more lines)
+```
+_Fixture `over.atago.yaml`:_
+```text
+version: "1"
+suite: {name: image maximums}
+scenarios:
+  - name: two frames break max_frames 1
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: frames.sh
+          content: |
+            printf ready
+            read -r start
+            sleep 0.1
+            printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAB\033\\'
+            printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAC\033\\'
+            read -r done
+      - pty:
+          command: sh frames.sh
+          graphics: kitty
+          timeout: 5s
+          session:
+… (truncated, 8 more lines)
+```
+#### When
+```shell
+${atago} run --report json inner.atago.yaml
+${atago} run --report console over.atago.yaml
+```
+#### Then
+- after `${atago} run --report json inner.atago.yaml`:
+  - exit code is `0`
+  - stdout at `$.suites[0].status` equals `passed`
+- after `${atago} run --report console over.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `at most 1 distinct frames over 500ms`, `2 distinct frames`
 
 ## atago self-hosting / step timeouts (suite default + escape hatch)
 Source: `test/e2e/atago/timeouts.atago.yaml`
@@ -18758,7 +19378,7 @@ scenarios:
   - name: the assert reads a file the step did not produce
     steps:
       - fixture:
-          file: made.txt
+          path: made.txt
           content: |
             hi
       - run:
@@ -19396,7 +20016,7 @@ scenarios:
   - name: command emits yaml and the matcher reads it
     steps:
       - fixture:
-          file: data.yaml
+          path: data.yaml
           content: |
             name: alice
             items:
@@ -19434,7 +20054,7 @@ scenarios:
   - name: wrong expected value
     steps:
       - fixture:
-          file: data.yaml
+          path: data.yaml
           content: |
             name: alice
       - run:

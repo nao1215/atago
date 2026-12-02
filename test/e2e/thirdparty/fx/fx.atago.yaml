@@ -65,7 +65,7 @@ scenarios:
       command: fx --version
     steps:
       - fixture:
-          file: user.json
+          path: user.json
           content: '{"profile":{"name":"alice","admin":true}}'
       - run:
           command: fx user.json .profile.name
@@ -83,7 +83,7 @@ scenarios:
       # Each extra argument is another reducer applied to the previous result,
       # so `.items len` is "select the array, then take its length".
       - fixture:
-          file: items.json
+          path: items.json
           content: '{"items":["a","b","c"]}'
       - run:
           command: fx items.json .items len
@@ -196,7 +196,7 @@ scenarios:
       # because fx decides between filter and viewer mode by looking at what
       # stdin is — with no input attached it would read `.` as a file name.
       - fixture:
-          file: empty.json
+          path: empty.json
           content: ""
       - run:
           command: fx .
@@ -259,7 +259,7 @@ scenarios:
       # both, which is what makes 1.0 the interesting case rather than a
       # general "fx loses precision" story.
       - fixture:
-          file: numbers.json
+          path: numbers.json
           content: '{"exact":1.0,"big":10000000000000000001}'
       - run:
           command: fx numbers.json .
@@ -307,7 +307,7 @@ scenarios:
       # assertion pins only the part of the contract that a fix would keep: the
       # command fails, and stdout stays clean for the pipeline behind it.
       - fixture:
-          file: subdir/keep.txt
+          path: subdir/keep.txt
           content: "placeholder\n"
       - run:
           command: fx subdir .

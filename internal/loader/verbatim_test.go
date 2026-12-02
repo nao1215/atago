@@ -71,7 +71,7 @@ func TestVerbatim_TextFieldsKeepTheSourceText(t *testing.T) {
 		},
 		{
 			name: "fixture content keeps a trailing zero",
-			src:  verbatimSpec("fixture: {file: f.txt, content: 1.10}"),
+			src:  verbatimSpec("fixture: {path: f.txt, content: 1.10}"),
 			want: "1.10",
 			got:  func(s *spec.Spec) string { return s.Scenarios[0].Steps[0].Fixture.Content },
 		},

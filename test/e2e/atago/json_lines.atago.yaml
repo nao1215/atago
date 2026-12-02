@@ -4,7 +4,7 @@ scenarios:
   - name: json_lines succeeds through the CLI
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -13,11 +13,11 @@ scenarios:
               - name: compare an export with inline file and stored reference sets
                 steps:
                   - fixture:
-                      file: events.jsonl
+                      path: events.jsonl
                       content: |
                         {"id":1,"at":"2026-01-01T00:00:00Z"}
                         {"id":2,"at":"2026-01-01T00:00:01Z"}
-                  - fixture: {file: ids.json, content: '[2,1]'}
+                  - fixture: {path: ids.json, content: '[2,1]'}
                   - store: {name: ids, from: {file: {path: ids.json, text: true}}}
                   - assert:
                       file:
@@ -55,14 +55,14 @@ scenarios:
   - name: duplicate line diagnostics survive the report
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite: {name: duplicate}
             scenarios:
               - name: duplicates
                 steps:
-                  - fixture: {file: events.jsonl, content: "{\"id\":1}\n{\"id\":1}\n"}
+                  - fixture: {path: events.jsonl, content: "{\"id\":1}\n{\"id\":1}\n"}
                   - assert: {file: {path: events.jsonl, json_lines: {path: $.id, unique: true}}}
       - run: {command: "${atago} run --report console check.atago.yaml"}
       - assert:

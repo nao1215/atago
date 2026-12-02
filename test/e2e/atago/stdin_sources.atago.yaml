@@ -29,7 +29,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "from-a-file"
       # ${workdir} proves the path is ${name}-expanded before the confinement
       # check; an absolute path inside the workdir is allowed.
@@ -47,7 +47,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: escape.atago.yaml
+          path: escape.atago.yaml
           content: |
             version: "1"
             suite:
@@ -70,7 +70,7 @@ scenarios:
   - name: stdin with both file and base64 is a load-time error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -93,7 +93,7 @@ scenarios:
   - name: invalid base64 stdin is a load-time error
     steps:
       - fixture:
-          file: badb64.atago.yaml
+          path: badb64.atago.yaml
           content: |
             version: "1"
             suite:

@@ -335,6 +335,10 @@ func (d *decoder) structure(n *Node, rv reflect.Value, path string) error {
 		return d.shape(n, path, "a mapping")
 	}
 	fields := structFields(rv.Type())
+	// written records the key each field was set by, so a mapping that sets
+	// one field under both its current key and a deprecated one is refused
+	// rather than letting the later entry win.
+	var written map[string]*Node
 	for _, pair := range n.Pairs {
 		f, ok := fields[pair.Key.Value]
 		if !ok {
@@ -346,7 +350,27 @@ func (d *decoder) structure(n *Node, rv reflect.Value, path string) error {
 			}
 			continue
 		}
-		if err := d.decode(pair.Value, fieldByIndex(rv, f), joinPath(path, pair.Key.Value)); err != nil {
+		if f.renamedTo != "" || f.renamedFrom {
+			if written == nil {
+				written = map[string]*Node{}
+			}
+			current := pair.Key.Value
+			if f.renamedTo != "" {
+				current = f.renamedTo
+			}
+			if prev, dup := written[current]; dup {
+				return &Error{
+					Line: pair.Key.Line, Col: pair.Key.Col, Path: path, Conflict: true,
+					Msg: fmt.Sprintf("%q and %q (line %d) set the same value: %q is the deprecated spelling of %q; keep only %q",
+						pair.Key.Value, prev.Value, prev.Line, deprecatedOf(pair.Key, prev, current), current, current),
+				}
+			}
+			written[current] = pair.Key
+		}
+		if f.renamedTo != "" {
+			pair.Key.RenamedTo = f.renamedTo
+		}
+		if err := d.decode(pair.Value, fieldByIndex(rv, f.index), joinPath(path, pair.Key.Value)); err != nil {
 			return err
 		}
 	}
@@ -628,27 +652,34 @@ func (d *decoder) tagged(n *Node, path string) (any, error) {
 	return v, nil
 }
 
-// field is the index path of a struct field, through the inline structs it is
-// promoted from.
-type field = []int
+// field is where a key of a struct is decoded to: the index path of its field,
+// through the inline structs it is promoted from.
+type field struct {
+	index []int
+	// renamedTo is set on a deprecated key: the current key of the field.
+	renamedTo string
+	// renamedFrom marks a current key that also has a deprecated spelling.
+	renamedFrom bool
+}
 
 var fieldCache sync.Map // reflect.Type -> map[string]field
 
-// structFields maps the yaml key of every field of t to its index path. A
-// field's key is its `yaml` tag, or its name in lower case; a tag of "-" leaves
-// the field out, and ",inline" promotes the fields of a struct field into t.
+// structFields maps the yaml key of every field of t to its field. A field's
+// key is its `yaml` tag, or its name in lower case; a tag of "-" leaves the
+// field out, and ",inline" promotes the fields of a struct field into t. A key
+// declared with RenameKey maps to the field of the key it was renamed to.
 func structFields(t reflect.Type) map[string]field {
 	if m, ok := fieldCache.Load(t); ok {
 		fields, _ := m.(map[string]field)
 		return fields
 	}
 	m := map[string]field{}
-	collectFields(t, nil, m)
+	collectFields(t, nil, m, true)
 	fieldCache.Store(t, m)
 	return m
 }
 
-func collectFields(t reflect.Type, prefix []int, m map[string]field) {
+func collectFields(t reflect.Type, prefix []int, m map[string]field, withRenames bool) {
 	// A struct's own fields come first, so a field written in it wins over one
 	// of the same name an inline struct would promote.
 	var inline []int
@@ -669,7 +700,7 @@ func collectFields(t reflect.Type, prefix []int, m map[string]field) {
 			name = strings.ToLower(f.Name)
 		}
 		if _, dup := m[name]; !dup {
-			m[name] = append(append([]int(nil), prefix...), i)
+			m[name] = field{index: append(append([]int(nil), prefix...), i)}
 		}
 	}
 	for _, i := range inline {
@@ -677,8 +708,32 @@ func collectFields(t reflect.Type, prefix []int, m map[string]field) {
 		if ft.Kind() == reflect.Pointer {
 			ft = ft.Elem()
 		}
-		collectFields(ft, append(append([]int(nil), prefix...), i), m)
+		collectFields(ft, append(append([]int(nil), prefix...), i), m, withRenames)
 	}
+	if !withRenames {
+		return
+	}
+	for old, current := range renamesOf(t) {
+		f, ok := m[current]
+		if !ok {
+			continue
+		}
+		if _, taken := m[old]; taken {
+			continue
+		}
+		f.renamedFrom = true
+		m[current] = f
+		m[old] = field{index: f.index, renamedTo: current}
+	}
+}
+
+// deprecatedOf names which of two keys that set one field is the deprecated
+// spelling: the one that is not current.
+func deprecatedOf(a, b *Node, current string) string {
+	if a.Value != current {
+		return a.Value
+	}
+	return b.Value
 }
 
 func hasOption(opts, want string) bool {

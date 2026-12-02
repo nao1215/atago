@@ -118,7 +118,7 @@ scenarios:
   - name: .import loads a CSV fixture into a table
     steps:
       - fixture:
-          file: people.csv
+          path: people.csv
           content: |
             id,name
             1,carol

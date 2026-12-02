@@ -12,7 +12,7 @@ scenarios:
       SQLY_HISTORY_DB_PATH: "${workdir}/history.db"
     steps:
       - fixture: &user
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier,first_name,last_name
             booker12,1,Rachel,Booker
@@ -267,7 +267,7 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: end.sql
+          path: end.sql
           content: |
             END;
       - run:
@@ -359,7 +359,7 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: ro.csv
+          path: ro.csv
           content: |
             user_name,identifier
             alice,1
@@ -375,7 +375,7 @@ scenarios:
     env: *hist
     steps:
       - fixture:
-          file: ro2.csv
+          path: ro2.csv
           content: |
             user_name,identifier
             alice,1

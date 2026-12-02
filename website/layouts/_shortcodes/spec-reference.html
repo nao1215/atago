@@ -1,7 +1,10 @@
 {{- /* Renders the spec-key reference from schema/atago.schema.json (mounted
      read-only) and data/spec_keys.json (key path -> first atago release).
      One section per top-level area and per $defs definition; a $ref is linked,
-     not inline-expanded, so shared shapes appear exactly once. The list below
+     not inline-expanded, so shared shapes appear exactly once. A mixin (a
+     definition whose $comment starts with "mixin:", listed under allOf) is the
+     exception: spec-resolve.html folds its keys into each definition that
+     lists it, and it gets no section of its own. The list below
      orders and titles the sections; any definition it leaves out is appended
      under its own name, so every type a row links to has a section to land on
      even when the schema grows a definition this list has not been told about. */ -}}
@@ -52,8 +55,9 @@
 -}}
 {{- $listed := slice -}}
 {{- range $sections }}{{ with .def }}{{ $listed = $listed | append . }}{{ end }}{{ end -}}
-{{- range $name, $_ := $defs -}}
-  {{- if not (in $listed $name) -}}
+{{- range $name, $def := $defs -}}
+  {{- /* A mixin's keys are listed under each definition that uses it. */ -}}
+  {{- if and (not (in $listed $name)) (not (strings.HasPrefix (default "" (index $def "$comment")) "mixin:")) -}}
     {{- $sections = $sections | append (dict "id" $name "title" $name "def" $name) -}}
   {{- end -}}
 {{- end -}}

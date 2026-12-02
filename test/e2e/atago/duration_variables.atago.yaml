@@ -4,7 +4,7 @@ scenarios:
   - name: duration_variables succeeds through the CLI
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite: {name: duration bounds from response headers}
@@ -32,14 +32,14 @@ scenarios:
   - name: a malformed captured duration fails at its authored bound
     steps:
       - fixture:
-          file: invalid.atago.yaml
+          path: invalid.atago.yaml
           content: |
             version: "1"
             suite: {name: invalid expanded duration}
             scenarios:
               - name: bad bound
                 steps:
-                  - fixture: {file: bound.txt, content: later}
+                  - fixture: {path: bound.txt, content: later}
                   - store: {name: bound, from: {file: {path: bound.txt, text: true}}}
                   - run:
                       command: >-
@@ -54,7 +54,7 @@ scenarios:
   - name: literal malformed durations still fail at load time
     steps:
       - fixture:
-          file: literal.atago.yaml
+          path: literal.atago.yaml
           content: |
             version: "1"
             suite: {name: invalid literal}

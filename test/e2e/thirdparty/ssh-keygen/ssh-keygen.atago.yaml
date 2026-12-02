@@ -92,7 +92,7 @@ scenarios:
       command: command -v ssh-keygen
     steps:
       - fixture:
-          file: corrupt
+          path: corrupt
           content: "this is not a private key\n"
       - run:
           shell: true

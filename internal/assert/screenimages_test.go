@@ -35,6 +35,9 @@ func TestCheckScreenImages_Counts(t *testing.T) {
 		{"zero is a claim", spec.ScreenImages{Count: intp(0)}, false},
 		{"min_count met", spec.ScreenImages{MinCount: intp(2)}, true},
 		{"min_count missed", spec.ScreenImages{MinCount: intp(3)}, false},
+		{"max_count met", spec.ScreenImages{MaxCount: intp(2)}, true},
+		{"max_count exceeded", spec.ScreenImages{MaxCount: intp(1)}, false},
+		{"range met", spec.ScreenImages{MinCount: intp(1), MaxCount: intp(2)}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

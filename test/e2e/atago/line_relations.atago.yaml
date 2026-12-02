@@ -61,7 +61,7 @@ scenarios:
   - name: a duplicated line is not a subset of a reference that has it once
     steps:
       - fixture:
-          file: dup.atago.yaml
+          path: dup.atago.yaml
           content: |
             version: "1"
             suite:
@@ -88,7 +88,7 @@ scenarios:
   - name: a failing relation names the missing and the unexpected lines
     steps:
       - fixture:
-          file: diff.atago.yaml
+          path: diff.atago.yaml
           content: |
             version: "1"
             suite:
@@ -117,7 +117,7 @@ scenarios:
   - name: a relation against no lines at all is refused at load
     steps:
       - fixture:
-          file: empty.atago.yaml
+          path: empty.atago.yaml
           content: |
             version: "1"
             suite:

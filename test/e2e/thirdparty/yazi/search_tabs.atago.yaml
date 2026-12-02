@@ -20,9 +20,9 @@ scenarios:
     only: {command: rg --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: alpha.txt, content: alpha}
-      - fixture: {file: beta.txt, content: needle}
-      - fixture: {file: gamma.txt, content: gamma}
+      - fixture: {path: alpha.txt, content: alpha}
+      - fixture: {path: beta.txt, content: needle}
+      - fixture: {path: gamma.txt, content: gamma}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -49,7 +49,7 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: alpha.txt, content: alpha}
+      - fixture: {path: alpha.txt, content: alpha}
       - pty:
           command: yazi .
           rows: 24
@@ -81,7 +81,7 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: alpha.txt, content: a}
+      - fixture: {path: alpha.txt, content: a}
       - pty:
           command: yazi --cwd-file ${workdir}/cwd.txt .
           rows: 24
@@ -104,8 +104,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: one/a.txt, content: a}
-      - fixture: {file: two/b.txt, content: b}
+      - fixture: {path: one/a.txt, content: a}
+      - fixture: {path: two/b.txt, content: b}
       - pty:
           command: yazi --cwd-file ${workdir}/cwd.txt one two
           shell: true

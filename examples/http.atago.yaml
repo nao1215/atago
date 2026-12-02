@@ -77,7 +77,7 @@ scenarios:
       # (no files) is sent application/x-www-form-urlencoded. body_file sends
       # one file's raw bytes as the whole body instead (PUT-style uploads).
       - fixture:
-          file: avatar.png
+          path: avatar.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNocFBoAAADhQFhC+q+qAAAAABJRU5ErkJggg==
       - http:
           runner: api

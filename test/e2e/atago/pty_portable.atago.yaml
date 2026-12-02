@@ -132,7 +132,7 @@ scenarios:
   - name: a pty drives atago running an inner spec to a green result
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -162,7 +162,7 @@ scenarios:
       # expect keeps polling until the 2s session budget elapses, then fails the
       # step (reported like an assertion). Portable: `echo` is the only command.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -193,7 +193,7 @@ scenarios:
   - name: a stable_for above the session budget is a load-time error
     steps:
       - fixture:
-          file: stable.atago.yaml
+          path: stable.atago.yaml
           content: |
             version: "1"
             suite:

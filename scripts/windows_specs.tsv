@@ -59,6 +59,7 @@
 ./test/e2e/atago/expect_fail.atago.yaml	bash
 ./test/e2e/atago/explain.atago.yaml	cmd
 ./test/e2e/atago/file_equals.atago.yaml	cmd
+./test/e2e/atago/file_matchers.atago.yaml	cmd
 ./test/e2e/atago/fixture_from.atago.yaml	bash
 ./test/e2e/atago/fixture_modes.atago.yaml	none	every scenario is a POSIX filesystem concept Windows has no counterpart for: a symlink (which needs elevation), fixture.mode permission bits (Go synthesizes a mode there), and `date -r` on the mtime
 ./test/e2e/atago/flaky.atago.yaml	bash
@@ -72,6 +73,7 @@
 ./test/e2e/atago/json_compare.atago.yaml	bash
 ./test/e2e/atago/json_list.atago.yaml	cmd
 ./test/e2e/atago/json_matcher_edges.atago.yaml	bash
+./test/e2e/atago/key_hints.atago.yaml	cmd
 ./test/e2e/atago/line.atago.yaml	bash
 ./test/e2e/atago/line_endings.atago.yaml	bash
 ./test/e2e/atago/line_relations.atago.yaml	cmd

@@ -19,7 +19,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -53,7 +53,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1

@@ -281,7 +281,7 @@ func stdinReader(run *spec.Run, workdir string) (io.Reader, error) {
 		}
 		data, err := os.ReadFile(abs) // #nosec G304 -- confined to the scenario workdir above
 		if err != nil {
-			return nil, diag.SandboxSetupFailed.Errorf("run.stdin.file: %w", err)
+			return nil, diag.SandboxSetupFailed.Errorf("run.stdin.file: %w", security.Missing("run.stdin.file", s.File, security.WorkdirBase, abs, err))
 		}
 		return bytes.NewReader(data), nil
 	case s.Base64 != "":

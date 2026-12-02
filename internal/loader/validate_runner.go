@@ -87,7 +87,11 @@ func validateRunnerFields(add addFunc, where string, r *spec.Runner) {
 	}
 	for _, f := range fields {
 		if f.set && f.owner != r.Type {
-			add(diag.KeyNotHere, "%s: %q cannot be set on a %s runner (it is a %s-runner field)", where, f.field, r.Type, f.owner)
+			msg := fmt.Sprintf("%q cannot be set on a %s runner (it is a %s-runner field)", f.field, r.Type, f.owner)
+			if hint := otherNameHint("runner:"+r.Type, f.field); hint != "" {
+				msg += "; " + hint
+			}
+			add(diag.KeyNotHere, "%s: %s", where, msg)
 		}
 	}
 }

@@ -237,7 +237,7 @@ func (r *Runner) encodeBody(h *spec.HTTP) (io.Reader, string, error) {
 		}
 		data, err := os.ReadFile(path) // #nosec G304 -- path is confined to the workdir above
 		if err != nil {
-			return nil, "", diag.StepFileUnusable.Errorf("reading http.body_file %q: %w", h.BodyFile, err)
+			return nil, "", diag.StepFileUnusable.Errorf("reading http.body_file: %w", security.Missing("http.body_file", h.BodyFile, security.WorkdirBase, path, err))
 		}
 		return bytes.NewReader(data), detectContentType(data), nil
 	case h.Body != "":

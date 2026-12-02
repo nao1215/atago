@@ -30,7 +30,7 @@ scenarios:
   - name: run a query and read its rendered result table over a pty
     steps:
       - fixture:
-          file: actor.csv
+          path: actor.csv
           content: |
             actor,gross
             Harrison Ford,4871
@@ -61,7 +61,7 @@ scenarios:
   - name: the .tables dot-command renders the imported table over a pty
     steps:
       - fixture:
-          file: actor.csv
+          path: actor.csv
           content: |
             actor,gross
             Harrison Ford,4871
@@ -87,7 +87,7 @@ scenarios:
   - name: a computed aggregate round-trips through the pty shell
     steps:
       - fixture:
-          file: actor.csv
+          path: actor.csv
           content: |
             actor,gross
             Harrison Ford,4871
@@ -112,7 +112,7 @@ scenarios:
   - name: the prompt reflects a live .mode switch over a pty
     steps:
       - fixture:
-          file: actor.csv
+          path: actor.csv
           content: |
             actor,gross
             Harrison Ford,4871

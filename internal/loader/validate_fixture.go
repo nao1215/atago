@@ -9,8 +9,8 @@ import (
 )
 
 func validateFixture(add addFunc, where string, f *spec.Fixture) {
-	if f.File == "" {
-		add(diag.RequiredKey, "%s.fixture.file is required", where)
+	if f.Path == "" {
+		add(diag.RequiredKey, "%s.fixture.path is required", where)
 	}
 	n := 0
 	if f.Content != "" {

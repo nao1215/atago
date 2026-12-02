@@ -26,15 +26,15 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/a.log, content: "1\n"}
-      - fixture: {file: src/keep/b.log, content: "2\n"}
-      - fixture: {file: src/keep/c.txt, content: "3\n"}
-      - fixture: {file: src/cache/d.txt, content: "4\n"}
-      - fixture: {file: src/keep/cache/e.txt, content: "5\n"}
+      - fixture: {path: src/a.log, content: "1\n"}
+      - fixture: {path: src/keep/b.log, content: "2\n"}
+      - fixture: {path: src/keep/c.txt, content: "3\n"}
+      - fixture: {path: src/cache/d.txt, content: "4\n"}
+      - fixture: {path: src/keep/cache/e.txt, content: "5\n"}
       # The rules live in a file so no shell quoting stands between the spec
       # and the pattern rsync sees.
       - fixture:
-          file: rules
+          path: rules
           content: |
             *.log
             /cache/
@@ -57,12 +57,12 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/top.log, content: "1\n"}
-      - fixture: {file: src/a/b/deep.log, content: "2\n"}
-      - fixture: {file: src/a/b/deep.txt, content: "3\n"}
-      - fixture: {file: src/only_txt/x.txt, content: "4\n"}
+      - fixture: {path: src/top.log, content: "1\n"}
+      - fixture: {path: src/a/b/deep.log, content: "2\n"}
+      - fixture: {path: src/a/b/deep.txt, content: "3\n"}
+      - fixture: {path: src/only_txt/x.txt, content: "4\n"}
       - fixture:
-          file: rules
+          path: rules
           content: |
             + */
             + *.log
@@ -88,11 +88,11 @@ scenarios:
     steps:
       # The metamorphic pair of the case above: the same rules plus -m give the
       # same files and no empty directory.
-      - fixture: {file: src/top.log, content: "1\n"}
-      - fixture: {file: src/a/b/deep.log, content: "2\n"}
-      - fixture: {file: src/only_txt/nested/x.txt, content: "4\n"}
+      - fixture: {path: src/top.log, content: "1\n"}
+      - fixture: {path: src/a/b/deep.log, content: "2\n"}
+      - fixture: {path: src/only_txt/nested/x.txt, content: "4\n"}
       - fixture:
-          file: rules
+          path: rules
           content: |
             + */
             + *.log
@@ -119,10 +119,10 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/app.conf, content: "conf\n"}
-      - fixture: {file: dst/app.conf, content: "conf\n"}
-      - fixture: {file: dst/local.secret, content: "do not lose me\n"}
-      - fixture: {file: dst/stray.txt, content: "stray\n"}
+      - fixture: {path: src/app.conf, content: "conf\n"}
+      - fixture: {path: dst/app.conf, content: "conf\n"}
+      - fixture: {path: dst/local.secret, content: "do not lose me\n"}
+      - fixture: {path: dst/stray.txt, content: "stray\n"}
       - run:
           command: rsync -a --delete --exclude=*.secret src/ dst/
       - assert:
@@ -150,12 +150,12 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/a.txt, content: "a\n"}
-      - fixture: {file: src/b.txt, content: "b\n"}
-      - fixture: {file: src/sub/c.txt, content: "c\n"}
-      - fixture: {file: src/sub/d.txt, content: "d\n"}
+      - fixture: {path: src/a.txt, content: "a\n"}
+      - fixture: {path: src/b.txt, content: "b\n"}
+      - fixture: {path: src/sub/c.txt, content: "c\n"}
+      - fixture: {path: src/sub/d.txt, content: "d\n"}
       - fixture:
-          file: list
+          path: list
           content: |
             a.txt
             sub/c.txt
@@ -174,9 +174,9 @@ scenarios:
     only:
       command: rsync --mkpath --version
     steps:
-      - fixture: {file: src/a.txt, content: "a\n"}
+      - fixture: {path: src/a.txt, content: "a\n"}
       - fixture:
-          file: list
+          path: list
           content: |
             a.txt
             ghost.txt
@@ -199,7 +199,7 @@ scenarios:
       command: rsync --mkpath --version
     skip: {os: windows}
     steps:
-      - fixture: {file: src/target.txt, content: "target bytes\n"}
+      - fixture: {path: src/target.txt, content: "target bytes\n"}
       - run:
           command: ln -s target.txt src/link
       - run:
@@ -219,7 +219,7 @@ scenarios:
       command: rsync --mkpath --version
     skip: {os: windows}
     steps:
-      - fixture: {file: src/target.txt, content: "target bytes\n"}
+      - fixture: {path: src/target.txt, content: "target bytes\n"}
       - run:
           command: ln -s target.txt src/link
       - run:
@@ -243,7 +243,7 @@ scenarios:
       # A quiet data loss worth pinning as it is: the link is not copied, the
       # notice goes to stdout rather than stderr, and the exit code is 0, so
       # neither `2>log` nor `|| alert` catches it.
-      - fixture: {file: src/target.txt, content: "target bytes\n"}
+      - fixture: {path: src/target.txt, content: "target bytes\n"}
       - run:
           command: ln -s target.txt src/link
       - run:

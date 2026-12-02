@@ -13,7 +13,7 @@ scenarios:
   - name: packs and round-trips an EMV TLV tag (55.9F02)
     steps:
       - fixture:
-          file: emv.json
+          path: emv.json
           content: '{"mti":"0100","fields":{"2":"4019249999999999","3":"000000","4":"000000001000","7":"0605123456","11":"123456","41":"TERMID01"},"binary_fields":{"55.9F02":"000000001000"}}'
       - run:
           shell: true
@@ -30,7 +30,7 @@ scenarios:
   - name: packs a raw PIN field (52)
     steps:
       - fixture:
-          file: pin.json
+          path: pin.json
           content: '{"mti":"0100","fields":{"2":"4019249999999999","3":"000000","4":"000000001000","7":"0605123456","11":"123456","41":"TERMID01"},"binary_fields":{"52":"A1B2C3D4E5F60708"}}'
       - run:
           command: iso8583tool convert pin.json --to hex --encoding hex --spec spec87bcd-starter
@@ -42,7 +42,7 @@ scenarios:
   - name: packs and round-trips a raw MAC field (64)
     steps:
       - fixture:
-          file: mac.json
+          path: mac.json
           content: '{"mti":"0100","fields":{"2":"4019249999999999","3":"000000","4":"000000001000","7":"0605123456","11":"123456","41":"TERMID01"},"binary_fields":{"64":"A1B2C3D4E5F60708"}}'
       - run:
           shell: true
@@ -57,7 +57,7 @@ scenarios:
   - name: round-trips a variable-length field with a BCD length prefix (32)
     steps:
       - fixture:
-          file: f32.json
+          path: f32.json
           content: '{"mti":"0100","fields":{"2":"4019249999999999","3":"000000","4":"000000001000","7":"0605123456","11":"123456","32":"123456","41":"TERMID01"}}'
       - run:
           shell: true
@@ -74,7 +74,7 @@ scenarios:
     # ASCII bytes 0x31..0x34 (hex "31323334").
     steps:
       - fixture:
-          file: f71.json
+          path: f71.json
           content: '{"mti":"0800","fields":{"11":"123456","70":"301","71":"1234"}}'
       - run:
           command: iso8583tool convert f71.json --to hex --spec spec87bcd-starter
@@ -89,7 +89,7 @@ scenarios:
   - name: round-trips secondary numeric fields (74, 99, 100)
     steps:
       - fixture:
-          file: sec.json
+          path: sec.json
           content: '{"mti":"0800","fields":{"11":"123456","70":"301","74":"0000000001","99":"12345678901","100":"98765432109"}}'
       - run:
           shell: true

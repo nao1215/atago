@@ -23,8 +23,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a.txt, content: a}
-      - fixture: {file: b.txt, content: b}
+      - fixture: {path: a.txt, content: a}
+      - fixture: {path: b.txt, content: b}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -54,8 +54,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a-dir/a.txt, content: a}
-      - fixture: {file: b-dir/b.txt, content: b}
+      - fixture: {path: a-dir/a.txt, content: a}
+      - fixture: {path: b-dir/b.txt, content: b}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -85,8 +85,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a one/a.txt, content: a}
-      - fixture: {file: b two/b.txt, content: b}
+      - fixture: {path: a one/a.txt, content: a}
+      - fixture: {path: b two/b.txt, content: b}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -116,9 +116,9 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a.txt, content: a}
-      - fixture: {file: b.txt, content: b}
-      - fixture: {file: c.txt, content: c}
+      - fixture: {path: a.txt, content: a}
+      - fixture: {path: b.txt, content: b}
+      - fixture: {path: c.txt, content: c}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -139,9 +139,9 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a-dir/a.txt, content: a}
-      - fixture: {file: b-dir/b.txt, content: b}
-      - fixture: {file: c-dir/c.txt, content: c}
+      - fixture: {path: a-dir/a.txt, content: a}
+      - fixture: {path: b-dir/b.txt, content: b}
+      - fixture: {path: c-dir/c.txt, content: c}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -162,9 +162,9 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a one.txt, content: a}
-      - fixture: {file: b two.txt, content: b}
-      - fixture: {file: c three.txt, content: c}
+      - fixture: {path: a one.txt, content: a}
+      - fixture: {path: b two.txt, content: b}
+      - fixture: {path: c three.txt, content: c}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -185,9 +185,9 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a one/a.txt, content: a}
-      - fixture: {file: b two/b.txt, content: b}
-      - fixture: {file: c three/c.txt, content: c}
+      - fixture: {path: a one/a.txt, content: a}
+      - fixture: {path: b two/b.txt, content: b}
+      - fixture: {path: c three/c.txt, content: c}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -208,8 +208,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a-dir/a.txt, content: a}
-      - fixture: {file: b-dir/b.txt, content: b}
+      - fixture: {path: a-dir/a.txt, content: a}
+      - fixture: {path: b-dir/b.txt, content: b}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -228,8 +228,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a one.txt, content: a}
-      - fixture: {file: b two.txt, content: b}
+      - fixture: {path: a one.txt, content: a}
+      - fixture: {path: b two.txt, content: b}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -248,9 +248,9 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a-dir/a.txt, content: a}
-      - fixture: {file: b-dir/b.txt, content: b}
-      - fixture: {file: c-dir/c.txt, content: c}
+      - fixture: {path: a-dir/a.txt, content: a}
+      - fixture: {path: b-dir/b.txt, content: b}
+      - fixture: {path: c-dir/c.txt, content: c}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -271,9 +271,9 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a one.txt, content: a}
-      - fixture: {file: b two.txt, content: b}
-      - fixture: {file: c three.txt, content: c}
+      - fixture: {path: a one.txt, content: a}
+      - fixture: {path: b two.txt, content: b}
+      - fixture: {path: c three.txt, content: c}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -294,8 +294,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a-dir/a.txt, content: a}
-      - fixture: {file: b-dir/b.txt, content: b}
+      - fixture: {path: a-dir/a.txt, content: a}
+      - fixture: {path: b-dir/b.txt, content: b}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -328,8 +328,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a one/a.txt, content: a}
-      - fixture: {file: b two/b.txt, content: b}
+      - fixture: {path: a one/a.txt, content: a}
+      - fixture: {path: b two/b.txt, content: b}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -362,8 +362,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a.txt, content: a}
-      - fixture: {file: b.txt, content: b}
+      - fixture: {path: a.txt, content: a}
+      - fixture: {path: b.txt, content: b}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24
@@ -385,8 +385,8 @@ scenarios:
     only: {command: yazi --version}
     skip: {os: windows}
     steps:
-      - fixture: {file: a one/a.txt, content: a}
-      - fixture: {file: b two/b.txt, content: b}
+      - fixture: {path: a one/a.txt, content: a}
+      - fixture: {path: b two/b.txt, content: b}
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
           rows: 24

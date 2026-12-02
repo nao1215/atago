@@ -31,13 +31,13 @@ scenarios:
       # Seed inputs as fixtures — these are inputs, not changes, because they
       # land before the measured step's pre-scan.
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: same
       - fixture:
-          file: change.txt
+          path: change.txt
           content: before
       - fixture:
-          file: gone.txt
+          path: gone.txt
           content: bye
       - run:
           shell: true
@@ -70,7 +70,7 @@ scenarios:
   - name: only the step's own output counts
     steps:
       - fixture:
-          file: input.txt
+          path: input.txt
           content: seed
       - run:
           shell: true

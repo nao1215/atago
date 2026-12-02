@@ -102,6 +102,16 @@ ATG2005  the spec sets a key the schema does not define
 - Common ones: `ATG2003` YAML syntax (quote a value that contains `: `), `ATG2005` unknown key, `ATG2102` a step with more than one action, `ATG2201` a required key is missing, `ATG2305` a regular expression that does not compile.
 - Every code, with what to change: https://nao1215.github.io/atago/errors/.
 
+## Warnings (exit unchanged)
+
+A line such as `old.atago.yaml:6:19: warning: ATG2109: ...` never fails the run, but fix it when you touch the spec:
+
+- `ATG2109` `"file" is deprecated; use "path" instead`: rename the key (`fixture: {file: x}` becomes `fixture: {path: x}`).
+- `ATG2109` `"equals" on file compares the bytes exactly`: write `equals_bytes` on that `file:` block (`not_equals` becomes `not_equals_bytes`). The comparison stays the same.
+- `ATG2110` on `rows` or `message`: replace the matcher with a `json` check such as `{path: $, length: 0}`.
+
+`atago explain <spec>` lists every warning in the spec.
+
 ## A missing snapshot
 
 A `snapshot:` whose golden file does not exist fails with `Actual: missing`. Record it with `atago snapshot update <spec>`, read the new file, and commit it.

@@ -28,7 +28,7 @@ scenarios:
   - name: every declared form parses, and the rest arguments survive
     steps:
       - fixture:
-          file: definition.sh
+          path: definition.sh
           content: |
             parser_definition() {
               setup   REST plus:true help:usage abbr:true -- "Usage: demo [options]... [args]..." ''
@@ -40,7 +40,7 @@ scenarios:
               disp    :usage  -h --help
             }
       - fixture:
-          file: demo.sh
+          path: demo.sh
           mode: "0755"
           content: |
             #!/bin/sh
@@ -85,7 +85,7 @@ scenarios:
   - name: a flag can be turned back off, and -- ends the options
     steps:
       - fixture:
-          file: definition.sh
+          path: definition.sh
           content: |
             parser_definition() {
               setup   REST plus:true help:usage -- "Usage: demo [options]... [args]..." ''
@@ -93,7 +93,7 @@ scenarios:
               disp    :usage  -h --help
             }
       - fixture:
-          file: demo.sh
+          path: demo.sh
           mode: "0755"
           content: |
             #!/bin/sh
@@ -137,7 +137,7 @@ scenarios:
   - name: an abbreviation is accepted while it is unambiguous
     steps:
       - fixture:
-          file: definition.sh
+          path: definition.sh
           content: |
             parser_definition() {
               setup   REST help:usage abbr:true -- "Usage: demo [options]..." ''
@@ -146,7 +146,7 @@ scenarios:
               disp    :usage -h --help
             }
       - fixture:
-          file: demo.sh
+          path: demo.sh
           mode: "0755"
           content: |
             #!/bin/sh
@@ -181,7 +181,7 @@ scenarios:
   - name: the mistakes a user makes each have their own message
     steps:
       - fixture:
-          file: definition.sh
+          path: definition.sh
           content: |
             parser_definition() {
               setup   REST help:usage -- "Usage: demo [options]..." ''
@@ -189,7 +189,7 @@ scenarios:
               disp    :usage -h --help
             }
       - fixture:
-          file: demo.sh
+          path: demo.sh
           mode: "0755"
           content: |
             #!/bin/sh
@@ -244,7 +244,7 @@ scenarios:
   - name: a custom validator decides, and says so when it refuses
     steps:
       - fixture:
-          file: definition.sh
+          path: definition.sh
           content: |
             parser_definition() {
               setup   REST help:usage -- "Usage: demo [options]..." ''
@@ -252,7 +252,7 @@ scenarios:
               disp    :usage -h --help
             }
       - fixture:
-          file: demo.sh
+          path: demo.sh
           mode: "0755"
           content: |
             #!/bin/sh
@@ -301,7 +301,7 @@ scenarios:
   - name: a validator that is not defined is a validation error, not a crash
     steps:
       - fixture:
-          file: definition.sh
+          path: definition.sh
           content: |
             parser_definition() {
               setup   REST help:usage -- "Usage: demo [options]..." ''
@@ -309,7 +309,7 @@ scenarios:
               disp    :usage -h --help
             }
       - fixture:
-          file: demo.sh
+          path: demo.sh
           mode: "0755"
           content: |
             #!/bin/sh

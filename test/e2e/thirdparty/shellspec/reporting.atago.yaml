@@ -27,10 +27,10 @@ scenarios:
   - name: the default formatter is dots, a count, and the failure in full
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/mixed_spec.sh
+          path: spec/mixed_spec.sh
           content: |
             Describe 'mixed'
               It 'passes'
@@ -61,10 +61,10 @@ scenarios:
   - name: the documentation formatter nests the names as written
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/nested_spec.sh
+          path: spec/nested_spec.sh
           content: |
             Describe 'outer'
               Describe 'inner'
@@ -87,10 +87,10 @@ scenarios:
   - name: the failures formatter is one line an editor can jump to
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/mixed_spec.sh
+          path: spec/mixed_spec.sh
           content: |
             Describe 'mixed'
               It 'passes'
@@ -116,10 +116,10 @@ scenarios:
   - name: the null formatter reports nothing and still returns the verdict
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/mixed_spec.sh
+          path: spec/mixed_spec.sh
           content: |
             Describe 'mixed'
               It 'fails'
@@ -138,10 +138,10 @@ scenarios:
   - name: the JUnit formatter carries the counts, the message, and the output
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/mixed_spec.sh
+          path: spec/mixed_spec.sh
           content: |
             Describe 'mixed'
               It 'passes'
@@ -173,10 +173,10 @@ scenarios:
   - name: report files are written beside the console report, where asked
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/mixed_spec.sh
+          path: spec/mixed_spec.sh
           content: |
             Describe 'mixed'
               It 'passes'
@@ -201,7 +201,7 @@ scenarios:
       - assert:
           file:
             path: report/results.tap
-            equals: |
+            equals_bytes: |
               1..1
               ok 1 - mixed passes
       - assert:
@@ -221,10 +221,10 @@ scenarios:
   - name: profiling ranks the slowest examples
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/two_spec.sh
+          path: spec/two_spec.sh
           content: |
             Describe 'two'
               It 'first'
@@ -250,10 +250,10 @@ scenarios:
   - name: tracing writes the evaluated commands to a log file
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/traced_spec.sh
+          path: spec/traced_spec.sh
           content: |
             Describe 'traced'
               greet() { echo "hello, $1"; }
@@ -287,10 +287,10 @@ scenarios:
   - name: running in parallel does not change the report
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/a_spec.sh
+          path: spec/a_spec.sh
           content: |
             Describe 'a'
               It 'passes'
@@ -299,7 +299,7 @@ scenarios:
               End
             End
       - fixture:
-          file: spec/b_spec.sh
+          path: spec/b_spec.sh
           content: |
             Describe 'b'
               It 'fails'
@@ -331,10 +331,10 @@ scenarios:
   - name: randomizing the order keeps the verdict and breaks the TAP plan line
     steps:
       - fixture:
-          file: .shellspec
+          path: .shellspec
           content: ""
       - fixture:
-          file: spec/a_spec.sh
+          path: spec/a_spec.sh
           content: |
             Describe 'a'
               It 'passes'
@@ -343,7 +343,7 @@ scenarios:
               End
             End
       - fixture:
-          file: spec/b_spec.sh
+          path: spec/b_spec.sh
           content: |
             Describe 'b'
               It 'also passes'

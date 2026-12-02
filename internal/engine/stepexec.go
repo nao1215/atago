@@ -13,6 +13,7 @@ import (
 	"github.com/nao1215/atago/internal/fsdelta"
 	"github.com/nao1215/atago/internal/runner"
 	sshrunner "github.com/nao1215/atago/internal/runner/ssh"
+	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 	"github.com/nao1215/atago/internal/store"
 )
@@ -298,6 +299,7 @@ func (x *scenarioRun) execStepBody(ctx context.Context, steps []spec.Step, i int
 		return x.execPTYStep(ctx, steps, i, step)
 	case spec.StepCDP:
 		r, err := x.e.runCDP(ctx, expandCDP(x.st, step.CDP), x.workdir, x.st, x.rc, x.browserConns)
+		err = security.LookInOtherBase(err, x.workdir, x.specDir)
 		if err != nil {
 			sr.ErrMsg = err.Error()
 			return sr, StatusError, isPolicyViolation(err)
@@ -509,6 +511,7 @@ func (e *Engine) runStep(ctx context.Context, run *spec.Run, st *store.Store, wo
 			return runRemote(ctx, run, st, rc, sshConns)
 		}
 		r, err := e.cmd.Run(ctx, run, workdir)
+		err = security.LookInOtherBase(err, workdir, specDir)
 		if r != nil {
 			peakRSS = max(peakRSS, r.PeakRSS)
 		}

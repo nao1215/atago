@@ -40,18 +40,18 @@ func TestLiveFeatureFixturesPreserveExecutablePaths(t *testing.T) {
 
 func checkFixtureExecutablePath(t *testing.T, fixture *spec.Fixture, st *store.Store, executable string) {
 	t.Helper()
-	if fixture == nil || !strings.HasSuffix(fixture.File, ".atago.yaml") {
+	if fixture == nil || !strings.HasSuffix(fixture.Path, ".atago.yaml") {
 		return
 	}
 	content := spec.WalkFixtureStrings(fixture, st.Expand).Content
 	doc, err := yaml.Parse([]byte(content))
 	if err != nil {
-		t.Fatalf("fixture %s with executable %q: %v", fixture.File, executable, err)
+		t.Fatalf("fixture %s with executable %q: %v", fixture.Path, executable, err)
 	}
 	// Some fixtures intentionally fail semantic validation; decode only.
 	var inner spec.Spec
 	if err := yaml.Decode(doc.First(), &inner, true); err != nil {
-		t.Fatalf("fixture %s: %v", fixture.File, err)
+		t.Fatalf("fixture %s: %v", fixture.Path, err)
 	}
 	if !strings.Contains(fixture.Content, "${atago} version") {
 		return
@@ -65,6 +65,6 @@ func checkFixtureExecutablePath(t *testing.T, fixture *spec.Fixture, st *store.S
 		}
 	}
 	if !found {
-		t.Fatalf("fixture %s did not preserve executable %q", fixture.File, executable)
+		t.Fatalf("fixture %s did not preserve executable %q", fixture.Path, executable)
 	}
 }

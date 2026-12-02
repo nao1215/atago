@@ -13,7 +13,7 @@ scenarios:
   - name: packs and round-trips fields 95/96/100/102/103/104
     steps:
       - fixture:
-          file: hi.json
+          path: hi.json
           content: '{"mti":"0200","fields":{"11":"123456","95":"000000000000000000000000000000000000000000","100":"12345678901","102":"1234567890123456789012345678","103":"8765432109876543210987654321","104":"DESCRIPTION"},"binary_fields":{"96":"A1B2C3D4E5F60708"}}'
       - run:
           command: iso8583tool convert hi.json --to hex --output hi.hex
@@ -29,7 +29,7 @@ scenarios:
   - name: packs the reserved fields 123-127
     steps:
       - fixture:
-          file: r.json
+          path: r.json
           content: '{"mti":"0100","fields":{"11":"123456","123":"AAA","124":"BBB","125":"CCC","126":"DDD","127":"EEE"}}'
       - run:
           command: iso8583tool convert r.json --to hex
@@ -41,7 +41,7 @@ scenarios:
   - name: packs and round-trips the binary MAC field 128
     steps:
       - fixture:
-          file: m.json
+          path: m.json
           content: '{"mti":"0100","binary_fields":{"128":"A1B2C3D4E5F60708"}}'
       - run:
           command: iso8583tool convert m.json --to hex --output m.hex

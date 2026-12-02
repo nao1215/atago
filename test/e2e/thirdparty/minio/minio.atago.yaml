@@ -140,7 +140,7 @@ scenarios:
           stdout:
             contains: Bucket created successfully
       - fixture:
-          file: upload.txt
+          path: upload.txt
           content: "hello object storage"
       - run:
           command: mc cp upload.txt lifecycle/atago-bucket/
@@ -256,7 +256,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: page.txt
+          path: page.txt
           content: "published via bucket policy"
       - run:
           command: mc cp page.txt publichost/public-bucket/

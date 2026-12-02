@@ -10,6 +10,7 @@
 {{- if $base }}{{ $lookup = printf "%s.%s" $base $key }}{{ end -}}
 {{- /* a JSON Schema can be the boolean `true` (any value allowed) */ -}}
 {{- if not (reflect.IsMap $prop) }}{{ $prop = dict }}{{ end -}}
+{{- $prop = partial "spec-resolve.html" (dict "root" $root "node" $prop) -}}
 
 {{- /* type cell + which node (if any) to expand inline */ -}}
 {{- $type := "" -}}
@@ -23,7 +24,7 @@
   {{- $def := path.Base (index $prop "$ref") -}}
   {{- $type = printf `<a href="#spec-%s">%s</a>` $def $def -}}
 {{- else if eq $prop.type "array" -}}
-  {{- $items := default (dict) $prop.items -}}
+  {{- $items := partial "spec-resolve.html" (dict "root" $root "node" (default (dict) $prop.items)) -}}
   {{- if (index $items "$ref") -}}
     {{- $def := path.Base (index $items "$ref") -}}
     {{- $type = printf `array of <a href="#spec-%s">%s</a>` $def $def -}}
@@ -65,7 +66,7 @@
 <tr>
 <td class="spec-key" style="padding-left:{{ printf "%.1f" (add 0.7 (mul $depth 1.4)) }}rem"><code>{{ $key }}</code></td>
 <td class="spec-type">{{ $type | safeHTML }}</td>
-<td>{{ if $req }}<strong>Required.</strong> {{ end }}{{ default "" $prop.description | markdownify }}</td>
+<td>{{ if $req }}<strong>Required.</strong> {{ end }}{{ if $prop.deprecated }}<strong>Deprecated.</strong> {{ end }}{{ default "" $prop.description | markdownify }}</td>
 <td class="spec-since"><code>{{ $ver }}</code></td>
 </tr>
 {{- /* expand inline (non-$ref) object children */ -}}

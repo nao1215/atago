@@ -236,7 +236,7 @@ scenarios:
       command: convert -version
     steps:
       - fixture:
-          file: broken.png
+          path: broken.png
           content: "this is not a PNG at all\n"
       - run:
           command: convert broken.png out.png

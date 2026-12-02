@@ -63,6 +63,12 @@ func (c Code) Annotate(msg string) string {
 	return c.String() + ": " + msg
 }
 
+// Warn renders a warning carrying the code: "warning: ATG2109: msg". A warning
+// is reported beside the result and never changes it; see [Entry.Warning].
+func (c Code) Warn(msg string) string {
+	return "warning: " + c.Annotate(msg)
+}
+
 // Errorf builds an error whose message carries the code, and is the form used
 // where diagnostics are raised as errors rather than collected as strings. It
 // forwards to [fmt.Errorf], so a `%w` in the format still wraps.
@@ -92,6 +98,11 @@ type Entry struct {
 	Fix string
 	// Since is the atago version the code first shipped in.
 	Since string
+	// Warning marks a diagnostic that is reported and never fails anything:
+	// the run goes on, and the exit status is what it would have been without
+	// it, under --ci too. The code keeps the number of the family whose
+	// subject it is about, so a warning about a spec is still an ATG2xxx.
+	Warning bool
 }
 
 // codeText matches a code in its published form, anywhere in a string. It is

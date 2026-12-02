@@ -137,7 +137,7 @@ scenarios:
     steps:
       # A binary fixture standing in for a truncated/corrupt media file.
       - fixture:
-          file: corrupt.mp4
+          path: corrupt.mp4
           base64: AAECAwQFBgcICQoLDA0ODw==
       - run:
           command: ffprobe -v error corrupt.mp4

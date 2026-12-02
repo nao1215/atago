@@ -1,0 +1,20 @@
+# A fixture for the deprecated-key machinery. `legacy_contains` is not a real
+# atago key: tests declare it (spectest.FixtureDeprecatedKey) as the deprecated
+# spelling of `contains`, then check that this spec runs exactly like
+# new.yaml and that only a warning tells the two apart.
+version: "1"
+suite:
+  name: deprecated key fixture
+scenarios:
+  - name: passes under either spelling
+    steps:
+      - run: {shell: true, command: echo hello}
+      - assert:
+          exit_code: 0
+          stdout: {legacy_contains: "hello"}
+  - name: fails under either spelling
+    steps:
+      - run: {shell: true, command: echo hello}
+      - assert:
+          stdout:
+            legacy_contains: "no such text"

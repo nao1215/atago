@@ -45,10 +45,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: alpha.txt
+          path: alpha.txt
           content: ""
       - fixture:
-          file: .secret
+          path: .secret
           content: ""
       - pty:
           command: yazi .
@@ -74,10 +74,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: alpha.txt
+          path: alpha.txt
           content: ""
       - fixture:
-          file: .secret
+          path: .secret
           content: ""
       - pty:
           command: yazi .
@@ -105,13 +105,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: alpha.txt
+          path: alpha.txt
           content: ""
       - fixture:
-          file: beta.txt
+          path: beta.txt
           content: ""
       - fixture:
-          file: gamma.log
+          path: gamma.log
           content: ""
       - pty:
           command: yazi .
@@ -144,7 +144,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi ${workdir}
@@ -182,7 +182,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: ""
       - pty:
           command: yazi .
@@ -214,7 +214,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: old.txt
+          path: old.txt
           content: old
       - pty:
           command: yazi .
@@ -254,10 +254,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/alpha.txt
+          path: src/alpha.txt
           content: alpha
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -303,13 +303,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/a.txt
+          path: src/a.txt
           content: a
       - fixture:
-          file: src/b.txt
+          path: src/b.txt
           content: b
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -356,10 +356,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/beta.txt
+          path: src/beta.txt
           content: beta
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -406,7 +406,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: doomed.txt
+          path: doomed.txt
           content: doomed
       - pty:
           command: yazi .
@@ -443,7 +443,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -476,10 +476,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/one.txt
+          path: src/one.txt
           content: one
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -516,10 +516,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/one.txt
+          path: src/one.txt
           content: one
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -556,13 +556,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/a.txt
+          path: src/a.txt
           content: a
       - fixture:
-          file: src/b.txt
+          path: src/b.txt
           content: b
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -612,10 +612,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           content: a
       - fixture:
-          file: b.txt
+          path: b.txt
           content: b
       - pty:
           command: yazi .
@@ -651,7 +651,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: trashme.txt
+          path: trashme.txt
           content: trash
       - pty:
           command: yazi .
@@ -686,10 +686,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           content: a
       - fixture:
-          file: b.txt
+          path: b.txt
           content: b
       - pty:
           command: yazi .
@@ -733,7 +733,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -766,13 +766,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/a.txt
+          path: src/a.txt
           content: a
       - fixture:
-          file: src/b.txt
+          path: src/b.txt
           content: b
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -817,16 +817,16 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/a.txt
+          path: src/a.txt
           content: a
       - fixture:
-          file: src/b.txt
+          path: src/b.txt
           content: b
       - fixture:
-          file: src/c.txt
+          path: src/c.txt
           content: c
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -874,10 +874,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/item.txt
+          path: src/item.txt
           content: new
       - fixture:
-          file: dst/item.txt
+          path: dst/item.txt
           content: old
       - pty:
           command: yazi src
@@ -921,10 +921,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/item.txt
+          path: src/item.txt
           content: new
       - fixture:
-          file: dst/item.txt
+          path: dst/item.txt
           content: old
       - pty:
           command: yazi src
@@ -968,10 +968,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/item.txt
+          path: src/item.txt
           content: new
       - fixture:
-          file: dst/item.txt
+          path: dst/item.txt
           content: old
       - pty:
           command: yazi src
@@ -1011,10 +1011,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/item.txt
+          path: src/item.txt
           content: new
       - fixture:
-          file: dst/item.txt
+          path: dst/item.txt
           content: old
       - pty:
           command: yazi src
@@ -1054,13 +1054,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: b.txt
+          path: b.txt
           content: ""
       - fixture:
-          file: a.txt
+          path: a.txt
           content: ""
       - fixture:
-          file: c.txt
+          path: c.txt
           content: ""
       - pty:
           command: yazi .
@@ -1089,13 +1089,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: b.txt
+          path: b.txt
           content: ""
       - fixture:
-          file: a.txt
+          path: a.txt
           content: ""
       - fixture:
-          file: c.txt
+          path: c.txt
           content: ""
       - pty:
           command: yazi .
@@ -1124,13 +1124,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: b.md
+          path: b.md
           content: ""
       - fixture:
-          file: a.txt
+          path: a.txt
           content: ""
       - fixture:
-          file: c.log
+          path: c.log
           content: ""
       - pty:
           command: yazi .
@@ -1159,13 +1159,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: b.md
+          path: b.md
           content: ""
       - fixture:
-          file: a.txt
+          path: a.txt
           content: ""
       - fixture:
-          file: c.log
+          path: c.log
           content: ""
       - pty:
           command: yazi .
@@ -1194,13 +1194,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: one.txt
+          path: one.txt
           content: "1"
       - fixture:
-          file: three.txt
+          path: three.txt
           content: "333"
       - fixture:
-          file: two.txt
+          path: two.txt
           content: "22"
       - pty:
           command: yazi .
@@ -1229,13 +1229,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: one.txt
+          path: one.txt
           content: "1"
       - fixture:
-          file: three.txt
+          path: three.txt
           content: "333"
       - fixture:
-          file: two.txt
+          path: two.txt
           content: "22"
       - pty:
           command: yazi .
@@ -1264,13 +1264,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: 20.txt
+          path: 20.txt
           content: ""
       - fixture:
-          file: 3.txt
+          path: 3.txt
           content: ""
       - fixture:
-          file: 100.txt
+          path: 100.txt
           content: ""
       - pty:
           command: yazi .
@@ -1299,13 +1299,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: 20.txt
+          path: 20.txt
           content: ""
       - fixture:
-          file: 3.txt
+          path: 3.txt
           content: ""
       - fixture:
-          file: 100.txt
+          path: 100.txt
           content: ""
       - pty:
           command: yazi .
@@ -1332,13 +1332,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: 20.txt
+          path: 20.txt
           content: ""
       - fixture:
-          file: 3.txt
+          path: 3.txt
           content: ""
       - fixture:
-          file: 100.txt
+          path: 100.txt
           content: ""
       - pty:
           command: yazi .
@@ -1367,13 +1367,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: 20.txt
+          path: 20.txt
           content: ""
       - fixture:
-          file: 3.txt
+          path: 3.txt
           content: ""
       - fixture:
-          file: 100.txt
+          path: 100.txt
           content: ""
       - pty:
           command: yazi .
@@ -1400,7 +1400,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: picked.txt
+          path: picked.txt
           content: picked
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
@@ -1427,10 +1427,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           content: a
       - fixture:
-          file: b.txt
+          path: b.txt
           content: b
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
@@ -1460,7 +1460,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: picked.txt
+          path: picked.txt
           content: picked
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
@@ -1487,13 +1487,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           content: ""
       - fixture:
-          file: b.txt
+          path: b.txt
           content: ""
       - fixture:
-          file: z.txt
+          path: z.txt
           content: ""
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
@@ -1522,13 +1522,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           content: ""
       - fixture:
-          file: b.txt
+          path: b.txt
           content: ""
       - fixture:
-          file: z.txt
+          path: z.txt
           content: ""
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
@@ -1559,7 +1559,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: alpha.txt
+          path: alpha.txt
           content: ""
       - pty:
           command: yazi --cwd-file ${workdir}/cwd.txt .
@@ -1586,7 +1586,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: z-nested/inside.txt
+          path: z-nested/inside.txt
           content: ""
       - pty:
           # `l` is yazi's documented "enter hovered directory" binding.
@@ -1616,7 +1616,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a-dir/a.txt
+          path: a-dir/a.txt
           content: ""
       - pty:
           command: yazi --cwd-file ${workdir}/cwd.txt .
@@ -1647,10 +1647,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a-dir/a.txt
+          path: a-dir/a.txt
           content: ""
       - fixture:
-          file: z-dir/z.txt
+          path: z-dir/z.txt
           content: ""
       - pty:
           command: yazi --cwd-file ${workdir}/cwd.txt .
@@ -1689,10 +1689,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a-dir/a.txt
+          path: a-dir/a.txt
           content: ""
       - fixture:
-          file: z-dir/z.txt
+          path: z-dir/z.txt
           content: ""
       - pty:
           command: yazi --cwd-file ${workdir}/cwd.txt .
@@ -1731,10 +1731,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a-dir/a.txt
+          path: a-dir/a.txt
           content: ""
       - fixture:
-          file: z-dir/z.txt
+          path: z-dir/z.txt
           content: ""
       - pty:
           command: yazi --cwd-file ${workdir}/cwd.txt .
@@ -1793,7 +1793,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: z-nested/inside.txt
+          path: z-nested/inside.txt
           content: ""
       - pty:
           command: yazi --cwd-file ${workdir}/cwd.txt .
@@ -1826,7 +1826,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -1856,7 +1856,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -1886,7 +1886,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: old.txt
+          path: old.txt
           content: old
       - pty:
           command: yazi .
@@ -1923,7 +1923,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: old-dir/keep.txt
+          path: old-dir/keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -1957,10 +1957,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/a.txt
+          path: src/a.txt
           content: a
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi .
@@ -1999,10 +1999,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/a.txt
+          path: src/a.txt
           content: a
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi .
@@ -2041,10 +2041,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/sub/a.txt
+          path: src/sub/a.txt
           content: a
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi .
@@ -2086,10 +2086,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/sub/a.txt
+          path: src/sub/a.txt
           content: a
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi .
@@ -2142,15 +2142,15 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: oldest.txt
+          path: oldest.txt
           content: old
           mtime: "2024-01-01T00:00:00Z"
       - fixture:
-          file: newest.txt
+          path: newest.txt
           content: new
           mtime: "2024-01-03T00:00:00Z"
       - fixture:
-          file: middle.txt
+          path: middle.txt
           content: mid
           mtime: "2024-01-02T00:00:00Z"
       - pty:
@@ -2176,15 +2176,15 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: oldest.txt
+          path: oldest.txt
           content: old
           mtime: "2024-01-01T00:00:00Z"
       - fixture:
-          file: newest.txt
+          path: newest.txt
           content: new
           mtime: "2024-01-03T00:00:00Z"
       - fixture:
-          file: middle.txt
+          path: middle.txt
           content: mid
           mtime: "2024-01-02T00:00:00Z"
       - pty:
@@ -2210,15 +2210,15 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: oldest.txt
+          path: oldest.txt
           content: old
           mtime: "2024-01-01T00:00:00Z"
       - fixture:
-          file: newest.txt
+          path: newest.txt
           content: new
           mtime: "2024-01-03T00:00:00Z"
       - fixture:
-          file: middle.txt
+          path: middle.txt
           content: mid
           mtime: "2024-01-02T00:00:00Z"
       - pty:
@@ -2251,15 +2251,15 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: oldest.txt
+          path: oldest.txt
           content: old
           mtime: "2024-01-01T00:00:00Z"
       - fixture:
-          file: newest.txt
+          path: newest.txt
           content: new
           mtime: "2024-01-03T00:00:00Z"
       - fixture:
-          file: middle.txt
+          path: middle.txt
           content: mid
           mtime: "2024-01-02T00:00:00Z"
       - pty:
@@ -2295,10 +2295,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           content: a
       - fixture:
-          file: b.txt
+          path: b.txt
           content: b
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
@@ -2341,13 +2341,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: a.txt
+          path: a.txt
           content: a
       - fixture:
-          file: b.txt
+          path: b.txt
           content: b
       - fixture:
-          file: c.txt
+          path: c.txt
           content: c
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
@@ -2380,10 +2380,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: one/a.txt
+          path: one/a.txt
           content: a
       - fixture:
-          file: two/b.txt
+          path: two/b.txt
           content: b
       - pty:
           command: yazi --cwd-file ${workdir}/cwd.txt .
@@ -2442,7 +2442,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -2474,10 +2474,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: alpha.txt
+          path: alpha.txt
           content: a
       - fixture:
-          file: beta.txt
+          path: beta.txt
           content: b
       - pty:
           command: yazi .
@@ -2515,10 +2515,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/sub/a.txt
+          path: src/sub/a.txt
           content: a
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi .
@@ -2556,10 +2556,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/sub/a.txt
+          path: src/sub/a.txt
           content: a
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi .
@@ -2597,10 +2597,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/sub/a.txt
+          path: src/sub/a.txt
           content: src
       - fixture:
-          file: dst/src/existing.txt
+          path: dst/src/existing.txt
           content: dst
       - pty:
           command: yazi .
@@ -2638,10 +2638,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/sub/a.txt
+          path: src/sub/a.txt
           content: src
       - fixture:
-          file: dst/src/existing.txt
+          path: dst/src/existing.txt
           content: dst
       - pty:
           command: yazi .
@@ -2683,10 +2683,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: doomed/sub/a.txt
+          path: doomed/sub/a.txt
           content: a
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -2718,10 +2718,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: doomed/sub/a.txt
+          path: doomed/sub/a.txt
           content: a
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -2754,10 +2754,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: doomed/sub/a.txt
+          path: doomed/sub/a.txt
           content: a
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -2793,10 +2793,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: doomed/sub/a.txt
+          path: doomed/sub/a.txt
           content: a
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -2829,10 +2829,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: alpha-dir/sub/x.txt
+          path: alpha-dir/sub/x.txt
           content: x
       - fixture:
-          file: beta-dir/sub/y.txt
+          path: beta-dir/sub/y.txt
           content: y
       - pty:
           command: yazi .
@@ -2876,10 +2876,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/two words.txt
+          path: src/two words.txt
           content: spaced
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -2913,10 +2913,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/two words.txt
+          path: src/two words.txt
           content: spaced
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -2954,10 +2954,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/two words/a.txt
+          path: src/two words/a.txt
           content: spaced
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -2992,10 +2992,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/two words.txt
+          path: src/two words.txt
           content: spaced
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -3030,10 +3030,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/two words.txt
+          path: src/two words.txt
           content: spaced
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -3068,10 +3068,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/two words/a.txt
+          path: src/two words/a.txt
           content: spaced
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -3108,10 +3108,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/two words/a.txt
+          path: src/two words/a.txt
           content: spaced
       - fixture:
-          file: dst/.keep
+          path: dst/.keep
           content: ""
       - pty:
           command: yazi src
@@ -3148,10 +3148,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: alpha.txt
+          path: alpha.txt
           content: ""
       - fixture:
-          file: .secret
+          path: .secret
           content: ""
       - pty:
           command: yazi --chooser-file ${workdir}/chosen.txt .
@@ -3183,7 +3183,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -3215,7 +3215,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: old.txt
+          path: old.txt
           content: old
       - pty:
           command: yazi .
@@ -3248,7 +3248,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -3280,7 +3280,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -3312,10 +3312,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: doomed.txt
+          path: doomed.txt
           content: doomed
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -3348,7 +3348,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: old.txt
+          path: old.txt
           content: old
       - pty:
           command: yazi .
@@ -3382,7 +3382,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: sub/keep.txt
+          path: sub/keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -3416,7 +3416,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -3448,7 +3448,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: move-me.txt
+          path: move-me.txt
           content: move
       - pty:
           command: yazi .
@@ -3480,7 +3480,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: old-dir/a.txt
+          path: old-dir/a.txt
           content: a
       - pty:
           command: yazi .
@@ -3513,7 +3513,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: note.txt
+          path: note.txt
           content: first
       - pty:
           command: yazi .
@@ -3545,7 +3545,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -3584,10 +3584,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: doomed/a.txt
+          path: doomed/a.txt
           content: doomed
       - fixture:
-          file: keep.txt
+          path: keep.txt
           content: keep
       - pty:
           command: yazi .
@@ -3620,7 +3620,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/a.txt
+          path: src/a.txt
           content: a
       - pty:
           command: yazi .
@@ -3652,7 +3652,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: target.txt
+          path: target.txt
           content: target
       - pty:
           command: yazi .
@@ -3685,7 +3685,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: target-dir/a.txt
+          path: target-dir/a.txt
           content: a
       - pty:
           command: yazi .
@@ -3718,7 +3718,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: old name.txt
+          path: old name.txt
           content: old
       - pty:
           command: yazi .
@@ -3750,7 +3750,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: target file.txt
+          path: target file.txt
           content: target
       - pty:
           command: yazi .
@@ -3783,7 +3783,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: target dir/a.txt
+          path: target dir/a.txt
           content: a
       - pty:
           command: yazi .

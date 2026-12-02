@@ -14,7 +14,7 @@ scenarios:
   - name: capture a value and reuse it
     steps:
       - fixture:
-          file: user.json
+          path: user.json
           content: |
             {"id":7,"name":"ada"}
       - store:
@@ -71,7 +71,7 @@ scenarios:
   - name: capture a whole file verbatim with text
     steps:
       - fixture:
-          file: token.bin
+          path: token.bin
           content: "signed-blob-9f8e"
       # text: true reads the whole file content into the variable verbatim,
       # without a json path — the natural way to grab an opaque file value.
@@ -106,7 +106,7 @@ scenarios:
       # $${name} renders as the literal text ${name} without expansion — for a
       # fixture that is itself a template (or another atago spec).
       - fixture:
-          file: template.txt
+          path: template.txt
           content: |
             greeting is $${greeting}
       - assert:

@@ -88,7 +88,7 @@ scenarios:
       - assert:
           status: 200
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: "hello from atago via the aws cli\n"
       - run:
           command: aws --endpoint-url http://127.0.0.1:18530 s3 mb s3://mybucket
@@ -147,7 +147,7 @@ scenarios:
       - assert:
           status: 200
       - fixture:
-          file: obj.txt
+          path: obj.txt
           content: "twelve bytes"
       - run:
           command: aws --endpoint-url http://127.0.0.1:18531 s3 mb s3://jsonbucket
@@ -202,7 +202,7 @@ scenarios:
       - assert:
           status: 200
       - fixture:
-          file: signed.txt
+          path: signed.txt
           content: "presigned body content"
       - run:
           command: aws --endpoint-url http://127.0.0.1:18532 s3 mb s3://signbucket

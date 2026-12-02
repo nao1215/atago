@@ -52,12 +52,14 @@ func listCmd(args []string, stdout, stderr io.Writer) int {
 	}
 
 	inputs := make([]manifest.Input, 0, len(paths))
+	warn := newSpecWarnings(stderr)
 	for _, p := range paths {
 		s, lerr := loader.Load(p)
 		if lerr != nil {
 			fmt.Fprintf(stderr, "%v\n", lerr)
 			return ExitParse
 		}
+		warn.report(s)
 		inputs = append(inputs, manifest.Input{Spec: s, Path: p})
 	}
 	doc := manifest.Build(inputs)

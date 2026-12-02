@@ -41,7 +41,7 @@ scenarios:
   - name: keeps a large integer column lossless (no scientific notation)
     steps:
       - fixture: &bigint
-          file: typed_bigint.csv
+          path: typed_bigint.csv
           content: |
             id,amount,flag
             1,9007199254740993,true

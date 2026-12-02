@@ -34,14 +34,14 @@ scenarios:
       os: windows
     steps:
       - fixture: &config
-          file: cfg/config.toml
+          path: cfg/config.toml
           content: |
             theme = "default"
             [editor]
             mouse = false
             auto-save = false
       - fixture:
-          file: note.txt
+          path: note.txt
           content: "alpha\n"
       - pty:
           command: hx note.txt
@@ -71,7 +71,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: "alpha\n"
       - pty:
           command: hx note.txt
@@ -105,7 +105,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: "alpha\n"
       - pty:
           command: hx note.txt
@@ -139,7 +139,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: |
             first
             second
@@ -178,7 +178,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: "alpha\n"
       - pty:
           command: hx note.txt
@@ -243,7 +243,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: dir/.keep
+          path: dir/.keep
           content: ""
       - pty:
           command: hx dir/fresh.txt
@@ -312,7 +312,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: |
             first
             third
@@ -351,7 +351,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: |
             second
             third
@@ -390,7 +390,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: "alpha\n"
       - pty:
           command: hx note.txt
@@ -425,7 +425,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: |
             first
             second
@@ -461,7 +461,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: "alpha beta gamma\n"
       - pty:
           command: hx note.txt
@@ -497,7 +497,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: |
             first
             second
@@ -530,10 +530,10 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: one.txt
+          path: one.txt
           content: "one-start\n"
       - fixture:
-          file: two.txt
+          path: two.txt
           content: "two-start\n"
       - pty:
           command: hx one.txt two.txt
@@ -570,10 +570,10 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: one.txt
+          path: one.txt
           content: "one-start\n"
       - fixture:
-          file: two.txt
+          path: two.txt
           content: "two-start\n"
       - pty:
           command: hx one.txt two.txt
@@ -612,10 +612,10 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: one.txt
+          path: one.txt
           content: "one-start\n"
       - fixture:
-          file: two.txt
+          path: two.txt
           content: "two-start\n"
       - pty:
           command: hx one.txt two.txt
@@ -665,7 +665,7 @@ scenarios:
     steps:
       - fixture: *config
       - fixture:
-          file: note.txt
+          path: note.txt
           content: "alpha\n"
       - pty:
           command: hx note.txt

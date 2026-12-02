@@ -11,7 +11,7 @@ scenarios:
   - name: writes to --save-dir without modifying the source
     steps:
       - fixture: &u
-          file: u.csv
+          path: u.csv
           content: |
             user_name,identifier,first_name
             booker12,1,Rachel
@@ -73,7 +73,7 @@ scenarios:
   - name: preserves gzip compression on in-place save
     steps:
       - fixture:
-          file: c.csv.gz
+          path: c.csv.gz
           from: testdata/user.csv.gz
       - run:
           command: sqly --sql "UPDATE c SET first_name = 'GZ' WHERE identifier = 1" c.csv.gz --save --force

@@ -11,7 +11,7 @@ scenarios:
   - name: matrix expands into one scenario per row
     steps:
       - fixture:
-          file: matrix.atago.yaml
+          path: matrix.atago.yaml
           content: |
             version: "1"
             suite:
@@ -40,7 +40,7 @@ scenarios:
   - name: matrix without a templated name gets a deterministic suffix
     steps:
       - fixture:
-          file: suffix.atago.yaml
+          path: suffix.atago.yaml
           content: |
             version: "1"
             suite:
@@ -69,7 +69,7 @@ scenarios:
   - name: escaped matrix name reference stays literal when row binds it
     steps:
       - fixture:
-          file: escaped-name.atago.yaml
+          path: escaped-name.atago.yaml
           content: |
             version: "1"
             suite:

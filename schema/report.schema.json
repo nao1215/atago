@@ -35,6 +35,13 @@
     "empty_selection": {
       "description": "Set when --ci refused the run because its --filter/--tag/--skip-tag selection matched no scenario (exit 3): the diagnostic printed on stderr. The suites then hold no scenario, and this field is what tells a consumer the run was refused rather than clean. Omitted otherwise.",
       "type": "string"
+    },
+    "warnings": {
+      "description": "What the run reports without failing: today, each place a spec (or the directory manifest over it) writes a deprecated key (ATG2109). A warning never changes a status or the exit code, under --ci too. Omitted when there are none.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/warning"
+      }
     }
   },
   "$defs": {
@@ -518,6 +525,39 @@
         },
         "path": {
           "description": "Stable path relative to the artifacts-dir root.",
+          "type": "string"
+        }
+      }
+    },
+    "warning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "path",
+        "line",
+        "column",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "description": "The warning's diagnostic code, e.g. ATG2109.",
+          "type": "string"
+        },
+        "path": {
+          "description": "The file the warning is about, with forward slashes: the spec path as given, or the directory manifest's path.",
+          "type": "string"
+        },
+        "line": {
+          "description": "1-based line of what the warning is about.",
+          "type": "integer"
+        },
+        "column": {
+          "description": "1-based column of what the warning is about.",
+          "type": "integer"
+        },
+        "message": {
+          "description": "What is wrong and what to do, without the position.",
           "type": "string"
         }
       }

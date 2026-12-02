@@ -120,7 +120,7 @@ scenarios:
   - name: folding does not make an absent multi-line needle match
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:

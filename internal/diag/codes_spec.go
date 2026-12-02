@@ -142,6 +142,26 @@ var (
 		Fix:     "Add the key the message names, or drop the one that depends on it.",
 		Since:   specSince,
 	})
+
+	// DeprecatedKey is a key that still works under a name it is moving away
+	// from. It is a warning rather than an error, as WeakMatcher is.
+	DeprecatedKey = register(2109, "DeprecatedKey", Entry{
+		Summary: "the spec uses a deprecated key",
+		Detail:  "The key was renamed, and the old spelling is still read as the new one, so the spec runs exactly as it did: same results, same exit status. The same warning marks a key that keeps its name but changes its meaning at v1.0.0: `equals` on a `file:` assertion compares the bytes exactly today and will compare as `equals` on stdout does (CRLF read as LF, one trailing newline ignored); `equals_bytes` keeps the byte-exact comparison. This is a warning, never an error, under `--ci` too. Each place the old key is written is reported once, with its file, line, and column, on standard error and in the report formats that have room for a warning. A deprecated key keeps working at least until atago v1.0.0.",
+		Fix:     "Rename the key to the one the warning names (for a file, `equals` to `equals_bytes`). The meaning is the same, so nothing else in the spec has to change. `atago explain` and the spec reference list every deprecated key with its replacement.",
+		Since:   "v0.31.0",
+		Warning: true,
+	})
+
+	// WeakMatcher is a matcher that cannot say much about the target it is
+	// written on. It is a warning: the assertion still runs as written.
+	WeakMatcher = register(2110, "WeakMatcher", Entry{
+		Summary: "a matcher says little or nothing about its target",
+		Detail:  "`rows` (a `query` result) and `message` (a `grpc` response) always hold one JSON document on one line, `[]` or `{}` when nothing came back. On them `line` selects the whole document or nothing, `empty: true` can never pass and `empty: false` always does, `permutation_of` and `subset_of` compare one line and so act as `equals`, and `json_lines` sees one record. The assertion still runs as written, so this is a warning, never an error, under `--ci` too. `value` is not checked: a `cdp` `text` action captures plain text.",
+		Fix:     "Check the fields with `json` (`{path: $.items, length: 2}`, `{path: $[0].name, equals: alice}`), or compare the document with `equals`.",
+		Since:   "v0.31.0",
+		Warning: true,
+	})
 )
 
 // ATG22xx — something required is missing.

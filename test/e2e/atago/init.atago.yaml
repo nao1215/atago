@@ -43,7 +43,7 @@ scenarios:
   - name: init refuses to overwrite without --force
     steps:
       - fixture:
-          file: taken.atago.yaml
+          path: taken.atago.yaml
           content: |
             version: "1"
             suite:

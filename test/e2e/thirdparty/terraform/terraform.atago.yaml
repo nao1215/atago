@@ -30,7 +30,7 @@ scenarios:
       command: terraform version
     steps:
       - fixture:
-          file: main.tf
+          path: main.tf
           content: |
             resource "terraform_data" "greeting" {
               input = "hello from atago"
@@ -59,7 +59,7 @@ scenarios:
       command: terraform version
     steps:
       - fixture:
-          file: main.tf
+          path: main.tf
           content: |
             resource "terraform_data" "greeting" {
               input = "hello from atago"
@@ -92,7 +92,7 @@ scenarios:
       command: terraform version
     steps:
       - fixture:
-          file: main.tf
+          path: main.tf
           content: |
             resource "terraform_data" "greeting" {
               input = "hello from atago"
@@ -137,7 +137,7 @@ scenarios:
       command: terraform version
     steps:
       - fixture:
-          file: main.tf
+          path: main.tf
           content: |
             resource "terraform_data" "greeting" {
               input = "hello from atago"
@@ -168,7 +168,7 @@ scenarios:
       command: terraform version
     steps:
       - fixture:
-          file: messy.tf
+          path: messy.tf
           content: |
             output   "x" {
             value="terraform_data"
@@ -185,7 +185,7 @@ scenarios:
       command: terraform version
     steps:
       - fixture:
-          file: main.tf
+          path: main.tf
           content: |
             resource "terraform_data" "broken" {
               input =

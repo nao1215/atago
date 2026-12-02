@@ -239,7 +239,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: fake-browser.sh
+          path: fake-browser.sh
           mode: "0755"
           content: |
             #!/bin/sh
@@ -264,7 +264,7 @@ scenarios:
           # browser would have to re-parse.
           file:
             path: opened.log
-            equals: |
+            equals_bytes: |
               argc=1
               argv1=https://github.com/example/repo
 

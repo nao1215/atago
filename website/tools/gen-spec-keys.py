@@ -21,7 +21,9 @@ it from the repository root:
 Key paths are $defs-relative ("run.command", "cdp.actions[].click") plus
 top-level paths ("suite.name"), matching the lookup the site's spec-reference
 shortcode performs. $ref pointers are not followed, so each definition's keys
-are recorded exactly once.
+are recorded exactly once, except that a mixin listed under allOf (a
+definition whose $comment starts with "mixin:") contributes its keys to each
+definition that lists it.
 """
 import json
 import re
@@ -54,12 +56,27 @@ def since(path, first, stamped, latest_tag):
     return "unreleased"
 
 
+MIXIN_COMMENT = "mixin:"
+
+
+def is_mixin(d):
+    """A mixin definition is a set of keys several definitions share by
+    listing it under allOf. Its keys are recorded at the path of each
+    definition that lists it, and never under the mixin's own name."""
+    return isinstance(d, dict) and str(d.get("$comment", "")).startswith(MIXIN_COMMENT)
+
+
 def extract_paths(schema):
     paths = set()
+    defs = schema.get("$defs") or {}
 
     def walk(o, prefix):
         if not isinstance(o, dict):
             return
+        for a in o.get("allOf") or []:
+            ref = a.get("$ref", "") if isinstance(a, dict) else ""
+            if ref.startswith("#/$defs/") and is_mixin(defs.get(ref[len("#/$defs/"):])):
+                walk(defs[ref[len("#/$defs/"):]], prefix)
         props = o.get("properties")
         if isinstance(props, dict):
             for k, v in props.items():
@@ -75,8 +92,9 @@ def extract_paths(schema):
                 walk(x, prefix)
 
     walk(schema, "")
-    for name, d in (schema.get("$defs") or {}).items():
-        walk(d, name)
+    for name, d in defs.items():
+        if not is_mixin(d):
+            walk(d, name)
     return paths
 
 

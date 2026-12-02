@@ -75,7 +75,7 @@ scenarios:
   - name: accepts PRAGMA in direct --sql
     steps:
       - fixture: &user
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier,first_name,last_name
             booker12,1,Rachel,Booker
@@ -174,7 +174,7 @@ scenarios:
   - name: imports an empty JSON array as a zero-row table
     steps:
       - fixture:
-          file: empty.json
+          path: empty.json
           content: "[]"
       - run:
           command: sqly --csv --sql "SELECT COUNT(*) AS n FROM empty" empty.json
@@ -187,7 +187,7 @@ scenarios:
   - name: imports an empty JSONL file as a zero-row table
     steps:
       - fixture:
-          file: empty.jsonl
+          path: empty.jsonl
           content: ""
       - run:
           command: sqly --csv --sql "SELECT COUNT(*) AS n FROM empty" empty.jsonl
@@ -268,7 +268,7 @@ scenarios:
   - name: keeps stdout clean when parquet write-back fails
     steps:
       - fixture:
-          file: products.parquet
+          path: products.parquet
           from: testdata/products.parquet
       - run:
           command: sqly --sql "DELETE FROM products" --save --force products.parquet

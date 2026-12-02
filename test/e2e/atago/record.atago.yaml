@@ -31,7 +31,7 @@ scenarios:
   - name: refusing to overwrite without --force
     steps:
       - fixture:
-          file: existing.atago.yaml
+          path: existing.atago.yaml
           content: "precious"
       - run:
           command: ${atago} record --out existing.atago.yaml -- ${atago} version
@@ -58,7 +58,7 @@ scenarios:
       # is needed), proving a user is never made to hand-drive a whole session
       # only to be told the file already exists afterwards.
       - fixture:
-          file: taken.atago.yaml
+          path: taken.atago.yaml
           content: "precious"
       - run:
           command: ${atago} record --pty --out taken.atago.yaml -- echo hi

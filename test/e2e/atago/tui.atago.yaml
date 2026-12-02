@@ -45,7 +45,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -77,7 +77,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -132,7 +132,7 @@ scenarios:
       command: command -v less
     steps:
       - fixture:
-          file: page.txt
+          path: page.txt
           content: "Alpha line\nBeta line\nGamma line\n"
       - pty:
           command: less -X page.txt

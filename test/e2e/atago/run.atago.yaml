@@ -7,7 +7,7 @@ scenarios:
   - name: a passing spec exits zero and reports PASS
     steps:
       - fixture:
-          file: passing.atago.yaml
+          path: passing.atago.yaml
           content: |
             version: "1"
             suite:
@@ -34,7 +34,7 @@ scenarios:
   - name: a failing assertion exits one and reports the failure
     steps:
       - fixture:
-          file: failing.atago.yaml
+          path: failing.atago.yaml
           content: |
             version: "1"
             suite:
@@ -67,7 +67,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: stderr_cause.atago.yaml
+          path: stderr_cause.atago.yaml
           content: |
             version: "1"
             suite:
@@ -96,7 +96,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: stderr_cause.atago.yaml
+          path: stderr_cause.atago.yaml
           content: |
             version: "1"
             suite:
@@ -123,7 +123,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: stdout_cause.atago.yaml
+          path: stdout_cause.atago.yaml
           content: |
             version: "1"
             suite:
@@ -150,7 +150,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: stdout_cause.atago.yaml
+          path: stdout_cause.atago.yaml
           content: |
             version: "1"
             suite:
@@ -175,7 +175,7 @@ scenarios:
   - name: a parse error exits with code two
     steps:
       - fixture:
-          file: broken.atago.yaml
+          path: broken.atago.yaml
           content: |
             version: "1"
             suite:
@@ -188,7 +188,7 @@ scenarios:
   - name: JSON report is valid JSON with a passed status
     steps:
       - fixture:
-          file: ok.atago.yaml
+          path: ok.atago.yaml
           content: |
             version: "1"
             suite:
@@ -228,7 +228,7 @@ scenarios:
   - name: a flag after the spec path is still a flag
     steps:
       - fixture:
-          file: ok.atago.yaml
+          path: ok.atago.yaml
           content: &flagorder |
             version: "1"
             suite:
@@ -252,8 +252,8 @@ scenarios:
 
   - name: a flag between two spec paths is still a flag
     steps:
-      - fixture: {file: ok.atago.yaml, content: *flagorder}
-      - fixture: {file: second.atago.yaml, content: *flagorder}
+      - fixture: {path: ok.atago.yaml, content: *flagorder}
+      - fixture: {path: second.atago.yaml, content: *flagorder}
       - run:
           command: ${atago} run ok.atago.yaml --report json second.atago.yaml
       - assert:
@@ -267,7 +267,7 @@ scenarios:
   # to name a file whose name starts with a dash.
   - name: a double dash keeps later arguments as paths
     steps:
-      - fixture: {file: ok.atago.yaml, content: *flagorder}
+      - fixture: {path: ok.atago.yaml, content: *flagorder}
       - run:
           command: ${atago} run -- ok.atago.yaml --report
       - assert:

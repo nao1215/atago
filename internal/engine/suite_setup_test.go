@@ -248,7 +248,7 @@ suite:
   name: s
   setup:
     - fixture:
-        file: seed.txt
+        path: seed.txt
         content: "hello from setup"
     - run:
         shell: true

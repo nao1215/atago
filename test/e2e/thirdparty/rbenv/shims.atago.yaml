@@ -30,19 +30,19 @@ scenarios:
   - name: rehash generates one shim per executable across every version
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.2.0"
       - fixture:
-          file: root/versions/3.2.0/bin/gem
+          path: root/versions/3.2.0/bin/gem
           mode: "0755"
           content: |
             #!/bin/sh
             echo "gem 3.2.0"
       - fixture:
-          file: root/versions/3.3.1/bin/ruby
+          path: root/versions/3.3.1/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
@@ -79,13 +79,13 @@ scenarios:
   - name: the shim answers to the directory, with PATH never changing
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.2.0"
       - fixture:
-          file: root/versions/3.3.1/bin/ruby
+          path: root/versions/3.3.1/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
@@ -137,7 +137,7 @@ scenarios:
   - name: a version added after the last rehash has no shim until the next one
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
@@ -151,7 +151,7 @@ scenarios:
             modified: []
             deleted: []
       - fixture:
-          file: root/versions/3.3.1/bin/irb
+          path: root/versions/3.3.1/bin/irb
           mode: "0755"
           content: |
             #!/bin/sh
@@ -170,13 +170,13 @@ scenarios:
   - name: exec runs the selected version, and a command that is not there is 127
     steps:
       - fixture:
-          file: root/versions/3.3.1/bin/ruby
+          path: root/versions/3.3.1/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.3.1, argv: $*"
       - fixture:
-          file: .ruby-version
+          path: .ruby-version
           content: |
             3.3.1
       - run:
@@ -210,17 +210,17 @@ scenarios:
   - name: a hook script runs before exec and sees the resolved version
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh
             echo "ruby 3.2.0"
       - fixture:
-          file: .ruby-version
+          path: .ruby-version
           content: |
             3.2.0
       - fixture:
-          file: hooks/exec/record.bash
+          path: hooks/exec/record.bash
           content: |
             echo "hook saw $RBENV_VERSION" >> "$RBENV_ROOT/hook.log"
       - run:
@@ -251,13 +251,13 @@ scenarios:
           # reason a plugin can be useful there.
           file:
             path: root/hook.log
-            equals: |
+            equals_bytes: |
               hook saw 3.2.0
 
   - name: shell integration is printed on request and refused without it
     steps:
       - fixture:
-          file: root/versions/3.2.0/bin/ruby
+          path: root/versions/3.2.0/bin/ruby
           mode: "0755"
           content: |
             #!/bin/sh

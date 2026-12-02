@@ -55,7 +55,7 @@ scenarios:
   - name: adapt turns a Caddyfile into canonical JSON
     steps:
       - fixture:
-          file: Caddyfile
+          path: Caddyfile
           content: |
             :18080
             respond "hello from caddy"
@@ -71,7 +71,7 @@ scenarios:
   - name: fmt normalizes a messy Caddyfile in place
     steps:
       - fixture:
-          file: Caddyfile
+          path: Caddyfile
           content: |
             :18080   {
                     respond    "ok"
@@ -87,7 +87,7 @@ scenarios:
   - name: validate rejects a broken Caddyfile
     steps:
       - fixture:
-          file: Caddyfile
+          path: Caddyfile
           content: |
             :18080
             no_such_directive_xyz
@@ -110,7 +110,7 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: Caddyfile
+          path: Caddyfile
           content: |
             {
             	admin off
@@ -136,10 +136,10 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: site/index.html
+          path: site/index.html
           content: "<html><body>hello from caddy</body></html>"
       - fixture:
-          file: site/api/status.json
+          path: site/api/status.json
           content: |
             {"status":"ok","service":"caddy"}
       - http:

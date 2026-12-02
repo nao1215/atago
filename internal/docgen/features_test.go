@@ -119,7 +119,7 @@ suite: {name: prev}
 scenarios:
   - name: with inputs
     steps:
-      - fixture: {file: data.csv, content: "id,name\n1,ada\n"}
+      - fixture: {path: data.csv, content: "id,name\n1,ada\n"}
       - run: {command: "sort", stdin: "banana\napple\n"}
       - assert: {exit_code: 0}
 `)

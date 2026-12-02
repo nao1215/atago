@@ -69,14 +69,14 @@ scenarios:
       # The service reads these directories at startup; leading fixtures are
       # applied before it boots.
       - fixture:
-          file: storage/.keep
+          path: storage/.keep
           content: ""
       - fixture:
-          file: tmp/.keep
+          path: tmp/.keep
           content: ""
       # A real 1x1 PNG — binary content that would not survive a string body.
       - fixture:
-          file: pixel.png
+          path: pixel.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNocFBoAAADhQFhC+q+qAAAAABJRU5ErkJggg==
       # Upload: the file's raw bytes are the request body (curl --upload-file).
       - http:
@@ -121,13 +121,13 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: storage/.keep
+          path: storage/.keep
           content: ""
       - fixture:
-          file: tmp/.keep
+          path: tmp/.keep
           content: ""
       - fixture:
-          file: notes.txt
+          path: notes.txt
           content: "shared through a multipart form"
       - http:
           runner: share2

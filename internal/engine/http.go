@@ -9,6 +9,7 @@ import (
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/runner"
 	httprunner "github.com/nao1215/atago/internal/runner/http"
+	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 	"github.com/nao1215/atago/internal/store"
 )
@@ -22,6 +23,7 @@ import (
 func (e *Engine) runHTTPStep(ctx context.Context, h *spec.HTTP, st *store.Store, rc runConfig, workdir, specDir string) (*runner.Result, []*assert.CheckResult, bool, error) {
 	if h.Retry == nil {
 		r, secViolation, err := e.runHTTP(ctx, h, st, rc, workdir)
+		err = security.LookInOtherBase(err, workdir, specDir)
 		return r, nil, secViolation, err
 	}
 	// The policy-violation flag only matters alongside an error, so the shared
@@ -29,6 +31,7 @@ func (e *Engine) runHTTPStep(ctx context.Context, h *spec.HTTP, st *store.Store,
 	secViolation := false
 	last, checks, err := pollUntil(ctx, h.Retry, st, e.assertEnv(rc, workdir, specDir), func(ctx context.Context) (*runner.Result, error) {
 		r, sv, rerr := e.runHTTP(ctx, h, st, rc, workdir)
+		rerr = security.LookInOtherBase(rerr, workdir, specDir)
 		secViolation = sv
 		return r, rerr
 	}, nil) // http steps never carry a changes assert, so no per-attempt rebaselining

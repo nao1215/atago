@@ -89,17 +89,17 @@ func TestExtractStream_Trim(t *testing.T) {
 	multiline := "line one\nline two\n"
 	tests := []struct {
 		name string
-		s    *spec.StreamAssert
+		s    *spec.StoreStream
 		data string
 		want string
 		err  bool
 	}{
-		{"trim true strips trailing newline", &spec.StreamAssert{Trim: &yes}, "token-abc\n", "token-abc", false},
-		{"trim true strips surrounding whitespace", &spec.StreamAssert{Trim: &yes}, "  spaced  ", "spaced", false},
-		{"trim false keeps bytes verbatim", &spec.StreamAssert{Trim: &no}, "token-abc\n", "token-abc\n", false},
-		{"trim true captures whole multi-line content", &spec.StreamAssert{Trim: &yes}, multiline, "line one\nline two", false},
-		{"trim false captures whole multi-line content verbatim", &spec.StreamAssert{Trim: &no}, multiline, multiline, false},
-		{"no selector errors", &spec.StreamAssert{}, "x", "", true},
+		{"trim true strips trailing newline", &spec.StoreStream{Trim: &yes}, "token-abc\n", "token-abc", false},
+		{"trim true strips surrounding whitespace", &spec.StoreStream{Trim: &yes}, "  spaced  ", "spaced", false},
+		{"trim false keeps bytes verbatim", &spec.StoreStream{Trim: &no}, "token-abc\n", "token-abc\n", false},
+		{"trim true captures whole multi-line content", &spec.StoreStream{Trim: &yes}, multiline, "line one\nline two", false},
+		{"trim false captures whole multi-line content verbatim", &spec.StoreStream{Trim: &no}, multiline, multiline, false},
+		{"no selector errors", &spec.StoreStream{}, "x", "", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -129,7 +129,7 @@ func TestExtractValue_FromFileText(t *testing.T) {
 	}
 	yes := true
 	sp := &spec.Store{Name: "t", From: &spec.StoreFrom{
-		File: &spec.FileAssert{Path: "blob.txt", Text: &yes},
+		File: &spec.StoreFile{Path: "blob.txt", Text: &yes},
 	}}
 	got, err := extractValue(sp, &runner.Result{}, dir)
 	if err != nil || got != content {
@@ -139,7 +139,7 @@ func TestExtractValue_FromFileText(t *testing.T) {
 
 func TestExtractValue_NoCommand(t *testing.T) {
 	t.Parallel()
-	sp := &spec.Store{Name: "x", From: &spec.StoreFrom{Stdout: &spec.StreamAssert{JSON: spec.JSONChecks{{Path: "$.id"}}}}}
+	sp := &spec.Store{Name: "x", From: &spec.StoreFrom{Stdout: &spec.StoreStream{JSON: spec.JSONChecks{{Path: "$.id"}}}}}
 	if _, err := extractValue(sp, nil, ""); err == nil {
 		t.Error("extractValue with nil result should error")
 	}
@@ -186,7 +186,7 @@ func TestExtractValue_FromFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	sp := &spec.Store{Name: "t", From: &spec.StoreFrom{
-		File: &spec.FileAssert{Path: "out.json", JSON: spec.JSONChecks{{Path: "$.token"}}},
+		File: &spec.StoreFile{Path: "out.json", JSON: spec.JSONChecks{{Path: "$.token"}}},
 	}}
 	got, err := extractValue(sp, &runner.Result{}, dir)
 	if err != nil || got != "xyz" {
@@ -207,7 +207,7 @@ func TestExtractValue_FromFile_TraversalRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 	sp := &spec.Store{Name: "t", From: &spec.StoreFrom{
-		File: &spec.FileAssert{Path: "../secret.json", JSON: spec.JSONChecks{{Path: "$.token"}}},
+		File: &spec.StoreFile{Path: "../secret.json", JSON: spec.JSONChecks{{Path: "$.token"}}},
 	}}
 	_, err := extractValue(sp, &runner.Result{}, workdir)
 	if err == nil {

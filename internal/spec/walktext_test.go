@@ -17,6 +17,7 @@ import (
 // Paths are yaml keys from the assert root, with `[]` for a list element and
 // `.*` for a map value.
 var literalAssertFields = map[string]string{
+	"file.mode":                                    "an octal mode validated at load time, literal as fixture.mode is",
 	"screen.geometry[].op":                         "fixed comparison vocabulary validated at load time",
 	"screen.geometry[].left.measure":               "fixed measurement vocabulary validated at load time",
 	"screen.geometry[].right.measure":              "fixed measurement vocabulary validated at load time",

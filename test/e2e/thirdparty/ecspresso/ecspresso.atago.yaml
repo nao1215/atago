@@ -43,14 +43,14 @@ scenarios:
       # pulls IMAGE_TAG into the image, and the result is emitted as JSON on
       # stdout (the version log line goes to stderr).
       - fixture:
-          file: ecspresso.yml
+          path: ecspresso.yml
           content: |
             region: ap-northeast-1
             cluster: demo
             service: web
             task_definition: taskdef.json
       - fixture:
-          file: taskdef.json
+          path: taskdef.json
           content: |
             {
               "family": "web",
@@ -81,14 +81,14 @@ scenarios:
       # Boundary: with IMAGE_TAG unset the env function returns its default, so
       # the same template renders nginx:latest.
       - fixture:
-          file: ecspresso.yml
+          path: ecspresso.yml
           content: |
             region: ap-northeast-1
             cluster: demo
             service: web
             task_definition: taskdef.json
       - fixture:
-          file: taskdef.json
+          path: taskdef.json
           content: |
             {
               "family": "web",
@@ -118,14 +118,14 @@ scenarios:
       # external variable that std.extVar reads, so the tag is resolved at
       # render time.
       - fixture:
-          file: ecspresso.yml
+          path: ecspresso.yml
           content: |
             region: ap-northeast-1
             cluster: demo
             service: web
             task_definition: task.jsonnet
       - fixture:
-          file: task.jsonnet
+          path: task.jsonnet
           content: |
             {
               family: "web",
@@ -154,14 +154,14 @@ scenarios:
       # Rendering the config itself echoes it back with defaults filled in, such
       # as the deploy timeout that the file did not set.
       - fixture:
-          file: ecspresso.yml
+          path: ecspresso.yml
           content: |
             region: ap-northeast-1
             cluster: demo
             service: web
             task_definition: taskdef.json
       - fixture:
-          file: taskdef.json
+          path: taskdef.json
           content: |
             {"family": "web", "containerDefinitions": []}
       - run:
@@ -182,14 +182,14 @@ scenarios:
       # this is the tool's actual behavior, asserted as-is (it is not ours to
       # fix). The exit code is 2 and the message names the missing variable.
       - fixture:
-          file: ecspresso.yml
+          path: ecspresso.yml
           content: |
             region: ap-northeast-1
             cluster: demo
             service: web
             task_definition: taskdef.json
       - fixture:
-          file: taskdef.json
+          path: taskdef.json
           content: |
             {
               "family": "web",

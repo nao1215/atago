@@ -41,7 +41,7 @@ scenarios:
   - name: a JSON path captures a value from a generated file
     steps:
       - fixture:
-          file: meta.json
+          path: meta.json
           content: '{"build":{"id":"b-42"}}'
       - store: {name: build, from: {file: {path: meta.json, json: {path: "$.build.id"}}}}
       - run: {shell: true, command: "echo build ${build}"}
@@ -52,7 +52,7 @@ scenarios:
   - name: a regex that matches nothing is an execution error
     steps:
       - fixture:
-          file: nomatch.atago.yaml
+          path: nomatch.atago.yaml
           content: |
             version: "1"
             suite: {name: nomatch}
@@ -70,7 +70,7 @@ scenarios:
   - name: a stored value does not leak into the next scenario
     steps:
       - fixture:
-          file: scope.atago.yaml
+          path: scope.atago.yaml
           content: |
             version: "1"
             suite: {name: scope}

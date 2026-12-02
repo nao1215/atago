@@ -7,7 +7,7 @@ scenarios:
   - name: doc generates Markdown to a file
     steps:
       - fixture:
-          file: target.atago.yaml
+          path: target.atago.yaml
           content: |
             version: "1"
             suite:
@@ -35,7 +35,7 @@ scenarios:
   - name: doc writes Markdown to stdout without --out
     steps:
       - fixture:
-          file: t2.atago.yaml
+          path: t2.atago.yaml
           content: |
             version: "1"
             suite:
@@ -57,7 +57,7 @@ scenarios:
   - name: doc emits a summary, table of contents, and input previews
     steps:
       - fixture:
-          file: rich.atago.yaml
+          path: rich.atago.yaml
           content: |
             version: "1"
             suite:
@@ -67,7 +67,7 @@ scenarios:
                 tags: [smoke]
                 steps:
                   - fixture:
-                      file: data.csv
+                      path: data.csv
                       content: "id,name\n1,ada\n"
                   - run:
                       command: cat data.csv
@@ -89,7 +89,7 @@ scenarios:
   - name: doc --split-by-spec writes one file per spec and an index
     steps:
       - fixture:
-          file: one.atago.yaml
+          path: one.atago.yaml
           content: |
             version: "1"
             suite:
@@ -100,7 +100,7 @@ scenarios:
                   - run: {command: "true"}
                   - assert: {exit_code: 0}
       - fixture:
-          file: two.atago.yaml
+          path: two.atago.yaml
           content: |
             version: "1"
             suite:
@@ -133,7 +133,7 @@ scenarios:
   - name: doc --split-by-spec requires --out-dir
     steps:
       - fixture:
-          file: solo.atago.yaml
+          path: solo.atago.yaml
           content: |
             version: "1"
             suite:
@@ -156,7 +156,7 @@ scenarios:
   - name: doc renders suite and scenario descriptions verbatim
     steps:
       - fixture:
-          file: described.atago.yaml
+          path: described.atago.yaml
           content: |
             version: "1"
             suite:
@@ -199,7 +199,7 @@ scenarios:
   - name: doc renders every matcher an assertion sets
     steps:
       - fixture:
-          file: matchers.atago.yaml
+          path: matchers.atago.yaml
           content: |
             version: "1"
             suite:
@@ -225,7 +225,7 @@ scenarios:
               - name: file matchers
                 steps:
                   - fixture:
-                      file: install.sh
+                      path: install.sh
                       content: "#!/bin/sh\n"
                       mode: "0755"
                   - run:
@@ -265,7 +265,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: matchers.atago.yaml
+          path: matchers.atago.yaml
           content: |
             version: "1"
             suite:
@@ -291,7 +291,7 @@ scenarios:
               - name: file matchers
                 steps:
                   - fixture:
-                      file: install.sh
+                      path: install.sh
                       content: "#!/bin/sh\n"
                       mode: "0755"
                   - run:
@@ -319,7 +319,7 @@ scenarios:
   - name: doc renders the suite lifecycle blocks
     steps:
       - fixture:
-          file: lifecycle.atago.yaml
+          path: lifecycle.atago.yaml
           content: |
             version: "1"
             suite:
@@ -360,13 +360,13 @@ scenarios:
   - name: doc keeps teardown assertions and states the suite guarantees
     steps:
       - fixture:
-          file: narrative.atago.yaml
+          path: narrative.atago.yaml
           content: |
             version: "1"
             suite:
               name: narrative
               setup:
-                - fixture: {file: seed.json, content: "{}"}
+                - fixture: {path: seed.json, content: "{}"}
             permissions:
               network:
                 allow: [api.example.com]

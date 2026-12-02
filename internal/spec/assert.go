@@ -318,8 +318,14 @@ type StreamAssert struct {
 	NotContains StringList       `yaml:"not_contains,omitempty"`
 	Matches     *string          `yaml:"matches,omitempty"`
 	NotMatches  *string          `yaml:"not_matches,omitempty"`
-	Equals      *string          `yaml:"equals,omitempty"`
-	NotEquals   *string          `yaml:"not_equals,omitempty"`
+	// Equals compares with CRLF read as LF and one trailing newline ignored on
+	// both sides; EqualsBytes compares the bytes as captured.
+	Equals      *string `yaml:"equals,omitempty"`
+	EqualsBytes *string `yaml:"equals_bytes,omitempty"`
+	// NotEquals fails on text equal after the same normalization as Equals;
+	// NotEqualsBytes fails only on identical bytes.
+	NotEquals      *string `yaml:"not_equals,omitempty"`
+	NotEqualsBytes *string `yaml:"not_equals_bytes,omitempty"`
 	// PermutationOf and SubsetOf are the line relations (#658): they compare the
 	// stream's LINES against a reference as multisets rather than its bytes
 	// against a text. `equals` is the only relation a spec could state before,
@@ -347,12 +353,10 @@ type StreamAssert struct {
 	MinCount *int `yaml:"min_count,omitempty"`
 	MaxCount *int `yaml:"max_count,omitempty"`
 
-	// Trim is a store-only selector (#158): when set, `store` captures the
-	// whole stream verbatim instead of extracting via a json path or regex.
-	// trim: true strips surrounding whitespace (the common "grab the whole
-	// token, drop the trailing newline" case, matching how the console trims);
-	// trim: false keeps the bytes verbatim. It is not an assertion matcher —
-	// the loader rejects it outside a store source.
+	// Trim is the store selector (#158) written where it means nothing: a
+	// store reads it through StoreStream, and an assertion has no use for it.
+	// It is decoded here only so the loader can refuse it with a message that
+	// points at the store, rather than as an unknown key.
 	Trim *bool `yaml:"trim,omitempty"`
 }
 
@@ -404,32 +408,65 @@ func (l *StringList) UnmarshalYAML(node *yaml.Node) error {
 
 // FileAssert checks a generated file.
 //
-// Equals and EqualsFile are byte-exact content matchers for round-trip and
-// idempotence tests (#155): Equals compares the file's bytes to an inline
-// literal, EqualsFile compares two runtime-produced files to each other. Unlike
-// the stdout `equals` matcher, neither normalizes CRLF or a trailing newline —
-// the point is to prove two files are byte-identical (matching the `dir`
-// snapshot hashing semantics), which `cmp` cannot express portably.
+// The content matchers are the stream matchers (line, empty, contains,
+// not_contains, matches, not_matches, equals, not_equals, permutation_of,
+// subset_of, json_lines, json, yaml, snapshot, and the count bounds), applied
+// to the file's bytes; Stream projects them onto a StreamAssert so the loader
+// and the describers share the stream rules. As on a stream, the text matchers
+// (contains/not_contains/matches/not_matches) combine and the others stand
+// alone. exists and executable are attributes rather than content, so they
+// combine with a content matcher; the size bounds compose with everything.
+//
+// A file is compared as written: equals, not_equals, contains, not_contains,
+// matches, and not_matches see the bytes without the CRLF or trailing-newline
+// normalization the stream matchers apply. Equals and EqualsFile are therefore
+// byte-exact content matchers for round-trip and idempotence tests (#155):
+// Equals compares the file's bytes to an inline literal, EqualsFile compares
+// two runtime-produced files to each other — the point is to prove two files
+// are byte-identical (matching the `dir` snapshot hashing semantics), which
+// `cmp` cannot express portably. The line relations (permutation_of,
+// subset_of) split lines exactly as they do on a stream.
 type FileAssert struct {
 	JSONLines *JSONLinesAssert `yaml:"json_lines,omitempty"`
 	Path      string           `yaml:"path"`
 	// Exists asserts a FILE is (or is not) at the path. A directory there fails
 	// either way and points at DirAssert: counting one as a file let a tool that
 	// produced a directory satisfy the assertion meant to catch exactly that.
-	Exists      *bool      `yaml:"exists,omitempty"`
+	Exists *bool `yaml:"exists,omitempty"`
+	// Line narrows the content matchers to one 1-based line of the file, as on
+	// a stream.
+	Line        *int       `yaml:"line,omitempty"`
+	Empty       *bool      `yaml:"empty,omitempty"`
 	Contains    StringList `yaml:"contains,omitempty"`
 	NotContains StringList `yaml:"not_contains,omitempty"`
+	Matches     *string    `yaml:"matches,omitempty"`
+	NotMatches  *string    `yaml:"not_matches,omitempty"`
 	// Executable asserts the POSIX execute bit. A directory fails: every
 	// directory has that bit, and it means "can be entered", not "is a program".
-	Executable *bool      `yaml:"executable,omitempty"`
-	Equals     *string    `yaml:"equals,omitempty"`
-	EqualsFile *string    `yaml:"equals_file,omitempty"`
-	JSON       JSONChecks `yaml:"json,omitempty"`
-	Snapshot   string     `yaml:"snapshot,omitempty"`
+	Executable *bool `yaml:"executable,omitempty"`
+	// Mode asserts the file's permission bits exactly, as an octal string
+	// ("0644", or four digits with setuid/setgid/sticky). POSIX only: Windows
+	// keeps no permission bits, so there the check fails and says so.
+	Mode *string `yaml:"mode,omitempty"`
+	// Equals on a file still compares the bytes exactly, which the loader
+	// warns about (ATG2109): at v1.0.0 it normalizes as on a stream, and
+	// EqualsBytes is the byte-exact comparison that stays.
+	Equals      *string `yaml:"equals,omitempty"`
+	EqualsBytes *string `yaml:"equals_bytes,omitempty"`
+	// NotEquals on a file, like Equals, still compares bytes and warns; at
+	// v1.0.0 it normalizes, and NotEqualsBytes keeps the byte comparison.
+	NotEquals      *string    `yaml:"not_equals,omitempty"`
+	NotEqualsBytes *string    `yaml:"not_equals_bytes,omitempty"`
+	PermutationOf  *string    `yaml:"permutation_of,omitempty"`
+	SubsetOf       *string    `yaml:"subset_of,omitempty"`
+	EqualsFile     *string    `yaml:"equals_file,omitempty"`
+	JSON           JSONChecks `yaml:"json,omitempty"`
+	YAML           JSONChecks `yaml:"yaml,omitempty"`
+	Snapshot       string     `yaml:"snapshot,omitempty"`
 
-	// Count, MinCount, and MaxCount bound how many times the `contains` matcher
-	// next to them occurs in the file (#396), with the same meaning they have on
-	// a StreamAssert.
+	// Count, MinCount, and MaxCount bound how many times the `contains` or
+	// `matches` matcher next to them occurs in the file (#396), with the same
+	// meaning they have on a StreamAssert.
 	Count    *int `yaml:"count,omitempty"`
 	MinCount *int `yaml:"min_count,omitempty"`
 	MaxCount *int `yaml:"max_count,omitempty"`
@@ -445,11 +482,30 @@ type FileAssert struct {
 	MinSize *int64 `yaml:"min_size,omitempty"`
 	MaxSize *int64 `yaml:"max_size,omitempty"`
 
-	// Text is a store-only selector (#158): when true, `store` captures the
-	// whole file content verbatim instead of extracting a value via a json path.
-	// It is not an assertion matcher — the loader rejects it outside a store
-	// source.
+	// Text is the store selector (#158) written where it means nothing: a
+	// store reads it through StoreFile. It is decoded here only so the loader
+	// can refuse it with a message that points at the store.
 	Text *bool `yaml:"text,omitempty"`
+}
+
+// Stream projects the file's content matchers onto a StreamAssert: the same
+// keys, so the stream rules for which matchers combine, the regexp and count
+// checks, and the matcher phrasing apply to a file without a copy of each.
+// equals_file, exists, executable, and the size bounds are the file's own and
+// are not part of it.
+func (f *FileAssert) Stream() *StreamAssert {
+	if f == nil {
+		return nil
+	}
+	return &StreamAssert{
+		JSONLines: f.JSONLines, Line: f.Line, Empty: f.Empty,
+		Contains: f.Contains, NotContains: f.NotContains,
+		Matches: f.Matches, NotMatches: f.NotMatches,
+		Equals: f.Equals, EqualsBytes: f.EqualsBytes, NotEquals: f.NotEquals, NotEqualsBytes: f.NotEqualsBytes,
+		PermutationOf: f.PermutationOf, SubsetOf: f.SubsetOf,
+		JSON: f.JSON, YAML: f.YAML, Snapshot: f.Snapshot,
+		Count: f.Count, MinCount: f.MinCount, MaxCount: f.MaxCount,
+	}
 }
 
 // HasCount reports whether any occurrence-count bound is set (#396).
@@ -462,19 +518,24 @@ func (f *FileAssert) HasSize() bool {
 	return f != nil && (f.Size != nil || f.MinSize != nil || f.MaxSize != nil)
 }
 
-// HasContentMatcher reports whether the assert sets one of the mutually
-// exclusive content matchers, as opposed to only the size bounds that compose
-// with them (#397).
+// HasContentMatcher reports whether the assert sets a matcher other than the
+// size bounds that compose with them (#397).
 func (f *FileAssert) HasContentMatcher() bool {
 	if f == nil {
 		return false
 	}
-	return f.Exists != nil || f.Contains != nil || f.NotContains != nil ||
-		f.Executable != nil || f.Equals != nil || f.EqualsFile != nil ||
-		f.JSONLines != nil || len(f.JSON) > 0 || f.Snapshot != ""
+	return f.Exists != nil || f.Executable != nil || f.Mode != nil || f.EqualsFile != nil || f.HasStreamMatcher()
 }
 
-// JSONAssert matches a value selected by a JSONPath. One matcher.
+// HasStreamMatcher reports whether the assert sets one of the content
+// matchers it shares with a stream.
+func (f *FileAssert) HasStreamMatcher() bool {
+	return f != nil && len(f.Stream().SetMatchers()) > 0
+}
+
+// JSONAssert matches a value selected by a JSONPath. One matcher, except that
+// a lower bound (gt or gte) and an upper bound (lt or lte) may be set together
+// to bound a range.
 //
 // Gt/Gte/Lt/Lte assert a numeric bound on the selected value (which must be a
 // number, or a numeric string). They exist because tools routinely emit
@@ -633,14 +694,154 @@ type Store struct {
 }
 
 // StoreFrom selects where a stored value comes from. Exactly one source is set.
-// Stdout/Body extract via a json/regex selector; File reads a generated file via
-// a json selector; Header captures an HTTP response header value by name.
+// Stdout/Body/Rows/Message/Value extract via a json path, a matches regexp, or
+// trim; File reads a generated file via a json path or text; Header captures
+// an HTTP response header value by name.
 type StoreFrom struct {
-	Stdout  *StreamAssert `yaml:"stdout,omitempty"`
-	Body    *StreamAssert `yaml:"body,omitempty"`
-	File    *FileAssert   `yaml:"file,omitempty"`
-	Header  string        `yaml:"header,omitempty"`
-	Rows    *StreamAssert `yaml:"rows,omitempty"`
-	Message *StreamAssert `yaml:"message,omitempty"`
-	Value   *StreamAssert `yaml:"value,omitempty"`
+	Stdout  *StoreStream `yaml:"stdout,omitempty"`
+	Body    *StoreStream `yaml:"body,omitempty"`
+	File    *StoreFile   `yaml:"file,omitempty"`
+	Header  string       `yaml:"header,omitempty"`
+	Rows    *StoreStream `yaml:"rows,omitempty"`
+	Message *StoreStream `yaml:"message,omitempty"`
+	Value   *StoreStream `yaml:"value,omitempty"`
+}
+
+// StoreStream selects the value a store captures from a stream: exactly one of
+// a json path, a matches regexp (its first match), or trim (the whole stream).
+//
+// It is its own type rather than the StreamAssert a stream assertion uses, so
+// the selector keys and the assertion matchers cannot be confused for each
+// other: trim means nothing to an assertion, and contains means nothing to a
+// store. A store source has always been written with the stream keys, though,
+// so it still reads every one of them; an assertion matcher written there
+// selects nothing, and Ignored records which ones were.
+type StoreStream struct {
+	JSON    JSONChecks
+	Matches *string
+	Trim    *bool
+	// Ignored names the assertion matchers written next to the selector, in
+	// key order. They have no effect.
+	Ignored []string
+}
+
+// UnmarshalYAML reads the stream keys a store source has always accepted —
+// exactly StreamAssert's — and keeps the selectors. It decodes strictly, so an
+// unknown key is rejected with its position as before.
+func (s *StoreStream) UnmarshalYAML(node *yaml.Node) error {
+	var a StreamAssert
+	if err := yaml.Decode(node, &a, true); err != nil {
+		return err
+	}
+	*s = StoreStream{JSON: a.JSON, Matches: a.Matches, Trim: a.Trim}
+	for _, m := range a.SetMatchers() {
+		if m != "json" && m != "matches" {
+			s.Ignored = append(s.Ignored, m)
+		}
+	}
+	if a.Line != nil {
+		s.Ignored = append(s.Ignored, "line")
+	}
+	if a.HasCount() {
+		s.Ignored = append(s.Ignored, "count")
+	}
+	return nil
+}
+
+// MarshalYAML writes the selector, in the keys UnmarshalYAML reads.
+func (s StoreStream) MarshalYAML() (any, error) {
+	return StreamAssert{JSON: s.JSON, Matches: s.Matches, Trim: s.Trim}, nil
+}
+
+// StoreFile selects the value a store captures from a generated file: a json
+// path, or text (the whole file). Like StoreStream it is separate from the
+// FileAssert an assertion uses, and it reads exactly the keys store.from.file
+// has always accepted; the assertion matchers among them select nothing.
+type StoreFile struct {
+	Path string
+	JSON JSONChecks
+	Text *bool
+	// Ignored names the assertion matchers written next to the selector, in
+	// key order. They have no effect.
+	Ignored []string
+}
+
+// StoreFileKeys is the key set store.from.file has always accepted: the file
+// assertion's keys from before files took the stream matchers. A store reads
+// no matcher, so the ones files gained since are not store keys. StoreFile
+// decodes through it; it is exported for the schema drift test, which holds
+// $defs/storeFile to it.
+type StoreFileKeys struct {
+	JSONLines   *JSONLinesAssert `yaml:"json_lines,omitempty"`
+	Path        string           `yaml:"path"`
+	Exists      *bool            `yaml:"exists,omitempty"`
+	Contains    StringList       `yaml:"contains,omitempty"`
+	NotContains StringList       `yaml:"not_contains,omitempty"`
+	Executable  *bool            `yaml:"executable,omitempty"`
+	Equals      *string          `yaml:"equals,omitempty"`
+	EqualsFile  *string          `yaml:"equals_file,omitempty"`
+	JSON        JSONChecks       `yaml:"json,omitempty"`
+	Snapshot    string           `yaml:"snapshot,omitempty"`
+	Count       *int             `yaml:"count,omitempty"`
+	MinCount    *int             `yaml:"min_count,omitempty"`
+	MaxCount    *int             `yaml:"max_count,omitempty"`
+	Size        *int64           `yaml:"size,omitempty"`
+	MinSize     *int64           `yaml:"min_size,omitempty"`
+	MaxSize     *int64           `yaml:"max_size,omitempty"`
+	Text        *bool            `yaml:"text,omitempty"`
+}
+
+// UnmarshalYAML reads the keys store.from.file has always accepted and keeps
+// the selectors, strictly, like StoreStream.
+func (f *StoreFile) UnmarshalYAML(node *yaml.Node) error {
+	var k StoreFileKeys
+	if err := yaml.Decode(node, &k, true); err != nil {
+		return err
+	}
+	*f = StoreFile{Path: k.Path, JSON: k.JSON, Text: k.Text}
+	for _, ign := range []struct {
+		name string
+		set  bool
+	}{
+		{"json_lines", k.JSONLines != nil}, {"exists", k.Exists != nil},
+		{"contains", k.Contains != nil}, {"not_contains", k.NotContains != nil},
+		{"executable", k.Executable != nil}, {"equals", k.Equals != nil},
+		{"equals_file", k.EqualsFile != nil}, {"snapshot", k.Snapshot != ""},
+		{"count", k.Count != nil || k.MinCount != nil || k.MaxCount != nil},
+		{"size", k.Size != nil || k.MinSize != nil || k.MaxSize != nil},
+	} {
+		if ign.set {
+			f.Ignored = append(f.Ignored, ign.name)
+		}
+	}
+	return nil
+}
+
+// MarshalYAML writes the selector, in the keys UnmarshalYAML reads.
+func (f StoreFile) MarshalYAML() (any, error) {
+	return StoreFileKeys{Path: f.Path, JSON: f.JSON, Text: f.Text}, nil
+}
+
+// JSONBound is one numeric comparison a json check makes.
+type JSONBound struct {
+	// Op is the key that set it: gt, gte, lt, or lte.
+	Op string
+	// Symbol is the operator as it is displayed: >, >=, <, or <=.
+	Symbol string
+	Value  float64
+}
+
+// Bounds returns the numeric bounds the check sets, the upper bound first and
+// then the lower, in the order a duration assertion lists its bounds.
+func (j *JSONAssert) Bounds() []JSONBound {
+	var out []JSONBound
+	for _, b := range []struct {
+		op, sym string
+		v       *float64
+	}{{"lt", "<", j.Lt}, {"lte", "<=", j.Lte}, {"gt", ">", j.Gt}, {"gte", ">=", j.Gte}} {
+		if b.v != nil {
+			out = append(out, JSONBound{Op: b.op, Symbol: b.sym, Value: *b.v})
+		}
+	}
+	return out
 }

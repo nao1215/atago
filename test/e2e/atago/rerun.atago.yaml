@@ -7,7 +7,7 @@ scenarios:
   - name: a null rerun ledger is rejected instead of reading as empty
     steps:
       - fixture:
-          file: green.atago.yaml
+          path: green.atago.yaml
           content: |
             version: "1"
             suite: {name: green}
@@ -16,7 +16,7 @@ scenarios:
                 steps:
                   - run: {shell: true, command: "exit 0"}
                   - assert: {exit_code: 0}
-      - fixture: {file: .atago/last-failed.json, content: "null\n"}
+      - fixture: {path: .atago/last-failed.json, content: "null\n"}
       - run: {command: "${atago} run --rerun-failed green.atago.yaml"}
       - assert:
           exit_code: 3
@@ -26,7 +26,7 @@ scenarios:
   - name: a failing run is recorded and rerun-failed selects only it
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -68,7 +68,7 @@ scenarios:
   - name: rerun-failed with nothing recorded is a no-op success
     steps:
       - fixture:
-          file: green.atago.yaml
+          path: green.atago.yaml
           content: |
             version: "1"
             suite:
@@ -90,7 +90,7 @@ scenarios:
   - name: rerun-failed with a filter preserves the still-failing scenarios it did not run
     steps:
       - fixture:
-          file: two.atago.yaml
+          path: two.atago.yaml
           content: |
             version: "1"
             suite:
@@ -128,7 +128,7 @@ scenarios:
   - name: a fail-fast run keeps the recorded failures it never got to
     steps:
       - fixture:
-          file: two.atago.yaml
+          path: two.atago.yaml
           content: |
             version: "1"
             suite:
@@ -161,7 +161,7 @@ scenarios:
       # Fix only the scenario fail-fast did run. red-b was never re-verified, so
       # the red-green loop must still be red.
       - fixture:
-          file: two.atago.yaml
+          path: two.atago.yaml
           content: |
             version: "1"
             suite:
@@ -189,7 +189,7 @@ scenarios:
   - name: a fail-fast run does not blame a rename for the spec it never loaded
     steps:
       - fixture:
-          file: a.atago.yaml
+          path: a.atago.yaml
           content: |
             version: "1"
             suite:
@@ -200,7 +200,7 @@ scenarios:
                   - run: {shell: true, command: "exit 1"}
                   - assert: {exit_code: 0}
       - fixture:
-          file: b.atago.yaml
+          path: b.atago.yaml
           content: |
             version: "1"
             suite:
@@ -231,7 +231,7 @@ scenarios:
   - name: rerun-failed names the recorded failures that no longer match
     steps:
       - fixture:
-          file: two.atago.yaml
+          path: two.atago.yaml
           content: |
             version: "1"
             suite:
@@ -251,7 +251,7 @@ scenarios:
           exit_code: 1
       # red-a is renamed while still broken; red-b keeps its name.
       - fixture:
-          file: two.atago.yaml
+          path: two.atago.yaml
           content: |
             version: "1"
             suite:
@@ -285,7 +285,7 @@ scenarios:
   - name: rerun-failed does not blame a rename for a spec it was not aimed at
     steps:
       - fixture:
-          file: a.atago.yaml
+          path: a.atago.yaml
           content: |
             version: "1"
             suite:
@@ -296,7 +296,7 @@ scenarios:
                   - run: {shell: true, command: "exit 1"}
                   - assert: {exit_code: 0}
       - fixture:
-          file: b.atago.yaml
+          path: b.atago.yaml
           content: |
             version: "1"
             suite:
@@ -329,7 +329,7 @@ scenarios:
   - name: rerun-failed stays quiet when every recorded failure still exists
     steps:
       - fixture:
-          file: two.atago.yaml
+          path: two.atago.yaml
           content: |
             version: "1"
             suite:

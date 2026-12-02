@@ -48,7 +48,7 @@ scenarios:
           # redraws.
           file:
             path: chosen.txt
-            equals: "second\n"
+            equals_bytes: "second\n"
 
   - name: quitting without choosing leaves stdout empty
     skip:
@@ -76,7 +76,7 @@ scenarios:
           exit_code: 0
           file:
             path: chosen.txt
-            equals: ""
+            equals_bytes: ""
 
   - name: the interface itself is still assertable on the rendered screen
     skip:

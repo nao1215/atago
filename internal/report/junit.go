@@ -105,6 +105,9 @@ func buildJUnit(results []*engine.SuiteResult, allowXPass bool, loadFailures []L
 		root.Tests++
 		root.Errors++
 	}
+	// A manifest's deprecated key is carried by every suite under it; it is
+	// reported once, in the first suite that carries it, as the other formats do.
+	warned := map[string]bool{}
 	for _, res := range results {
 		ts := junitTestsuite{SystemOut: timingText(res.Setup, res.Teardown, true), Name: res.Suite, Time: junitSeconds(res.Duration.Seconds())}
 		for i := range res.Scenarios {
@@ -170,6 +173,9 @@ func buildJUnit(results []*engine.SuiteResult, allowXPass bool, loadFailures []L
 		if td := stepsDetailText(res.Teardown); td != "" {
 			ts.SystemErr = "suite teardown failed (teardown outcomes never change the suite status):\n" + td
 		}
+		// Warnings ride in the same slot, for the same reason: they never
+		// change a count, and junit has no element of its own for them.
+		ts.SystemErr = appendWarnings(ts.SystemErr, res, warned)
 		if res.SecurityViolation {
 			ts.Testcases = append(ts.Testcases, junitTestcase{
 				Name: "security policy", Error: &junitMessage{Message: "security policy violated"},
@@ -304,4 +310,20 @@ func stepsDetailText(steps []engine.StepResult) string {
 		}
 	}
 	return strings.TrimRight(b.String(), "\n")
+}
+
+// appendWarnings adds the suite's warnings to its system-err text, skipping
+// any an earlier suite already carried (warned is shared across suites).
+func appendWarnings(text string, res *engine.SuiteResult, warned map[string]bool) string {
+	for _, wn := range Warnings([]*engine.SuiteResult{res}) {
+		if warned[wn.Text()] {
+			continue
+		}
+		warned[wn.Text()] = true
+		if text != "" {
+			text += "\n"
+		}
+		text += wn.Text()
+	}
+	return text
 }

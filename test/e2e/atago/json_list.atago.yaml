@@ -12,7 +12,7 @@ scenarios:
   - name: a file json list asserts several paths at once
     steps:
       - fixture:
-          file: starters.json
+          path: starters.json
           content: |
             [
               {"name": "basei-starter", "default": true},
@@ -30,7 +30,7 @@ scenarios:
   - name: a single mapping still works (backward compatible)
     steps:
       - fixture:
-          file: one.json
+          path: one.json
           content: '{"id": 7}'
       - assert:
           file:
@@ -42,7 +42,7 @@ scenarios:
   - name: a json list fails the inner spec when one listed path mismatches
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -51,7 +51,7 @@ scenarios:
               - name: one listed path is wrong
                 steps:
                   - fixture:
-                      file: data.json
+                      path: data.json
                       content: '{"a": 1, "b": 2}'
                   - assert:
                       file:

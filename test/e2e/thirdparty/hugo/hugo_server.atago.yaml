@@ -19,13 +19,13 @@ suite:
     - run:
         command: hugo new site mysite --quiet
     - fixture:
-        file: mysite/layouts/home.html
+        path: mysite/layouts/home.html
         content: '<!DOCTYPE html><html><body><h1>HOME</h1>{{ range site.RegularPages }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</body></html>'
     - fixture:
-        file: mysite/layouts/single.html
+        path: mysite/layouts/single.html
         content: '<!DOCTYPE html><html><body><article><h1>{{ .Title }}</h1>{{ .Content }}</article></body></html>'
     - fixture:
-        file: mysite/layouts/list.html
+        path: mysite/layouts/list.html
         content: '<html><body>{{ range .Pages }}{{ .Title }}{{ end }}</body></html>'
     - run:
         command: hugo new content posts/hello.md

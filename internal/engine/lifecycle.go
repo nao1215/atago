@@ -79,6 +79,7 @@ func (x *scenarioRun) startMocks(ctx context.Context) bool {
 			x.out.Duration = time.Since(x.start)
 			return false
 		}
+		ms.SetWorkdir(x.workdir)
 		x.mocks = append(x.mocks, ms)
 		x.st.Set(ms.Name()+".url", ms.URL())
 		x.st.Set(ms.Name()+".port", ms.Port())

@@ -36,7 +36,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: viewer.json
+          path: viewer.json
           content: '{"name":"atago","tags":["cli","e2e"],"nested":{"deep":{"leaf":42}}}'
       - pty:
           command: fx viewer.json
@@ -64,7 +64,7 @@ scenarios:
       # 130. fx is a viewer, not a chooser: leaving it is not an abort, so any
       # `fx file.json && ...` chain keeps running.
       - fixture:
-          file: viewer.json
+          path: viewer.json
           content: '{"name":"atago"}'
       - pty:
           command: fx viewer.json
@@ -90,7 +90,7 @@ scenarios:
       # Quitting without choosing anything leaves the file empty — nothing of
       # the interface leaked into the pipeline.
       - fixture:
-          file: viewer.json
+          path: viewer.json
           content: '{"name":"atago","tags":["cli","e2e"]}'
       - pty:
           shell: true
@@ -107,7 +107,7 @@ scenarios:
           exit_code: 0
           file:
             path: picked.txt
-            equals: ""
+            equals_bytes: ""
 
   - name: P prints the value under the cursor to stdout
     only:
@@ -119,7 +119,7 @@ scenarios:
       # bar confirms it is on .name — and P writes that value, and only that
       # value, to the redirected stdout before exiting.
       - fixture:
-          file: viewer.json
+          path: viewer.json
           content: '{"name":"atago","tags":["cli","e2e"]}'
       - pty:
           shell: true
@@ -139,7 +139,7 @@ scenarios:
           exit_code: 0
           file:
             path: picked.txt
-            equals: "atago\n"
+            equals_bytes: "atago\n"
 
   - name: collapse-all folds the containers and expand-all brings them back
     only:
@@ -152,7 +152,7 @@ scenarios:
       # them and it is again. Each expect_screen is an assertion — a fold that
       # stopped working fails the step at that action.
       - fixture:
-          file: viewer.json
+          path: viewer.json
           content: '{"name":"atago","tags":["cli","e2e"],"nested":{"deep":{"leaf":42}}}'
       - pty:
           command: fx viewer.json
@@ -185,7 +185,7 @@ scenarios:
       # many it found, and names the cursor's location as a JSON path — the
       # value a user copies out of the viewer to use in a script.
       - fixture:
-          file: viewer.json
+          path: viewer.json
           content: '{"name":"atago","tags":["cli","e2e"],"nested":{"deep":{"leaf":42}}}'
       - pty:
           command: fx viewer.json
@@ -226,7 +226,7 @@ scenarios:
       # screen, because quitting restores the (empty) primary one; q then ends
       # the session instead of the step timeout.
       - fixture:
-          file: viewer.json
+          path: viewer.json
           content: '{"name":"atago","tags":["cli","e2e"],"nested":{"deep":{"leaf":42}}}'
       - pty:
           command: fx viewer.json

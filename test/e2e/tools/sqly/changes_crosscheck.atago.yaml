@@ -23,7 +23,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -32,7 +32,7 @@ scenarios:
               - name: under-specified created list
                 steps:
                   - fixture:
-                      file: user.csv
+                      path: user.csv
                       content: |
                         n,v
                         a,1
@@ -63,7 +63,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             n,v
             a,1

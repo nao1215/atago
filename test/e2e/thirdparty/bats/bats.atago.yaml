@@ -60,7 +60,7 @@ scenarios:
   - name: a passing file is TAP on stdout, exit 0, and no droppings
     steps:
       - fixture:
-          file: pass.bats
+          path: pass.bats
           content: |
             @test "adds numbers" {
               result=$(( 2 + 2 ))
@@ -87,7 +87,7 @@ scenarios:
   - name: a failing test is exit 1 and names the file, the line, and the command
     steps:
       - fixture:
-          file: fail.bats
+          path: fail.bats
           content: |
             @test "fails" {
               false
@@ -110,7 +110,7 @@ scenarios:
   - name: one failure does not hide the tests that passed
     steps:
       - fixture:
-          file: mixed.bats
+          path: mixed.bats
           content: |
             @test "alpha passes" { true; }
             @test "beta fails" { false; }
@@ -131,7 +131,7 @@ scenarios:
   - name: a command failing mid-test aborts the rest of the test body
     steps:
       - fixture:
-          file: mid.bats
+          path: mid.bats
           content: |
             @test "mid failure aborts the test" {
               echo before
@@ -153,7 +153,7 @@ scenarios:
   - name: skipped tests are ok and keep the run green
     steps:
       - fixture:
-          file: skip.bats
+          path: skip.bats
           content: |
             @test "skipped with reason" {
               skip "not on this platform"
@@ -179,7 +179,7 @@ scenarios:
   - name: nothing to run is not an error
     steps:
       - fixture:
-          file: empty.bats
+          path: empty.bats
           content: ""
       - run:
           command: bats empty.bats
@@ -190,7 +190,7 @@ scenarios:
             equals: |
               1..0
       - fixture:
-          file: notests/none.bats
+          path: notests/none.bats
           content: ""
       - run:
           command: bats notests
@@ -219,7 +219,7 @@ scenarios:
   - name: an unknown option is rejected before any test runs
     steps:
       - fixture:
-          file: pass.bats
+          path: pass.bats
           content: |
             @test "would have passed" { true; }
       - run:
@@ -251,7 +251,7 @@ scenarios:
   - name: a file Bash cannot parse fails as the gather-tests pseudo test
     steps:
       - fixture:
-          file: broken.bats
+          path: broken.bats
           content: |
             @test "unterminated" {
       - run:
@@ -271,7 +271,7 @@ scenarios:
   - name: a minimum-version guard the runner cannot meet stops the file
     steps:
       - fixture:
-          file: future.bats
+          path: future.bats
           content: |
             bats_require_minimum_version 9.9.9
 
@@ -291,7 +291,7 @@ scenarios:
   - name: UTF-8 test names survive into the report
     steps:
       - fixture:
-          file: utf8.bats
+          path: utf8.bats
           content: |
             @test "日本語のテスト ✓" { true; }
       - run:
@@ -306,11 +306,11 @@ scenarios:
   - name: several files on one command line are one numbered run
     steps:
       - fixture:
-          file: first.bats
+          path: first.bats
           content: |
             @test "first file" { true; }
       - fixture:
-          file: second.bats
+          path: second.bats
           content: |
             @test "second file" { false; }
       - run:

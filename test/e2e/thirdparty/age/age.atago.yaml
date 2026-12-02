@@ -54,7 +54,7 @@ scenarios:
     steps:
       # Non-UTF8 bytes (00 01 02 ff ...) prove the round-trip is binary-safe.
       - fixture:
-          file: data.bin
+          path: data.bin
           base64: AAEC/2JpbmFyeSBwYXlsb2Fk/wABAg==
       - run:
           command: age-keygen -o key.txt
@@ -86,7 +86,7 @@ scenarios:
       command: age --version
     steps:
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: "armor me\n"
       - run:
           command: age-keygen -o key.txt
@@ -112,7 +112,7 @@ scenarios:
       command: age --version
     steps:
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: "for the right key only\n"
       - run:
           command: age-keygen -o key.txt
@@ -148,7 +148,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: "passphrase protected\n"
       # -p prompts for a passphrase and its confirmation on the tty.
       - pty:

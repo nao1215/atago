@@ -30,7 +30,7 @@ scenarios:
       os: windows   # `cat` is POSIX; deterministic: itself works everywhere
     steps:
       - fixture:
-          file: rows.csv
+          path: rows.csv
           content: |
             id,name
             2,bob
@@ -50,7 +50,7 @@ scenarios:
       os: windows   # `cat` is POSIX
     steps:
       - fixture:
-          file: doc.json
+          path: doc.json
           content: |
             {"b": 2, "a": 1}
       - run:

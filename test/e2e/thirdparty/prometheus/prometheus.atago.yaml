@@ -54,7 +54,7 @@ scenarios:
   - name: promtool accepts a valid config and rejects a broken one
     steps:
       - fixture:
-          file: prometheus.yml
+          path: prometheus.yml
           content: |
             global:
               scrape_interval: 15s
@@ -69,7 +69,7 @@ scenarios:
           stdout:
             contains: "SUCCESS: prometheus.yml is valid prometheus config file syntax"
       - fixture:
-          file: broken.yml
+          path: broken.yml
           content: |
             global:
               scrape_interval: not-a-duration
@@ -84,7 +84,7 @@ scenarios:
   - name: promtool unit-tests an alerting rule
     steps:
       - fixture:
-          file: rules.yml
+          path: rules.yml
           content: |
             groups:
               - name: atago
@@ -105,7 +105,7 @@ scenarios:
           stdout:
             contains: "SUCCESS: 2 rules found"
       - fixture:
-          file: rules_test.yml
+          path: rules_test.yml
           content: |
             rule_files:
               - rules.yml
@@ -141,7 +141,7 @@ scenarios:
           timeout: 30s
     steps:
       - fixture:
-          file: prometheus.yml
+          path: prometheus.yml
           content: |
             global:
               scrape_interval: 15s
@@ -204,7 +204,7 @@ scenarios:
           timeout: 30s
     steps:
       - fixture:
-          file: prometheus.yml
+          path: prometheus.yml
           content: |
             global:
               scrape_interval: 1s

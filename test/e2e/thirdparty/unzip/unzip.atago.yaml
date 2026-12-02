@@ -30,8 +30,8 @@ scenarios:
     only:
       command: zip -v
     steps:
-      - fixture: {file: src/a.txt, content: "hello\n"}
-      - fixture: {file: src/sub/b.txt, content: "nested\n"}
+      - fixture: {path: src/a.txt, content: "hello\n"}
+      - fixture: {path: src/sub/b.txt, content: "nested\n"}
       - run:
           sandbox_home: true
           command: zip -q -r ar.zip src
@@ -49,9 +49,9 @@ scenarios:
     only:
       command: unzip -v
     steps:
-      - fixture: {file: src/a.txt, content: "hello\n"}
-      - fixture: {file: src/sub/b.txt, content: "nested\n"}
-      - fixture: {file: src/sub/deep/c.txt, content: "deeper\n"}
+      - fixture: {path: src/a.txt, content: "hello\n"}
+      - fixture: {path: src/sub/b.txt, content: "nested\n"}
+      - fixture: {path: src/sub/deep/c.txt, content: "deeper\n"}
       - run: {command: zip -q -r ar.zip src}
       - assert: {exit_code: 0}
       - run:
@@ -94,8 +94,8 @@ scenarios:
       # A tree snapshot fixes the whole shape in one assertion: every path, each
       # file's content hash, and every directory. Compression is not involved in
       # the manifest, so it stays stable across zip versions.
-      - fixture: {file: src/a.txt, content: "hello\n"}
-      - fixture: {file: src/sub/b.txt, content: "nested\n"}
+      - fixture: {path: src/a.txt, content: "hello\n"}
+      - fixture: {path: src/sub/b.txt, content: "nested\n"}
       - run: {command: zip -q -r ar.zip src}
       - run: {command: unzip -q ar.zip -d out}
       - assert:
@@ -111,9 +111,9 @@ scenarios:
     steps:
       # The three files a naive archiver gets wrong: an empty one, one with no
       # trailing newline and mixed line endings, and one carrying NUL bytes.
-      - fixture: {file: src/empty.bin, content: ""}
-      - fixture: {file: src/mixed.txt, content: "unix\nwindows\r\nno trailing newline"}
-      - fixture: {file: src/nul.bin, base64: "AAECAAP//wA="}
+      - fixture: {path: src/empty.bin, content: ""}
+      - fixture: {path: src/mixed.txt, content: "unix\nwindows\r\nno trailing newline"}
+      - fixture: {path: src/nul.bin, base64: "AAECAAP//wA="}
       - run: {command: zip -q -r ar.zip src}
       - assert: {exit_code: 0}
       - run: {command: unzip -q ar.zip -d out}
@@ -141,8 +141,8 @@ scenarios:
       # The metamorphic pair of the tree case: the same archive extracted with
       # -j must yield the same file contents at a flat layout, which is what the
       # flag documents.
-      - fixture: {file: src/a.txt, content: "hello\n"}
-      - fixture: {file: src/sub/b.txt, content: "nested\n"}
+      - fixture: {path: src/a.txt, content: "hello\n"}
+      - fixture: {path: src/sub/b.txt, content: "nested\n"}
       - run: {command: zip -q -r ar.zip src}
       - run: {command: unzip -j -q ar.zip -d flat}
       - assert:
@@ -163,8 +163,8 @@ scenarios:
     only:
       command: unzip -v
     steps:
-      - fixture: {file: src/a.txt, content: "hello\n"}
-      - fixture: {file: src/sub/b.txt, content: "nested\n"}
+      - fixture: {path: src/a.txt, content: "hello\n"}
+      - fixture: {path: src/sub/b.txt, content: "nested\n"}
       - run: {command: zip -q -r ar.zip src}
       - run:
           sandbox_home: true
@@ -189,7 +189,7 @@ scenarios:
     only:
       command: unzip -v
     steps:
-      - fixture: {file: src/a.txt, content: "hello\n"}
+      - fixture: {path: src/a.txt, content: "hello\n"}
       - run: {command: zip -q -r ar.zip src}
       - run: {command: unzip -t ar.zip}
       - assert:
@@ -198,7 +198,7 @@ scenarios:
             contains: "No errors detected in compressed data"
       # A file that is not a zip at all: unzip cannot find a central directory,
       # which is exit 9 (cannot open or find the archive), not a generic 1.
-      - fixture: {file: broken.zip, content: "PK\x03\x04 truncated garbage"}
+      - fixture: {path: broken.zip, content: "PK\x03\x04 truncated garbage"}
       - run: {command: unzip -t broken.zip}
       - assert:
           exit_code: 9
@@ -232,7 +232,7 @@ scenarios:
     only:
       command: unzip -v
     steps:
-      - fixture: {file: src/a.txt, content: "hello\n"}
+      - fixture: {path: src/a.txt, content: "hello\n"}
       - run: {command: zip -q -r ar.zip src}
       # 10: a usage error. The usage text goes to stderr, and stdout stays clean,
       # so a script that captures stdout gets nothing to misparse.
@@ -283,10 +283,10 @@ scenarios:
     only:
       command: unzip -v
     steps:
-      - fixture: {file: src/a.txt, content: "from the archive\n"}
+      - fixture: {path: src/a.txt, content: "from the archive\n"}
       - run: {command: zip -q -r ar.zip src}
       # Plant a different file where the archive's entry will land.
-      - fixture: {file: out/src/a.txt, content: "already here\n"}
+      - fixture: {path: out/src/a.txt, content: "already here\n"}
       # With no answer available on stdin, unzip declines rather than clobbering,
       # and reports the warning code 1 — not 0, and not an error code.
       - run:
@@ -296,14 +296,14 @@ scenarios:
           exit_code: 1
           file:
             path: out/src/a.txt
-            equals: "already here\n"
+            equals_bytes: "already here\n"
       # -n makes the same decision explicitly, and succeeds.
       - run: {command: unzip -qn ar.zip -d out}
       - assert:
           exit_code: 0
           file:
             path: out/src/a.txt
-            equals: "already here\n"
+            equals_bytes: "already here\n"
       # -o replaces the file with the archived bytes.
       - run: {command: unzip -qo ar.zip -d out}
       - assert:
@@ -317,13 +317,13 @@ scenarios:
     only:
       command: zip -v
     steps:
-      - fixture: {file: src/a.txt, content: "first\n"}
-      - fixture: {file: src/b.txt, content: "second\n"}
+      - fixture: {path: src/a.txt, content: "first\n"}
+      - fixture: {path: src/b.txt, content: "second\n"}
       - run: {command: zip -q -r ar.zip src}
       - assert: {exit_code: 0}
       # Rewrite one input and update the archive in place: only the archive is
       # modified, and only the changed entry differs on extraction.
-      - fixture: {file: src/a.txt, content: "rewritten\n"}
+      - fixture: {path: src/a.txt, content: "rewritten\n"}
       - run:
           sandbox_home: true
           command: zip -q ar.zip src/a.txt
@@ -338,19 +338,19 @@ scenarios:
           exit_code: 0
           file:
             path: out/src/a.txt
-            equals: "rewritten\n"
+            equals_bytes: "rewritten\n"
       - assert:
           file:
             path: out/src/b.txt
-            equals: "second\n"
+            equals_bytes: "second\n"
 
   - name: deleting an entry removes it from the extracted tree
     skip: {os: windows}
     only:
       command: zip -v
     steps:
-      - fixture: {file: src/keep.txt, content: "keep\n"}
-      - fixture: {file: src/drop.txt, content: "drop\n"}
+      - fixture: {path: src/keep.txt, content: "keep\n"}
+      - fixture: {path: src/drop.txt, content: "drop\n"}
       - run: {command: zip -q -r ar.zip src}
       - run: {command: zip -q -d ar.zip "src/drop.txt"}
       - assert: {exit_code: 0}

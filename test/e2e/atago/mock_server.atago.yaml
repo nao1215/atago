@@ -18,7 +18,7 @@ scenarios:
             json: { id: "r-1", ok: true }
     steps:
       - fixture:
-          file: client.atago.yaml
+          path: client.atago.yaml
           content: |
             version: "1"
             suite:
@@ -69,7 +69,7 @@ scenarios:
             header: { Location: "${api.url}/v1/items" }
     steps:
       - fixture:
-          file: client.atago.yaml
+          path: client.atago.yaml
           content: |
             version: "1"
             suite:
@@ -111,7 +111,7 @@ scenarios:
             json: { hits: [] }
     steps:
       - fixture:
-          file: client.atago.yaml
+          path: client.atago.yaml
           content: |
             version: "1"
             suite:
@@ -154,7 +154,7 @@ scenarios:
             json: { id: any }
     steps:
       - fixture:
-          file: client.atago.yaml
+          path: client.atago.yaml
           content: |
             version: "1"
             suite:
@@ -208,7 +208,7 @@ scenarios:
   - name: a failing where count marks the requests that matched
     steps:
       - fixture:
-          file: outer.atago.yaml
+          path: outer.atago.yaml
           content: |
             version: "1"
             suite:
@@ -250,7 +250,7 @@ scenarios:
   - name: contradictory mock count bounds are load-time errors
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -287,7 +287,7 @@ scenarios:
             body: found
     steps:
       - fixture:
-          file: outer.atago.yaml
+          path: outer.atago.yaml
           content: |
             version: "1"
             suite:
@@ -331,7 +331,7 @@ scenarios:
   - name: an unknown mock name in an assert is a load-time error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -359,7 +359,7 @@ scenarios:
   - name: a route that can never answer is a load-time error
     steps:
       - fixture:
-          file: dead.atago.yaml
+          path: dead.atago.yaml
           content: |
             version: "1"
             suite:
@@ -382,7 +382,7 @@ scenarios:
       # Matching compares the request's path, which the server has already split
       # from its query, so a declared query can never be part of a match.
       - fixture:
-          file: query.atago.yaml
+          path: query.atago.yaml
           content: |
             version: "1"
             suite:

@@ -6,7 +6,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: list.sh
+          path: list.sh
           content: |
             printf 'item ready\n'
             read -r first

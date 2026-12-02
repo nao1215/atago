@@ -5,7 +5,7 @@ package spec
 // existing file — e.g. committed binary testdata — resolved relative to the
 // spec file's directory).
 type Fixture struct {
-	File    string `yaml:"file"`
+	Path    string `yaml:"path"`
 	Content string `yaml:"content,omitempty"`
 	Base64  string `yaml:"base64,omitempty"`
 	From    string `yaml:"from,omitempty"`

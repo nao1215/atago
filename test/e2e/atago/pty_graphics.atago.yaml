@@ -81,7 +81,7 @@ scenarios:
       # The same 4x2 picture twice: once as a PNG (f=100), once as raw RGBA
       # (f=32) split over two chunks (m=1, then m=0).
       - fixture:
-          file: expected.png
+          path: expected.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAFUlEQVR4nGP4z8DwHwwZ/oMBA7oAADT7E+1KaAUsAAAAAElFTkSuQmCC
       - pty:
           shell: true
@@ -176,7 +176,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: missing.atago.yaml
+          path: missing.atago.yaml
           content: |
             version: "1"
             suite:
@@ -202,7 +202,7 @@ scenarios:
               - "assert screen shows an image width 40px"
               - "1 image(s) on screen (1: 1x1)"
       - fixture:
-          file: nographics.atago.yaml
+          path: nographics.atago.yaml
           content: |
             version: "1"
             suite:
@@ -230,7 +230,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -262,10 +262,10 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: blue.png
+          path: blue.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC
       - fixture:
-          file: draw.sh
+          path: draw.sh
           content: |
             stty -echo
             printf '\033[?1049h\033_Ga=T,U=1,i=42,q=2,f=24,s=1,v=1,c=1,r=1;AAD/\033\\'

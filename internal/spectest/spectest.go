@@ -31,3 +31,22 @@ func AssertForTarget(target spec.AssertTarget) *spec.Assert {
 	}
 	return a
 }
+
+// FixtureDeprecatedKey is the deprecated key tests declare to exercise the
+// rename machinery while atago itself has none: `legacy_contains` on a stream
+// assertion, read as `contains`.
+var FixtureDeprecatedKey = spec.DeprecatedKey{
+	Owner: reflect.TypeFor[spec.StreamAssert](),
+	Def:   "stream",
+	Old:   "legacy_contains",
+	New:   "contains",
+	Since: "v0.31.0",
+}
+
+// DeprecateFixtureKey declares FixtureDeprecatedKey for the rest of the test.
+// The declaration is process-wide, so a test that calls it must not run in
+// parallel with one that expects `legacy_contains` to be an unknown key.
+func DeprecateFixtureKey(t interface{ Cleanup(func()) }) {
+	undo := spec.RegisterDeprecatedKey(FixtureDeprecatedKey)
+	t.Cleanup(undo)
+}

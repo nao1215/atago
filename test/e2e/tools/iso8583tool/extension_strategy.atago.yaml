@@ -14,7 +14,7 @@ scenarios:
   - name: a custom positional composite spec does not apply the BASE I catalog
     steps:
       - fixture:
-          file: spec.json
+          path: spec.json
           content: |
             {
               "name": "F48 positional",
@@ -33,7 +33,7 @@ scenarios:
               }
             }
       - fixture:
-          file: msg.json
+          path: msg.json
           content: '{"mti":"0100","fields":{"11":"123456","48.1":"ABC","48.2":"DE"}}'
       - run:
           command: "iso8583tool convert msg.json --to hex --spec spec.json --output msg.hex"
@@ -50,7 +50,7 @@ scenarios:
   - name: a built-in plain field documented as bitmap reports field 127 as opaque, matching the spec
     steps:
       - fixture:
-          file: msg.json
+          path: msg.json
           content: '{"mti":"0100","fields":{"11":"123456","127":"EEE"}}'
       - run:
           command: "iso8583tool convert msg.json --to hex --output msg.hex"

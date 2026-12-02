@@ -14,7 +14,7 @@ scenarios:
   - name: select values by JSONPath
     steps:
       - fixture:
-          file: data.json
+          path: data.json
           content: |
             {"name":"ada","items":[1,2,3],"rate":0.25}
       - assert:
@@ -39,7 +39,7 @@ scenarios:
   - name: assert several JSONPaths in one json list
     steps:
       - fixture:
-          file: starters.json
+          path: starters.json
           content: |
             [{"name":"basei-starter","default":true},{"name":"spec-starter"}]
       # Each list entry is an independent check; all of them must hold. This
@@ -55,7 +55,7 @@ scenarios:
   - name: numeric bounds for bounded but non-deterministic values
     steps:
       - fixture:
-          file: metrics.json
+          path: metrics.json
           content: |
             {"processed":42,"error_rate":0.01}
       - assert:
@@ -70,11 +70,19 @@ scenarios:
             json:
               path: "$.error_rate"
               lte: 0.05
+      # A lower and an upper bound together pin a range.
+      - assert:
+          file:
+            path: metrics.json
+            json:
+              path: "$.processed"
+              gte: 1
+              lt: 1000
 
   - name: assert that a path is present or absent
     steps:
       - fixture:
-          file: post.json
+          path: post.json
           content: |
             {"record":{"text":"hello","embed":{"title":"A note","thumb":null}}}
       # exists: false passes only when the path selects nothing. exists: true
@@ -93,7 +101,7 @@ scenarios:
       os: windows   # `cat` is POSIX; the matchers themselves work everywhere
     steps:
       - fixture:
-          file: out.json
+          path: out.json
           content: |
             {"status":"ok"}
       - run:

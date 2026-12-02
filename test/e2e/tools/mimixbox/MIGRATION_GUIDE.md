@@ -25,7 +25,7 @@ embedded, runit, pmutils, jokeutils, games, coreutils).
 - `${MIMIXBOX_IT_ROOT}` → `${workdir}` (each scenario has its own isolated
   workdir; atago expands `${workdir}` in commands AND in assertion values).
 - Files the ShellSpec `Setup` creates: prefer declarative `fixture` steps:
-  `- fixture: { file: foo.txt, content: "..." }`. Reference them by relative
+  `- fixture: { path: foo.txt, content: "..." }`. Reference them by relative
   name (commands run in the workdir). Drop `CleanUp` (workdir is auto-removed).
 - Assertions:
   - `The status should be success` → `assert: { exit_code: 0 }`

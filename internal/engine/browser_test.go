@@ -396,7 +396,7 @@ scenarios:
   - name: upload a file and capture a download
     steps:
       - fixture:
-          file: to_upload.txt
+          path: to_upload.txt
           content: "some contents"
       - cdp:
           runner: web

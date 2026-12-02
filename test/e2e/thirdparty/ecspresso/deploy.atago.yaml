@@ -44,7 +44,7 @@ scenarios:
           timeout: 20s
     steps:
       - fixture:
-          file: ecspresso.yml
+          path: ecspresso.yml
           content: |
             region: us-east-1
             cluster: demo
@@ -52,7 +52,7 @@ scenarios:
             task_definition: taskdef.json
             service_definition: servicedef.json
       - fixture:
-          file: taskdef.json
+          path: taskdef.json
           content: |
             {
               "family": "web",
@@ -61,7 +61,7 @@ scenarios:
               ]
             }
       - fixture:
-          file: servicedef.json
+          path: servicedef.json
           content: |
             { "launchType": "EC2", "desiredCount": 2, "schedulingStrategy": "REPLICA" }
       # The cluster must exist before a service can be created; ecspresso does

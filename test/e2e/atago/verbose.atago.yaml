@@ -11,7 +11,7 @@ scenarios:
   - name: verbose shows a passing scenario's command, output, and verdicts
     steps:
       - fixture:
-          file: ok.atago.yaml
+          path: ok.atago.yaml
           content: |
             version: "1"
             suite:
@@ -40,7 +40,7 @@ scenarios:
   - name: without --verbose the trace is absent
     steps:
       - fixture:
-          file: ok.atago.yaml
+          path: ok.atago.yaml
           content: |
             version: "1"
             suite:
@@ -63,7 +63,7 @@ scenarios:
   - name: verbose with a JSON report keeps stdout pure and traces to stderr
     steps:
       - fixture:
-          file: ok.atago.yaml
+          path: ok.atago.yaml
           content: |
             version: "1"
             suite:
@@ -91,7 +91,7 @@ scenarios:
   - name: a failing run under --verbose renders the FAILED block exactly once
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:

@@ -100,6 +100,11 @@ func collectSuiteExits(opts *runOptions, suiteResults []*engine.SuiteResult, loa
 		results = append(results, suiteResult)
 		exit = worseExit(exit, exitForSuite(suiteResult, opts.allowFlaky, opts.allowXPass))
 	}
+	// A deprecated key is a warning and nothing more: printed, carried by the
+	// report, and never folded into exit — under --ci too.
+	for _, w := range report.Warnings(results) {
+		fmt.Fprintln(opts.stderr, w.Text())
+	}
 	return results, exit, loadFailures, true
 }
 

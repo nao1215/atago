@@ -79,7 +79,7 @@ scenarios:
       # the embedded \" does not depend on a printf implementation's handling of
       # an unrecognized escape, which varies across shells.
       - fixture:
-          file: quoted.json
+          path: quoted.json
           content: '{"s":"a\"b"}'
       - run: {shell: true, command: "cat quoted.json"}
       - assert:
@@ -100,7 +100,7 @@ scenarios:
   - name: a path that selects nothing fails with a clear message
     steps:
       - fixture:
-          file: nopath.atago.yaml
+          path: nopath.atago.yaml
           content: |
             version: "1"
             suite: {name: nopath}
@@ -121,7 +121,7 @@ scenarios:
   - name: a type mismatch failure distinguishes a string from a boolean
     steps:
       - fixture:
-          file: typed.atago.yaml
+          path: typed.atago.yaml
           content: |
             version: "1"
             suite: {name: typed}
@@ -142,7 +142,7 @@ scenarios:
   - name: a whitespace-only mismatch shows the surrounding spaces
     steps:
       - fixture:
-          file: spaced.atago.yaml
+          path: spaced.atago.yaml
           content: |
             version: "1"
             suite: {name: spaced}
@@ -160,7 +160,7 @@ scenarios:
   - name: a numeric mismatch stays unquoted
     steps:
       - fixture:
-          file: nums.atago.yaml
+          path: nums.atago.yaml
           content: |
             version: "1"
             suite: {name: nums}
@@ -197,7 +197,7 @@ scenarios:
   - name: a failure against a null value names it as null
     steps:
       - fixture:
-          file: nulled.atago.yaml
+          path: nulled.atago.yaml
           content: |
             version: "1"
             suite: {name: nulled}
@@ -237,7 +237,7 @@ scenarios:
       # zero, a false, and an empty string are the values most likely to be
       # confused with a null.
       - fixture:
-          file: notnull.atago.yaml
+          path: notnull.atago.yaml
           content: |
             version: "1"
             suite: {name: notnull}
@@ -275,7 +275,7 @@ scenarios:
       # A missing field and a null field are different contracts: the missing one
       # reports that the path selected nothing rather than passing as null.
       - fixture:
-          file: absent.atago.yaml
+          path: absent.atago.yaml
           content: |
             version: "1"
             suite: {name: absent}
@@ -295,7 +295,7 @@ scenarios:
       # The other half of the contract: recording the null must not turn a
       # matcher-less check into an accidental null assertion.
       - fixture:
-          file: bare.atago.yaml
+          path: bare.atago.yaml
           content: |
             version: "1"
             suite: {name: bare}
@@ -313,7 +313,7 @@ scenarios:
   - name: explain and doc describe a null assertion as one
     steps:
       - fixture:
-          file: nullspec.atago.yaml
+          path: nullspec.atago.yaml
           content: |
             version: "1"
             suite: {name: nullspec}
@@ -352,7 +352,7 @@ scenarios:
   - name: exists false fails and shows the value the path selected
     steps:
       - fixture:
-          file: present.atago.yaml
+          path: present.atago.yaml
           content: |
             version: "1"
             suite: {name: present}
@@ -377,7 +377,7 @@ scenarios:
   - name: exists cannot be combined with a value matcher
     steps:
       - fixture:
-          file: both.atago.yaml
+          path: both.atago.yaml
           content: |
             version: "1"
             suite: {name: both}

@@ -1,0 +1,21 @@
+{{- /* Returns a schema node with the mixins it lists under allOf folded in.
+     A mixin is a definition whose $comment starts with "mixin:": a set of keys
+     several definitions share. Its keys are shown as keys of each definition
+     that lists it, and a key the node itself sets (often only a description
+     that fits this definition better) wins over the mixin's.
+     Args: root (whole schema), node. */ -}}
+{{- $root := .root -}}
+{{- $node := .node -}}
+{{- $out := dict -}}
+{{- if reflect.IsMap $node -}}
+  {{- range (default (slice) $node.allOf) -}}
+    {{- with index . "$ref" -}}
+      {{- $def := index $root "$defs" (path.Base .) -}}
+      {{- if and $def (strings.HasPrefix (default "" (index $def "$comment")) "mixin:") -}}
+        {{- $out = merge $out (partial "spec-resolve.html" (dict "root" $root "node" $def)) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $out = merge $out $node -}}
+{{- end -}}
+{{- return $out -}}

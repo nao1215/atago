@@ -98,6 +98,7 @@ var emptyPolicies = map[string]emptyPolicy{
 	"StreamAssert.JSON":     {meaning: "no json checks; the other matchers of the same assert carry it"},
 	"StreamAssert.YAML":     {meaning: "no yaml checks"},
 	"FileAssert.JSON":       {meaning: "no json checks"},
+	"FileAssert.YAML":       {meaning: "no yaml checks"},
 	"DirAssert.Contains":    {meaning: "no required children; the other dir constraints carry the assert"},
 	"DirAssert.NotContains": {meaning: "no forbidden children"},
 	"DirAssert.Ignore":      {meaning: "ignore nothing"},

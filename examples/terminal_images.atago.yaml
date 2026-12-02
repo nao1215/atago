@@ -6,7 +6,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: picture.sh
+          path: picture.sh
           content: |
             printf '+--------+\r\n|Photos  |\r\n|        |\r\n+--------+\033[3;2H'
             printf '\033_Ga=T,f=24,s=1,v=1,c=2,r=1;AAAA\033\\'
@@ -20,16 +20,18 @@ scenarios:
                   min_count: 1
                   within: {contains: Photos}
             - send: "done\n"
+      # min_count and max_count bound the pictures on screen, inclusively.
       - assert:
           screen:
             images:
               min_count: 1
+              max_count: 1
               within: {row: 2, col: 2, rows: 2, cols: 8}
   - name: count distinct frames over a complete observation window
     skip: {os: windows}
     steps:
       - fixture:
-          file: frames.sh
+          path: frames.sh
           content: |
             printf ready
             read -r start

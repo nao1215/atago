@@ -76,7 +76,7 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: mail.txt
+          path: mail.txt
           content: |
             From: Alice <alice@example.test>
             To: Bob <bob@example.test>
@@ -138,7 +138,7 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: mail1.txt
+          path: mail1.txt
           content: |
             From: ci@example.test
             To: team@example.test
@@ -146,7 +146,7 @@ scenarios:
 
             All tests were green tonight.
       - fixture:
-          file: mail2.txt
+          path: mail2.txt
           content: |
             From: ci@example.test
             To: team@example.test
@@ -194,7 +194,7 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: mail.txt
+          path: mail.txt
           content: |
             From: reports@example.test
             To: audit@example.test
@@ -258,7 +258,7 @@ scenarios:
           timeout: 15s
     steps:
       - fixture:
-          file: mail.txt
+          path: mail.txt
           content: |
             From: temp@example.test
             To: trash@example.test

@@ -10,14 +10,14 @@ scenarios:
   - name: reports schema, row count, and keyed rows as JSON
     steps:
       - fixture: &rev1
-          file: rev1.csv
+          path: rev1.csv
           content: |
             id,name,age
             1,Alice,30
             2,Bob,25
             3,Carol,40
       - fixture: &rev2
-          file: rev2.csv
+          path: rev2.csv
           content: |
             id,name,age
             1,Alice,31
@@ -87,13 +87,13 @@ scenarios:
   - name: rejects a duplicate key value as ambiguous
     steps:
       - fixture:
-          file: dupe.csv
+          path: dupe.csv
           content: |
             id,name
             1,Alice
             1,Bob
       - fixture:
-          file: single.csv
+          path: single.csv
           content: |
             id,name
             1,Alice
@@ -128,12 +128,12 @@ scenarios:
   - name: follows CLI input order for left and right, not table-name sorting
     steps:
       - fixture: &zebra
-          file: zebra.csv
+          path: zebra.csv
           content: |
             id,name
             1,Alice
       - fixture: &ant
-          file: ant.csv
+          path: ant.csv
           content: |
             id,name
             1,Alice
@@ -160,7 +160,7 @@ scenarios:
   - name: keeps the keyed diff correct on a larger input
     steps:
       - fixture:
-          file: big1.csv
+          path: big1.csv
           content: |
             id,name,score
             0,name0,0
@@ -214,7 +214,7 @@ scenarios:
             48,name48,48
             49,name49,49
       - fixture:
-          file: big2.csv
+          path: big2.csv
           content: |
             id,name,score
             0,name0,1

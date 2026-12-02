@@ -30,7 +30,7 @@ scenarios:
   - name: denied before retry
     steps:
       - run: {shell: true, command: "echo ready"}
-      - fixture: {file: source.txt, from: "%s"}
+      - fixture: {path: source.txt, from: "%s"}
       - http: {runner: api, method: GET, path: /}
     teardown:
       - run: {shell: true, command: "rm -f '%s'"}
@@ -66,7 +66,7 @@ scenarios:
   - name: denied on second iteration
     steps:
       - run: {shell: true, command: "echo ready"}
-      - fixture: {file: source.txt, from: "%s"}
+      - fixture: {path: source.txt, from: "%s"}
       - http: {runner: api, method: GET, path: /}
     teardown:
       - run: {shell: true, command: "touch '%s'"}

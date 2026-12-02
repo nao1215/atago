@@ -35,7 +35,7 @@ scenarios:
       # The clean contract: a well-formed workflow yields exit 0 and no output at
       # all — the linter is silent on success.
       - fixture:
-          file: good.yml
+          path: good.yml
           content: |
             name: good
             on: push
@@ -58,7 +58,7 @@ scenarios:
       command: actionlint -version
     steps:
       - fixture:
-          file: badneeds.yml
+          path: badneeds.yml
           content: |
             name: badneeds
             on: push
@@ -86,7 +86,7 @@ scenarios:
       command: actionlint -version
     steps:
       - fixture:
-          file: badlabel.yml
+          path: badlabel.yml
           content: |
             name: badlabel
             on: push
@@ -109,7 +109,7 @@ scenarios:
       command: actionlint -version
     steps:
       - fixture:
-          file: badexpr.yml
+          path: badexpr.yml
           content: |
             name: badexpr
             on: push
@@ -132,7 +132,7 @@ scenarios:
       # Completeness: two distinct problems in one workflow each surface with
       # their own rule tag, not just the first.
       - fixture:
-          file: two.yml
+          path: two.yml
           content: |
             name: two
             on: push
@@ -159,7 +159,7 @@ scenarios:
       # machine-readable array, so the rule kind, line and column can be checked
       # as structured data rather than scraped from the pretty output.
       - fixture:
-          file: two.yml
+          path: two.yml
           content: |
             name: two
             on: push
@@ -195,7 +195,7 @@ scenarios:
       # Negative space: an -ignore pattern suppresses the runner-label finding,
       # so it no longer appears while the unignored job-needs finding remains.
       - fixture:
-          file: two.yml
+          path: two.yml
           content: |
             name: two
             on: push
@@ -223,7 +223,7 @@ scenarios:
       # stdin and reports findings under that name — the shape a pre-commit hook
       # or editor integration uses.
       - fixture:
-          file: piped.yml
+          path: piped.yml
           content: |
             name: piped
             on: push

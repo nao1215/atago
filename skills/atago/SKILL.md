@@ -77,6 +77,8 @@ The exit code says what kind of problem it is.
 - `atago run --rerun-failed` runs only the scenarios that failed last time.
 - `atago run --report json` gives the same results as JSON. A coded failure has a `code` field.
 
+- A `warning: ATG2109` or `ATG2110` line does not change the exit code. Fix it anyway, as references/failures.md says; never write a key a warning names.
+
 Worked examples are in references/failures.md.
 
 ## Snapshots

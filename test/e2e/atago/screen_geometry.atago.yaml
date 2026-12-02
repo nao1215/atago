@@ -5,7 +5,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite: {name: grapheme cell geometry}
@@ -14,7 +14,7 @@ scenarios:
                 skip: {os: windows}
                 steps:
                   - fixture:
-                      file: layout.sh
+                      path: layout.sh
                       content: |
                         printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
                         read -r done
@@ -51,7 +51,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: grapheme cell geometry}
@@ -60,7 +60,7 @@ scenarios:
                 skip: {os: windows}
                 steps:
                   - fixture:
-                      file: layout.sh
+                      path: layout.sh
                       content: |
                         printf '│👨‍👩‍👧👍🏽🇯🇵☀️漢│\r\n│          │'
                         read -r done

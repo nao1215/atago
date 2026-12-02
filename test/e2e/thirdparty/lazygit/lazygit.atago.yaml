@@ -44,7 +44,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -52,7 +52,7 @@ scenarios:
           shell: true
           command: printf 'more\n' >> repo/a.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -83,7 +83,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/sub/note.txt, content: "hello\n"}
+      - fixture: {path: repo/sub/note.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add sub/note.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -91,7 +91,7 @@ scenarios:
           shell: true
           command: printf 'nested\n' >> repo/sub/note.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -128,8 +128,8 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
-      - fixture: {file: repo/b.txt, content: "new\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/b.txt, content: "new\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -137,7 +137,7 @@ scenarios:
           shell: true
           command: printf 'more\n' >> repo/a.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -176,13 +176,13 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
-      - fixture: {file: repo/b.txt, content: "new\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/b.txt, content: "new\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -219,8 +219,8 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
-      - fixture: {file: repo/b.txt, content: "world\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/b.txt, content: "world\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt b.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -228,7 +228,7 @@ scenarios:
           shell: true
           command: printf 'more-a\n' >> repo/a.txt && printf 'more-b\n' >> repo/b.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -268,7 +268,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -276,7 +276,7 @@ scenarios:
           shell: true
           command: printf 'more\n' >> repo/a.txt && git -C repo add a.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -313,14 +313,14 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
-      - fixture: {file: repo/b.txt, content: "new\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/b.txt, content: "new\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
       - run: {command: git -C repo add b.txt}
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -357,7 +357,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -367,7 +367,7 @@ scenarios:
           shell: true
           command: printf 'more\n' >> repo/a.txt
       - fixture:
-          file: editor.sh
+          path: editor.sh
           content: |
             #!/bin/sh
             printf 'editor commit\n' > "$1"
@@ -377,7 +377,7 @@ scenarios:
       - run:
           command: git -C repo config core.editor ${workdir}/editor.sh
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -424,7 +424,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -434,7 +434,7 @@ scenarios:
           shell: true
           command: printf 'more\n' >> repo/a.txt && git -C repo add a.txt
       - fixture:
-          file: editor.sh
+          path: editor.sh
           content: |
             #!/bin/sh
             printf 'pre-staged commit\n' > "$1"
@@ -444,7 +444,7 @@ scenarios:
       - run:
           command: git -C repo config core.editor ${workdir}/editor.sh
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -495,7 +495,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -503,7 +503,7 @@ scenarios:
           shell: true
           command: printf 'more\n' >> repo/a.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -547,7 +547,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -555,7 +555,7 @@ scenarios:
           shell: true
           command: printf 'more\n' >> repo/a.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -595,8 +595,8 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
-      - fixture: {file: repo/b.txt, content: "world\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/b.txt, content: "world\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt b.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -604,7 +604,7 @@ scenarios:
           shell: true
           command: printf 'more-a\n' >> repo/a.txt && printf 'more-b\n' >> repo/b.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -651,12 +651,12 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -714,12 +714,12 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -777,12 +777,12 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -832,13 +832,13 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
       - run: {command: git -C repo branch feature-one}
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -889,7 +889,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -897,7 +897,7 @@ scenarios:
           shell: true
           command: printf 'more\n' >> repo/a.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -946,7 +946,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -954,7 +954,7 @@ scenarios:
           shell: true
           command: printf 'more\n' >> repo/a.txt
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -1004,7 +1004,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -1014,7 +1014,7 @@ scenarios:
       - run:
           command: git -C repo stash push -m probe
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"
@@ -1072,7 +1072,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      - fixture: {file: repo/a.txt, content: "hello\n"}
+      - fixture: {path: repo/a.txt, content: "hello\n"}
       - run: {command: git init -q repo}
       - run: {command: git -C repo add a.txt}
       - run: {command: git -C repo -c user.name=atago -c user.email=atago@example.com commit -q -m initial}
@@ -1082,7 +1082,7 @@ scenarios:
       - run:
           command: git -C repo stash push -m probe
       - fixture:
-          file: cfg/config.yml
+          path: cfg/config.yml
           content: |
             gui:
               nerdFontsVersion: "3"

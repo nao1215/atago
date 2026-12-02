@@ -42,7 +42,7 @@ func inputPreviews(sc *spec.Scenario) []previewBlock {
 			f := step.Fixture
 			if f.Content != "" {
 				out = append(out, previewBlock{
-					label: fmt.Sprintf("Fixture `%s`", f.File),
+					label: fmt.Sprintf("Fixture `%s`", f.Path),
 					lang:  "",
 					body:  truncatePreview(f.Content),
 				})
@@ -105,11 +105,13 @@ func exactPreviews(sc *spec.Scenario, specDir, outputDir string) []previewBlock 
 			if sa.stream == nil {
 				continue
 			}
-			if sa.stream.Equals != nil && isPreviewable(*sa.stream.Equals) {
-				out = append(out, previewBlock{
-					label: fmt.Sprintf("expected %s", sa.name),
-					body:  truncatePreview(*sa.stream.Equals),
-				})
+			for _, want := range []*string{sa.stream.Equals, sa.stream.EqualsBytes} {
+				if want != nil && isPreviewable(*want) {
+					out = append(out, previewBlock{
+						label: fmt.Sprintf("expected %s", sa.name),
+						body:  truncatePreview(*want),
+					})
+				}
 			}
 			if sa.stream.Snapshot != "" {
 				out = append(out, snapshotPreview(sa.name+" snapshot", sa.stream.Snapshot, specDir))

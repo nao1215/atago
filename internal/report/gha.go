@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 
 	"github.com/nao1215/atago/internal/diag"
@@ -111,6 +112,13 @@ func writeGHA(w io.Writer, results []*engine.SuiteResult, allowXPass bool, loadF
 	// a job that did so must not read like an ordinary green run.
 	if snapsUpdated > 0 {
 		fmt.Fprintf(&b, "::warning title=atago::%s\n", ghaEscapeData(snapshotsUpdatedText(snapsUpdated)))
+	}
+	// A deprecated key points at a line of a spec, so the annotation lands on
+	// it in the Actions UI. A warning, matching the exit code it never changes.
+	for _, wn := range Warnings(results) {
+		fmt.Fprintf(&b, "::warning file=%s,line=%d,col=%d,title=%s::%s\n",
+			ghaEscapeProp(filepath.ToSlash(wn.File)), wn.Line, wn.Col,
+			ghaEscapeProp(wn.Code.String()+" deprecated key"), ghaEscapeData(wn.Message))
 	}
 	fmt.Fprintf(&b, "::notice title=atago::%s\n", ghaEscapeData(fmt.Sprintf(
 		"%s: %d passed, %d failed, %d errored, %d skipped%s%s%s",

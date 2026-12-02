@@ -1,4 +1,4 @@
-"""Unit tests for gen-spec-keys.py's Since resolution.
+"""Unit tests for gen-spec-keys.py's Since resolution and key inventory.
 
 Run from the repository root: python3 -m unittest website/tools/test_gen_spec_keys.py
 (schema_parity_test.go runs it as part of `go test`).
@@ -36,6 +36,26 @@ class SinceTest(unittest.TestCase):
 
     def test_without_any_tag_a_stamp_is_kept(self):
         self.assertEqual(gen.since("x.y", {}, {"x.y": "v0.1.0"}, None), "v0.1.0")
+
+
+class ExtractPathsTest(unittest.TestCase):
+    def test_a_mixin_lends_its_keys_to_each_definition_that_lists_it(self):
+        schema = {"$defs": {
+            "shared": {"$comment": "mixin: shared keys", "properties": {"line": {}, "obj": {"properties": {"x": {}}}}},
+            "stream": {"allOf": [{"$ref": "#/$defs/shared"}], "properties": {"trim": {}}},
+            "pty": {"properties": {"expect": {"allOf": [{"$ref": "#/$defs/shared"}]}}},
+        }}
+        self.assertEqual(gen.extract_paths(schema), {
+            "stream.line", "stream.obj", "stream.obj.x", "stream.trim",
+            "pty.expect", "pty.expect.line", "pty.expect.obj", "pty.expect.obj.x",
+        })
+
+    def test_a_plain_ref_is_not_followed(self):
+        schema = {"$defs": {
+            "a": {"properties": {"k": {}}},
+            "b": {"properties": {"ref": {"$ref": "#/$defs/a"}, "all": {"allOf": [{"$ref": "#/$defs/a"}]}}},
+        }}
+        self.assertEqual(gen.extract_paths(schema), {"a.k", "b.ref", "b.all"})
 
 
 if __name__ == "__main__":

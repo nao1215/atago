@@ -29,7 +29,7 @@ scenarios:
   - name: sha256 digest of a fixed input is exact and stable
     steps:
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: |
             the quick brown fox
       - run:
@@ -94,7 +94,7 @@ scenarios:
   - name: symmetric encryption round-trips and a wrong password fails loudly
     steps:
       - fixture:
-          file: secret.txt
+          path: secret.txt
           content: |
             attack at dawn
       - run:
@@ -148,7 +148,7 @@ scenarios:
   - name: signing with the private key verifies with the public key
     steps:
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: |
             sign me
       - run:
@@ -167,7 +167,7 @@ scenarios:
             contains: Signature Verified Successfully
       # Tampering with the payload must break verification.
       - fixture:
-          file: payload.txt
+          path: payload.txt
           content: |
             sign me (tampered)
       - run:

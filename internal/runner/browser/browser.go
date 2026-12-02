@@ -301,7 +301,7 @@ func buildTasks(actions []spec.CDPAction, workdir string) ([]chromedp.Action[chr
 				return nil, nil, nil, err
 			}
 			if _, statErr := os.Stat(file); statErr != nil {
-				return nil, nil, nil, diag.StepFileUnusable.Errorf("cdp action %d: upload file %q: %w", i, a.Upload.File, statErr)
+				return nil, nil, nil, diag.StepFileUnusable.Errorf("cdp action %d: %w", i, security.Missing("cdp.upload.file", a.Upload.File, security.WorkdirBase, file, statErr))
 			}
 			tasks = append(tasks, chromedp.SetUploadFiles(chromedp.CSS(a.Upload.Selector), []string{file}))
 		case a.Download != nil:

@@ -110,7 +110,7 @@ func validateExitCode(add addFunc, where string, e *spec.ExitCode) {
 // text matchers (contains/not_contains/matches/not_matches) may be combined —
 // they all have to hold — which is the common "output has X but not Y" shape.
 var streamExclusiveMatchers = map[string]bool{
-	"empty": true, "equals": true, "not_equals": true,
+	"empty": true, "equals": true, "equals_bytes": true, "not_equals": true, "not_equals_bytes": true,
 	"permutation_of": true, "subset_of": true,
 	"json_lines": true, "json": true, "yaml": true, "snapshot": true,
 }
@@ -119,7 +119,7 @@ var streamExclusiveMatchers = map[string]bool{
 // order the diagnostic reads them out. TestStreamAssert_EveryMatcherIsNamedInTheDiagnostic
 // walks the struct against it, so a matcher added later cannot fall out of the
 // message that tells an author what they may write.
-const streamMatcherList = "empty/contains/not_contains/matches/not_matches/equals/not_equals/permutation_of/subset_of/json_lines/json/yaml/snapshot"
+const streamMatcherList = "empty/contains/not_contains/matches/not_matches/equals/equals_bytes/not_equals/not_equals_bytes/permutation_of/subset_of/json_lines/json/yaml/snapshot"
 
 func validateStream(add addFunc, where string, s *spec.StreamAssert) {
 	// trim is a store-only selector (#158), not an assertion matcher.
@@ -154,7 +154,7 @@ func validateStream(add addFunc, where string, s *spec.StreamAssert) {
 	validateLineRelation(add, where, "subset_of", s.SubsetOf)
 	validateStringList(add, where, "contains", s.Contains)
 	validateStringList(add, where, "not_contains", s.NotContains)
-	validateContainsOverlap(add, where, s.Contains, s.NotContains)
+	validateContainsOverlap(add, where, s.Contains, s.NotContains, spec.FoldCRLF)
 	if s.Matches != nil && s.NotMatches != nil && *s.Matches == *s.NotMatches {
 		add(diag.ExclusiveKeys, "%s: matches and not_matches are the same pattern %q, so no output can satisfy both", where, *s.Matches)
 	}
@@ -285,15 +285,20 @@ func requireOneOf(add addFunc, where, satisfied, exclusive string, n int) {
 	}
 }
 
-// fileContentMatchers are the file assert's mutually exclusive content matchers:
-// each makes its own claim about the bytes, so two of them on one assert is an
-// authoring mistake.
-const fileContentMatchers = "exists/contains/not_contains/executable/equals/equals_file/json/snapshot/json_lines"
+// fileMatchers names every matcher a file assert may set, in the order the
+// diagnostic reads them out: the attributes, the content matchers it shares with
+// a stream, its own equals_file, and the size bounds.
+const fileMatchers = "exists/executable/mode/" + streamMatcherList + "/equals_file/size/min_size/max_size"
 
-// fileSizeMatchers are the file assert's size bounds. They compose with a
-// content matcher and stand alone (#397), so they satisfy the at-least-one rule
-// without joining the exclusive family.
-const fileSizeMatchers = "size/min_size/max_size"
+// fileWholeContent are the content matchers that pin the whole file, so each
+// is used on its own; the stream's whole-stream matchers plus equals_file.
+func fileWholeContent(m string) bool {
+	return streamExclusiveMatchers[m] || m == "equals_file"
+}
+
+// fileModePattern is an octal permission mode: three digits, or four with the
+// setuid/setgid/sticky digit in front, as fixture.mode takes it.
+var fileModePattern = regexp.MustCompile(`^[0-7]{3,4}$`)
 
 func validateFile(add addFunc, where string, f *spec.FileAssert) {
 	if f.Path == "" {
@@ -303,45 +308,42 @@ func validateFile(add addFunc, where string, f *spec.FileAssert) {
 	if f.Text != nil {
 		add(diag.KeyNotHere, "%s: text is only valid in a store source, not an assertion", where)
 	}
-	n := 0
-	if f.Exists != nil {
-		n++
-	}
-	if f.Contains != nil {
-		n++
-		validateStringList(add, where, "contains", f.Contains)
-	}
-	if f.NotContains != nil {
-		n++
-		validateStringList(add, where, "not_contains", f.NotContains)
-	}
-	if f.Executable != nil {
-		n++
-	}
-	if f.Equals != nil {
-		n++
-	}
+	s := f.Stream()
+	content := s.SetMatchers()
 	if f.EqualsFile != nil {
-		n++
+		content = append(content, "equals_file")
 		if *f.EqualsFile == "" {
 			add(diag.EmptyValue, "%s.equals_file must not be empty", where)
 		}
 	}
-	if f.JSONLines != nil {
-		n++
-		validateJSONLines(add, where+".json_lines", f.JSONLines)
+
+	// Something has to be checked. The size family composes with the rest and
+	// can also stand alone (#397): "the failed run left a zero-byte file" is a
+	// complete claim.
+	if len(content) == 0 && f.Exists == nil && f.Executable == nil && f.Mode == nil && !f.HasSize() {
+		add(diag.ChooseExactlyOne, "%s: must set one of %s", where, fileMatchers)
 	}
-	if len(f.JSON) > 0 {
-		n++
-		validateJSONChecks(add, where+".json", f.JSON)
+	// As on a stream, the text matchers combine and a matcher that pins the
+	// whole content stands alone.
+	var whole []string
+	for _, m := range content {
+		if fileWholeContent(m) {
+			whole = append(whole, m)
+		}
 	}
-	if f.Snapshot != "" {
-		n++
+	if len(whole) > 0 && len(content) > 1 {
+		add(diag.ChooseExactlyOne, "%s: %s cannot be combined with another content matcher (only contains/not_contains/matches/not_matches may be combined)", where, strings.Join(whole, "/"))
+	}
+	// An absent file has no content, no mode, and no size to check.
+	if f.Mode != nil && !fileModePattern.MatchString(*f.Mode) {
+		add(diag.BadFormat, "%s.mode %q is not an octal file mode (e.g. \"0644\")", where, *f.Mode)
+	}
+	if f.Exists != nil && !*f.Exists && (len(content) > 0 || f.Executable != nil || f.Mode != nil) {
+		add(diag.ChooseExactlyOne, "%s: exists: false cannot be combined with another matcher — an absent file has nothing else to check", where)
 	}
 
-	// The size family composes with the content matchers and can also stand
-	// alone (#397): "the failed run left a zero-byte file" is a complete claim.
-	// So it satisfies the at-least-one rule without joining the one-of family.
+	validateFileMatcherValues(add, where, f)
+
 	if f.HasSize() {
 		validateSizeBounds(add, where, f.Size, f.MinSize, f.MaxSize)
 		// A size bound has to stat a regular file; `exists: false` demands there
@@ -353,23 +355,54 @@ func validateFile(add addFunc, where string, f *spec.FileAssert) {
 		if f.Snapshot != "" {
 			add(diag.ExclusiveKeys, "%s: size/min_size/max_size cannot be combined with snapshot — a snapshot already pins every byte", where)
 		}
-		if n > 1 {
-			add(diag.ChooseExactlyOne, "%s: must set exactly one of %s", where, fileContentMatchers)
-		}
-	} else {
-		requireOneOf(add, where, strings.TrimSuffix(fileContentMatchers, "/json_lines")+"/"+fileSizeMatchers+"/json_lines", fileContentMatchers, n)
 	}
 
-	// A count bound counts the single `contains` substring (#396). A file assert
-	// has no `matches`, so contains is the only countable matcher here.
+	// A count bound counts the single `contains` substring or `matches`
+	// pattern (#396), with the stream's rules.
 	if f.HasCount() {
-		validateCountBounds(add, where, f.Count, f.MinCount, f.MaxCount)
-		switch {
-		case f.Contains == nil:
-			add(diag.KeyNeedsAnother, "%s: count/min_count/max_count need a contains matcher to count", where)
-		case len(f.Contains) > 1:
-			add(diag.ExclusiveKeys, "%s: count applies to one substring; contains lists %d (write one assert per substring)", where, len(f.Contains))
-		}
+		validateStreamCount(add, where, s, content)
+	}
+
+	if f.Line != nil {
+		validateFileLine(add, where, f, len(content) > 0)
+	}
+}
+
+// validateFileMatcherValues checks the value each content matcher of a file
+// assertion is given, as validateStream does for a stream.
+func validateFileMatcherValues(add addFunc, where string, f *spec.FileAssert) {
+	validateJSONLines(add, where+".json_lines", f.JSONLines)
+	validateJSONChecks(add, where+".json", f.JSON)
+	validateJSONChecks(add, where+".yaml", f.YAML)
+	if f.Matches != nil {
+		validateRegexp(add, where, "matches", *f.Matches)
+	}
+	if f.NotMatches != nil {
+		validateRegexp(add, where, "not_matches", *f.NotMatches)
+	}
+	validateLineRelation(add, where, "permutation_of", f.PermutationOf)
+	validateLineRelation(add, where, "subset_of", f.SubsetOf)
+	validateStringList(add, where, "contains", f.Contains)
+	validateStringList(add, where, "not_contains", f.NotContains)
+	validateContainsOverlap(add, where, f.Contains, f.NotContains, literal)
+	if f.Matches != nil && f.NotMatches != nil && *f.Matches == *f.NotMatches {
+		add(diag.ExclusiveKeys, "%s: matches and not_matches are the same pattern %q, so no content can satisfy both", where, *f.Matches)
+	}
+}
+
+// validateFileLine checks a file assertion's line selector.
+func validateFileLine(add addFunc, where string, f *spec.FileAssert, hasContent bool) {
+	if *f.Line < 1 {
+		add(diag.OutOfRange, "%s.line must be >= 1 (got %d)", where, *f.Line)
+	}
+	// line narrows the content to one line, so it only composes with the
+	// matchers that read text — json/yaml/snapshot and a whole-file
+	// comparison read the whole document.
+	if f.JSONLines != nil || len(f.JSON) > 0 || len(f.YAML) > 0 || f.Snapshot != "" || f.EqualsFile != nil {
+		add(diag.ExclusiveKeys, "%s.line cannot be combined with json/yaml/snapshot/equals_file (use contains/matches/equals/empty)", where)
+	}
+	if !hasContent {
+		add(diag.KeyNeedsAnother, "%s.line selects a line for a content matcher, but none is set", where)
 	}
 }
 
@@ -423,22 +456,35 @@ func validateJSON(add addFunc, where string, j *spec.JSONAssert) {
 			add(diag.NegativeValue, "%s.length must be >= 0 (got %d); no array, object, or string has a negative length", where, *j.Length)
 		}
 	}
-	if j.Gt != nil {
-		n++
+	// A lower and an upper bound together are one matcher, a range; two lower
+	// or two upper bounds are not.
+	lower, upper := countBools(j.Gt != nil, j.Gte != nil), countBools(j.Lt != nil, j.Lte != nil)
+	switch {
+	case lower > 1:
+		add(diag.ChooseExactlyOne, "%s: gt and gte cannot be combined; set one lower bound", where)
+	case upper > 1:
+		add(diag.ChooseExactlyOne, "%s: lt and lte cannot be combined; set one upper bound", where)
 	}
-	if j.Gte != nil {
-		n++
-	}
-	if j.Lt != nil {
-		n++
-	}
-	if j.Lte != nil {
+	if lower > 0 || upper > 0 {
 		n++
 	}
 	if j.Exists != nil {
 		n++
 	}
-	requireExactlyOne(add, where, "equals/matches/length/gt/gte/lt/lte/exists", n)
+	requireExactlyOne(add, where, "equals/matches/length/gt/gte/lt/lte/exists (a lower and an upper bound may be combined)", n)
+	if j.Gt != nil && j.Lt != nil && *j.Gt >= *j.Lt || j.Gt != nil && j.Lte != nil && *j.Gt >= *j.Lte ||
+		j.Gte != nil && j.Lt != nil && *j.Gte >= *j.Lt || j.Gte != nil && j.Lte != nil && *j.Gte > *j.Lte {
+		add(diag.EmptyInterval, "%s: the bounds %s leave no value, so nothing can satisfy them", where, boundsText(j))
+	}
+}
+
+// boundsText renders a json check's bounds for a message.
+func boundsText(j *spec.JSONAssert) string {
+	parts := []string{}
+	for _, b := range j.Bounds() {
+		parts = append(parts, fmt.Sprintf("%s %v", b.Symbol, b.Value))
+	}
+	return strings.Join(parts, " and ")
 }
 
 // validateStringList rejects an explicitly-empty contains/not_contains list
@@ -471,23 +517,30 @@ func validateStringList(add addFunc, where, key string, l spec.StringList) {
 // and the engine different answers for a spec authored in a CRLF editor.
 // `contains: [abc]` against `not_contains: [abcd]` is satisfiable and keeps
 // loading.
-func validateContainsOverlap(add addFunc, where string, contains, notContains []string) {
+//
+// norm is how the matchers compare: spec.FoldCRLF where the target's line
+// endings are normalized, literal for a file, which is compared as written
+// (there "\n" and "\r\n" are different needles and can both hold).
+func validateContainsOverlap(add addFunc, where string, contains, notContains []string, norm func(string) string) {
 	if len(contains) == 0 || len(notContains) == 0 {
 		return
 	}
 	forbidden := make(map[string]bool, len(notContains))
 	for _, s := range notContains {
-		forbidden[spec.FoldCRLF(s)] = true
+		forbidden[norm(s)] = true
 	}
 	reported := map[string]bool{}
 	for _, s := range contains {
-		folded := spec.FoldCRLF(s)
+		folded := norm(s)
 		if forbidden[folded] && !reported[folded] {
 			reported[folded] = true
 			add(diag.ExclusiveKeys, "%s: contains and not_contains both list %q, so nothing can satisfy the assertion", where, s)
 		}
 	}
 }
+
+// literal compares a matcher value as written.
+func literal(s string) string { return s }
 
 // validateRegexp rejects an empty pattern and an uncompilable one for a
 // matches/not_matches matcher. An empty regexp matches everything, so `matches:

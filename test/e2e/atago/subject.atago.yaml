@@ -13,13 +13,13 @@ scenarios:
       os: windows   # the stand-in build command is POSIX
     steps:
       - fixture:
-          file: src/mytool
+          path: src/mytool
           mode: "0755"
           content: |
             #!/bin/sh
             echo "mytool ${MARK:-plain}"
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -28,7 +28,7 @@ scenarios:
                 shell: true
                 command: "cp src/mytool $${artifact} && chmod +x $${artifact}"
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -54,19 +54,19 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/mytool
+          path: src/mytool
           mode: "0755"
           content: |
             #!/bin/sh
             echo "mytool ${MARK:-plain}"
       - fixture:
-          file: src/alt
+          path: src/alt
           mode: "0755"
           content: |
             #!/bin/sh
             echo "mytool profiled"
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -85,7 +85,7 @@ scenarios:
                 env:
                   MARK: "ignored-by-alt"
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -114,13 +114,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/mytool
+          path: src/mytool
           mode: "0755"
           content: |
             #!/bin/sh
             echo "mytool ${MARK:-plain}"
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -134,7 +134,7 @@ scenarios:
                   # The coverage recipe's shape: GOCOVERDIR: "${env:GOCOVERDIR}".
                   MARK: "$${env:ATAGO_E2E_HOST_MARK}/unit"
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -169,13 +169,13 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: src/mytool
+          path: src/mytool
           mode: "0755"
           content: |
             #!/bin/sh
             echo ok
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -188,7 +188,7 @@ scenarios:
                 env:
                   GOCOVERDIR: "/tmp"
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -212,7 +212,7 @@ scenarios:
       os: windows   # Windows has no execute bit
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -221,7 +221,7 @@ scenarios:
                 shell: true
                 command: "echo not-a-program > $${artifact}"
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -245,7 +245,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -254,7 +254,7 @@ scenarios:
                 shell: true
                 command: "echo BUILD-BROKE >&2; exit 3"
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -282,7 +282,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -290,7 +290,7 @@ scenarios:
               build:
                 command: "true"
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -312,12 +312,12 @@ scenarios:
   - name: a manifest with no subject leaves the run untouched
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             env:
               JUST_ENV: "1"
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -345,13 +345,13 @@ scenarios:
       # source path to resolve. The command is a YAML folded scalar (>-),
       # which reaches the shell as one line.
       - fixture:
-          file: repo/src/mytool
+          path: repo/src/mytool
           mode: "0755"
           content: |
             #!/bin/sh
             echo "mytool built from the repository root"
       - fixture:
-          file: repo/test/e2e/atago.project.yaml
+          path: repo/test/e2e/atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -365,7 +365,7 @@ scenarios:
                   cp src/mytool $${artifact} &&
                   chmod +x $${artifact}
       - fixture:
-          file: repo/test/e2e/spec.atago.yaml
+          path: repo/test/e2e/spec.atago.yaml
           content: |
             version: "1"
             suite: {name: inner}
@@ -387,7 +387,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: atago.project.yaml
+          path: atago.project.yaml
           content: |
             subject:
               name: mytool
@@ -397,7 +397,7 @@ scenarios:
                 timeout: 1s
                 command: "sleep 30"
       - fixture:
-          file: spec.atago.yaml
+          path: spec.atago.yaml
           content: |
             version: "1"
             suite: {name: inner}

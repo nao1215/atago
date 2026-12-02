@@ -12,7 +12,7 @@ scenarios:
   - name: a grpc runner without a target fails validation (exit 2)
     steps:
       - fixture:
-          file: badgrpc.atago.yaml
+          path: badgrpc.atago.yaml
           content: |
             version: "1"
             suite:
@@ -36,7 +36,7 @@ scenarios:
   - name: a grpc step naming an undeclared runner fails validation (exit 2)
     steps:
       - fixture:
-          file: norunner.atago.yaml
+          path: norunner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -62,7 +62,7 @@ scenarios:
   - name: an unreachable server is a connection failure, not a reflection question
     steps:
       - fixture:
-          file: dead.atago.yaml
+          path: dead.atago.yaml
           content: |
             version: "1"
             suite:

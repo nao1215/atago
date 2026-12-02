@@ -20,7 +20,7 @@ scenarios:
   - name: an unlisted exit code fails and the output lists the set
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -44,7 +44,7 @@ scenarios:
   - name: mixing not and in is a load-time error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -69,7 +69,7 @@ scenarios:
   - name: an empty in list is a load-time error
     steps:
       - fixture:
-          file: empty.atago.yaml
+          path: empty.atago.yaml
           content: |
             version: "1"
             suite:

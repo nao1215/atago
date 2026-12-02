@@ -135,7 +135,7 @@ scenarios:
   - name: read fixture
     steps:
       - fixture:
-          file: greeting.txt
+          path: greeting.txt
           content: "hi there"
       - run: {shell: true, command: `+catCmd()+` greeting.txt}
       - assert:
@@ -169,7 +169,7 @@ scenarios:
   - name: runner cwd relocates the step
     steps:
       - fixture:
-          file: sub/here.txt
+          path: sub/here.txt
           content: found-me
       - run: {shell: true, runner: local, command: `+catCmd()+` here.txt}
       - assert:
@@ -212,28 +212,28 @@ runners:
 scenarios:
   - name: runner cwd beats defaults.run.cwd
     steps:
-      - fixture: {file: from-defaults/who.txt, content: defaults}
-      - fixture: {file: from-runner/who.txt, content: runner}
-      - fixture: {file: from-step/who.txt, content: step}
+      - fixture: {path: from-defaults/who.txt, content: defaults}
+      - fixture: {path: from-runner/who.txt, content: runner}
+      - fixture: {path: from-step/who.txt, content: step}
       - run: {runner: located, command: `+catCmd()+` who.txt}
       - assert: {exit_code: 0, stdout: {contains: runner}}
   - name: step cwd beats both
     steps:
-      - fixture: {file: from-defaults/who.txt, content: defaults}
-      - fixture: {file: from-runner/who.txt, content: runner}
-      - fixture: {file: from-step/who.txt, content: step}
+      - fixture: {path: from-defaults/who.txt, content: defaults}
+      - fixture: {path: from-runner/who.txt, content: runner}
+      - fixture: {path: from-step/who.txt, content: step}
       - run: {runner: located, cwd: from-step, command: `+catCmd()+` who.txt}
       - assert: {exit_code: 0, stdout: {contains: step}}
   - name: defaults apply when no runner names a cwd
     steps:
-      - fixture: {file: from-defaults/who.txt, content: defaults}
-      - fixture: {file: from-runner/who.txt, content: runner}
+      - fixture: {path: from-defaults/who.txt, content: defaults}
+      - fixture: {path: from-runner/who.txt, content: runner}
       - run: {command: `+catCmd()+` who.txt}
       - assert: {exit_code: 0, stdout: {contains: defaults}}
   - name: defaults apply when the named runner declares no cwd
     steps:
-      - fixture: {file: from-defaults/who.txt, content: defaults}
-      - fixture: {file: from-runner/who.txt, content: runner}
+      - fixture: {path: from-defaults/who.txt, content: defaults}
+      - fixture: {path: from-runner/who.txt, content: runner}
       - run: {runner: bare, command: `+catCmd()+` who.txt}
       - assert: {exit_code: 0, stdout: {contains: defaults}}
 `)
@@ -1018,7 +1018,7 @@ scenarios:
 func TestExtractValue_AllBranches(t *testing.T) {
 	t.Parallel()
 
-	jsonSel := &spec.StreamAssert{JSON: spec.JSONChecks{{Path: "$.v"}}}
+	jsonSel := &spec.StoreStream{JSON: spec.JSONChecks{{Path: "$.v"}}}
 	body := []byte(`{"v":"hit"}`)
 
 	httpRes := &runner.Result{IsHTTP: true, Body: body, Header: http.Header{"X-Token": {"abc"}}}
@@ -1087,7 +1087,7 @@ func TestExtractValue_FileNeedsJSONSelector(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "f.json"), []byte(`{"v":1}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	sp := &spec.Store{Name: "x", From: &spec.StoreFrom{File: &spec.FileAssert{Path: "f.json"}}}
+	sp := &spec.Store{Name: "x", From: &spec.StoreFrom{File: &spec.StoreFile{Path: "f.json"}}}
 	_, err := extractValue(sp, &runner.Result{}, dir)
 	if err == nil || !strings.Contains(err.Error(), "needs a json or text selector") {
 		t.Fatalf("want json/text-selector error, got %v", err)
@@ -1098,7 +1098,7 @@ func TestExtractValue_FileNeedsJSONSelector(t *testing.T) {
 // matches, nor trim is a clean error.
 func TestExtractStream_NoSelector(t *testing.T) {
 	t.Parallel()
-	_, err := extractStream(&spec.StreamAssert{}, []byte("data"))
+	_, err := extractStream(&spec.StoreStream{}, []byte("data"))
 	if err == nil || !strings.Contains(err.Error(), "json, matches, or trim") {
 		t.Fatalf("want selector error, got %v", err)
 	}
@@ -1665,7 +1665,7 @@ scenarios:
   - name: leading fixture fails
     steps:
       - fixture:
-          file: config.txt
+          path: config.txt
           from: this-source-does-not-exist.txt
       - run:
           shell: true

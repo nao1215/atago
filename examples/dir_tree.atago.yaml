@@ -26,13 +26,13 @@ scenarios:
   - name: a scaffolded tree is pinned by one snapshot line
     steps:
       - fixture:
-          file: site/hugo.toml
+          path: site/hugo.toml
           content: "baseURL = 'https://example.org/'\n"
       - fixture:
-          file: site/content/posts/hello.md
+          path: site/content/posts/hello.md
           content: "# hello\n"
       - fixture:
-          file: site/debug.log
+          path: site/debug.log
           content: "noise that must not churn the golden\n"
       # One line replaces a whole ladder of per-level dir asserts.
       - assert:
@@ -44,10 +44,10 @@ scenarios:
   - name: recursive matchers walk the whole tree
     steps:
       - fixture:
-          file: out/a/deep/nested.md
+          path: out/a/deep/nested.md
           content: "nested\n"
       - fixture:
-          file: out/top.txt
+          path: out/top.txt
           content: "top\n"
       - assert:
           dir:

@@ -47,4 +47,7 @@ type ScreenImageRegion struct {
 	After    string `yaml:"after"`
 	Before   string `yaml:"before"`
 	MinCount int    `yaml:"min_count"`
+	// MaxCount caps the pictures each block may hold, inclusively, so a block
+	// that draws its thumbnail twice is caught as well as one that draws none.
+	MaxCount *int `yaml:"max_count,omitempty"`
 }

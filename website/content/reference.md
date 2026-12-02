@@ -58,6 +58,72 @@ Every key a spec file accepts, from the committed [JSON Schema](https://github.c
 
 All keys belong to spec format version `1`, the only one so far, so every spec starts with `version: "1"`. Since is the atago release that introduced the key (`unreleased` means merged to main but not yet tagged).
 
+### Relative paths
+
+A relative path resolves against one of two directories, and the key says which. What the spec author commits sits beside the spec; what the command under test reads or writes sits in the scenario's workdir.
+
+| Resolves against | Keys |
+| --- | --- |
+| The spec file's directory (committed inputs and goldens) | `fixture.from`, `snapshot`, `image.similar_to` (falling back to the workdir), mock route `body_file` |
+| The scenario workdir (what the run produced) | `fixture.path`, `file.path`, `file.equals_file`, `dir.path`, `image.path`, `pdf.path`, `run.cwd`, `run.stdin.file`, `http.body_file`, `cdp` `upload.file`, `service.ready.file`, `json_lines.set.file` |
+
+So `fixture.from: testdata/in.csv` copies a committed file into the workdir, while `file.equals_file: in.csv` compares against a file in the workdir, such as one a fixture wrote there. The two keys keep different names because they read from different places. `body_file` is the one key that reads from either: an `http` step sends a workdir file, and a mock route serves a file beside the spec. When a relative path names no file, the error says which directory it resolved against and the path atago tried, and points at a file of that name in the other directory.
+
+### Keys that keep different names
+
+Some keys look alike across blocks and keep different names on purpose. Writing one where the other belongs is refused with a hint that names the right key.
+
+| Keys | Why they differ |
+| --- | --- |
+| `run.stdin.file`, `cdp` `upload.file`, `service.ready.file` | `file` picks the kind of source or check, next to `base64`, `log`, `store`, or `delay`. It is not `path`. |
+| `pty` `repeat.count`/`max_count`; `retry.times`; `send.times` | a repeat counts iterations (`count`, or `max_count` with `until`), as the min/max range keys do; a retry and a key press count repetitions with `times`. |
+| `json` `length`; `dir` and `screen.images` `count` | `length` measures a JSON array, object, or string; `count` counts entries, images, or matcher occurrences. |
+| runner `base_url` (http), `target` (grpc), `host` (ssh) | each protocol's own word for its address. |
+| `rows` | under `assert`, a `query` result as JSON; on a `pty` step, the terminal height. |
+| `text` | on a `cdp` action, captures an element's text; on `pdf`, the extracted text; on `store.from.file`, the whole file. |
+| `fixture.from`; `json_lines.set.from` | a fixture copies a file beside the spec; a set takes inline values. |
+
+### Range keys
+
+Bounds come in two families, chosen by what is bounded:
+
+- A count of things (`count`, `size`, the width and height of an image, the pages of a PDF, the entries of a directory, recorded images) is bounded with `min_*` and `max_*`. Both are inclusive: `min_count: 2` allows 2.
+- A compared value (a `json` or `yaml` number, a `duration`) is bounded with `gt`, `gte`, `lt`, and `lte`, so the author chooses whether the bound itself is allowed.
+
+In either family a lower and an upper bound may be set together to bound a range, for example `{path: $.ms, gte: 10, lt: 500}` or `{min_count: 1, max_count: 3}`. Two lower bounds or two upper bounds are refused.
+
+### Deprecated keys
+
+A key that is renamed keeps its old spelling as a deprecated alias. A deprecated key keeps working, with the same meaning, at least until atago v1.0.0. Using one prints a warning (ATG2109) and never changes a result or an exit code.
+
+The warning goes to standard error once for each place the key is written, as `file:line:col: warning: ATG2109: "old" is deprecated; use "new" instead`, and under `--ci` too it stays a warning. The machine reports carry it as well: `warnings` in the JSON report, a `::warning` annotation on the line in `gha`, a `#` comment in `tap`, and the suite's `system-err` in `junit`. `atago explain` and `atago doc` name each deprecated key a spec uses, with its replacement. In the tables below, a deprecated key is marked **Deprecated** and its description names the key to use instead.
+
+| Deprecated key | Use instead | Deprecated in |
+| --- | --- | --- |
+| `fixture.file` → `path` | `path` | v0.31.0 |
+
+A key can also keep its name and change what it does at v1.0.0. Until then it works as it always did and warns the same way (ATG2109), naming the key that keeps today's meaning:
+
+| Key | Today | From v1.0.0 | To keep today's meaning | Warns since |
+| --- | --- | --- | --- | --- |
+| `file.equals` → `equals_bytes` | compares the bytes exactly | compares with CRLF read as LF and one trailing newline ignored, as `equals` on `stdout` does | `equals_bytes` | v0.31.0 |
+| `file.not_equals` → `not_equals_bytes` | fails only on identical bytes | compares with CRLF read as LF and one trailing newline ignored, so content that differs only in line endings counts as equal and the check fails where it passed before | `not_equals_bytes` | v0.31.0 |
+
+After the change, `equals` and `not_equals` mean the same on every target (`stdout`, `stderr`, `body`, `file`, ...), and `equals_bytes` and `not_equals_bytes` are the byte-exact comparisons on every target. `equals_file`, which compares two files, stays byte-exact.
+
+### Matchers that say little
+
+`rows` (a `query` result) and `message` (a `grpc` response) always hold one JSON document on one line, `[]` or `{}` when nothing came back. A few stream matchers have nothing to check there, and writing one prints a warning (ATG2110) the same way a deprecated key does; the assertion still runs as written.
+
+| Matcher on `rows` or `message` | Why it says little | Write instead |
+| --- | --- | --- |
+| `line` | the document is one line | `json: [{path: ...}]` |
+| `empty` | never empty, so `empty: true` cannot pass and `empty: false` always does | `json: [{path: $, length: 0}]` |
+| `permutation_of`, `subset_of` | they compare lines, and there is one, so they act as `equals` | `json`, or `equals` |
+| `json_lines` | one document, not JSON Lines | `json` |
+
+`value` is not checked: a `cdp` `text` action captures plain text, where every matcher has something to say.
+
 {{< spec-reference >}}
 
 ## Directory manifest

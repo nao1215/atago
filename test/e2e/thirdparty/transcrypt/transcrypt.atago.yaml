@@ -74,7 +74,7 @@ scenarios:
       - assert:
           file:
             path: .gitattributes
-            equals: |
+            equals_bytes: |
               #pattern  filter=crypt diff=crypt merge=crypt
       - run:
           command: git config --get transcrypt.cipher
@@ -103,15 +103,15 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: .gitattributes
+          path: .gitattributes
           content: |
             secret.txt filter=crypt diff=crypt merge=crypt
       - fixture:
-          file: secret.txt
+          path: secret.txt
           content: |
             api_key = not-a-real-key
       - fixture:
-          file: public.txt
+          path: public.txt
           content: |
             nothing secret here
       - run:
@@ -123,7 +123,7 @@ scenarios:
           # The file on disk is the file you edit.
           file:
             path: secret.txt
-            equals: |
+            equals_bytes: |
               api_key = not-a-real-key
       - run:
           command: git show HEAD:secret.txt
@@ -211,15 +211,15 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: .gitattributes
+          path: .gitattributes
           content: |
             *.secret filter=crypt diff=crypt merge=crypt
       - fixture:
-          file: first.secret
+          path: first.secret
           content: |
             the same content
       - fixture:
-          file: second.secret
+          path: second.secret
           content: |
             the same content
       - run:

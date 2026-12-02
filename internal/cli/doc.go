@@ -63,12 +63,14 @@ func docCmd(args []string, stdout, stderr io.Writer) int {
 	}
 
 	sources := make([]docgen.Source, 0, len(paths))
+	warn := newSpecWarnings(stderr)
 	for _, p := range paths {
 		s, lerr := loader.Load(p)
 		if lerr != nil {
 			fmt.Fprintf(stderr, "%v\n", lerr)
 			return ExitParse
 		}
+		warn.report(s)
 		sources = append(sources, docgen.Source{Path: p, Spec: s})
 	}
 

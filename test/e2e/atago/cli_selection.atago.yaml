@@ -14,7 +14,7 @@ scenarios:
   - name: filter selects by a name substring
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: &inner |
             version: "1"
             suite: {name: inner}
@@ -42,7 +42,7 @@ scenarios:
 
   - name: filter is OR across a comma-separated list
     steps:
-      - fixture: {file: inner.atago.yaml, content: *inner}
+      - fixture: {path: inner.atago.yaml, content: *inner}
       - run: {command: "${atago} run --ci --report json --filter alpha,beta inner.atago.yaml"}
       - assert:
           exit_code: 0
@@ -57,7 +57,7 @@ scenarios:
 
   - name: tag selects scenarios carrying the tag
     steps:
-      - fixture: {file: inner.atago.yaml, content: *inner}
+      - fixture: {path: inner.atago.yaml, content: *inner}
       - run: {command: "${atago} run --ci --report json --tag fast inner.atago.yaml"}
       - assert:
           exit_code: 0
@@ -72,7 +72,7 @@ scenarios:
 
   - name: a repeated tag flag is OR
     steps:
-      - fixture: {file: inner.atago.yaml, content: *inner}
+      - fixture: {path: inner.atago.yaml, content: *inner}
       - run: {command: "${atago} run --ci --report json --tag fast --tag slow inner.atago.yaml"}
       - assert:
           exit_code: 0
@@ -83,7 +83,7 @@ scenarios:
 
   - name: skip-tag removes scenarios carrying the tag
     steps:
-      - fixture: {file: inner.atago.yaml, content: *inner}
+      - fixture: {path: inner.atago.yaml, content: *inner}
       - run: {command: "${atago} run --ci --report json --skip-tag slow inner.atago.yaml"}
       - assert:
           exit_code: 0
@@ -98,7 +98,7 @@ scenarios:
 
   - name: tag and skip-tag compose as selected minus skipped
     steps:
-      - fixture: {file: inner.atago.yaml, content: *inner}
+      - fixture: {path: inner.atago.yaml, content: *inner}
       - run: {command: "${atago} run --ci --report json --tag fast --skip-tag slow inner.atago.yaml"}
       - assert:
           exit_code: 0
@@ -113,7 +113,7 @@ scenarios:
 
   - name: an empty filter selection fails under --ci with a substring hint
     steps:
-      - fixture: {file: inner.atago.yaml, content: *inner}
+      - fixture: {path: inner.atago.yaml, content: *inner}
       # Under --ci an empty selection is a hard config error (exit 3): a typo'd
       # --filter must not silently disable the whole suite. The json report still
       # renders (0 selected), but the exit code and stderr flag the mistake.
@@ -130,7 +130,7 @@ scenarios:
 
   - name: an empty tag selection fails under --ci and names the exact-tag rule
     steps:
-      - fixture: {file: inner.atago.yaml, content: *inner}
+      - fixture: {path: inner.atago.yaml, content: *inner}
       # Tags match EXACTLY, so the note must say so and point at `atago list`,
       # never repeat the --filter substring wording.
       - run: {command: "${atago} run --ci --report json --tag no_such_tag inner.atago.yaml"}
@@ -143,7 +143,7 @@ scenarios:
 
   - name: without --ci an empty selection only warns and still exits zero
     steps:
-      - fixture: {file: inner.atago.yaml, content: *inner}
+      - fixture: {path: inner.atago.yaml, content: *inner}
       - run: {command: "${atago} run --report json --filter no_such_name inner.atago.yaml"}
       - assert:
           exit_code: 0

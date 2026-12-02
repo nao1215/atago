@@ -18,7 +18,7 @@ scenarios:
       SQLY_HISTORY_DB_PATH: "${workdir}/missing/history.db"
     steps:
       - fixture: &actor
-          file: actor.csv
+          path: actor.csv
           content: |
             actor
             Adam Sandler
@@ -53,7 +53,7 @@ scenarios:
       SQLY_HISTORY_DB_PATH: "${workdir}/h.db"
     steps:
       - fixture: &user
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -63,7 +63,7 @@ scenarios:
           command: sqly --sql "SELECT 1" user.csv
       # Make the seeded DB read-only (mode-only fixture modifies the existing file).
       - fixture:
-          file: h.db
+          path: h.db
           mode: "0444"
       - run:
           command: sqly --sql "SELECT user_name FROM user ORDER BY identifier LIMIT 1" user.csv
@@ -79,7 +79,7 @@ scenarios:
       - run:
           command: sqly --sql "SELECT 1" user.csv
       - fixture:
-          file: h.db
+          path: h.db
           mode: "0444"
       - run:
           command: sqly --inspect user.csv
@@ -99,7 +99,7 @@ scenarios:
       - run:
           command: sqly --sql "SELECT 1" user.csv
       - fixture:
-          file: h.db
+          path: h.db
           mode: "0444"
       - run:
           command: sqly user.csv

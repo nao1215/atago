@@ -15,7 +15,7 @@ import (
 // walker's Decides test until the author either wires the walker or records a
 // reasoned exception — the decision the walk-forgetting bugs all skipped.
 var stepSpecimens = map[StepKind]*Step{
-	StepFixture: {Fixture: &Fixture{File: "seed-${probe}.txt", Content: "token=${env:PROBE_ENV}"}},
+	StepFixture: {Fixture: &Fixture{Path: "seed-${probe}.txt", Content: "token=${env:PROBE_ENV}"}},
 	StepRun:     {Run: &Run{Command: "tool --who ${probe} --token ${env:PROBE_ENV}", StdoutTo: "run-out.txt"}},
 	StepHTTP:    {HTTP: &HTTP{Runner: "api", Method: "GET", Path: "/v1/${probe}?t=${env:PROBE_ENV}", BodyTo: "resp.bin"}},
 	StepQuery:   {Query: &Query{Runner: "db", SQL: "SELECT ${probe}, '${env:PROBE_ENV}'"}},
@@ -28,7 +28,7 @@ var stepSpecimens = map[StepKind]*Step{
 		Stdout: &StreamAssert{Contains: StringList{"${probe}", "${env:PROBE_ENV}"}},
 		File:   &FileAssert{Path: "made.txt", Exists: boolp(true)},
 	}},
-	StepStore:      {Store: &Store{Name: "v", From: &StoreFrom{File: &FileAssert{Path: "${probe}-${env:PROBE_ENV}.json", Text: boolp(true)}}}},
+	StepStore:      {Store: &Store{Name: "v", From: &StoreFrom{File: &StoreFile{Path: "${probe}-${env:PROBE_ENV}.json", Text: boolp(true)}}}},
 	StepService:    {Service: &Service{Name: "svc", Command: "serve ${probe} ${env:PROBE_ENV}"}},
 	StepPTY:        {PTY: &PTY{Command: "repl ${probe} ${env:PROBE_ENV}"}},
 	StepSignal:     {Signal: &Signal{Service: "${probe}-${env:PROBE_ENV}", Signal: "TERM"}},

@@ -9,7 +9,7 @@ scenarios:
       # A tiny, uncompressed PDF written as an input fixture. atago's PDF
       # inspector is black-box and lenient (no xref required).
       - fixture:
-          file: report.pdf
+          path: report.pdf
           content: |
             %PDF-1.4
             1 0 obj
@@ -51,7 +51,7 @@ scenarios:
   - name: a non-pdf file fails the pdf target
     steps:
       - fixture:
-          file: notpdf.txt
+          path: notpdf.txt
           content: "just text"
       - run:
           command: ${atago} version
@@ -65,7 +65,7 @@ scenarios:
   - name: metadata is found inside a compressed object stream
     steps:
       - fixture:
-          file: objstm.atago.yaml
+          path: objstm.atago.yaml
           content: |
             version: "1"
             suite: {name: objstm}
@@ -73,7 +73,7 @@ scenarios:
               - name: the title lives in a Flate-compressed object stream
                 steps:
                   - fixture:
-                      file: compressed.pdf
+                      path: compressed.pdf
                       base64: JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvUGFnZSA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvT2JqU3RtIC9OIDEgL0ZpcnN0IDAgL0ZpbHRlciAvRmxhdGVEZWNvZGUgL0xlbmd0aCA1MCA+PgpzdHJlYW0KeJyzsdEPySzJSdVwzs8tKEotLk5NUQALaOo7lpZk5BdpBJcUpSbmKkB4mnZ2AMDhEaAKZW5kc3RyZWFtCmVuZG9iagp0cmFpbGVyCjw8IC9Sb290IDEgMCBSID4+CiUlRU9GCg==
                   - run: {command: echo produced}
                   - assert:
@@ -92,7 +92,7 @@ scenarios:
   - name: a wrong expectation still fails against compressed metadata
     steps:
       - fixture:
-          file: wrongmeta.atago.yaml
+          path: wrongmeta.atago.yaml
           content: |
             version: "1"
             suite: {name: wrongmeta}
@@ -100,7 +100,7 @@ scenarios:
               - name: the title is not what the spec claims
                 steps:
                   - fixture:
-                      file: compressed.pdf
+                      path: compressed.pdf
                       base64: JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvUGFnZSA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvT2JqU3RtIC9OIDEgL0ZpcnN0IDAgL0ZpbHRlciAvRmxhdGVEZWNvZGUgL0xlbmd0aCA1MCA+PgpzdHJlYW0KeJyzsdEPySzJSdVwzs8tKEotLk5NUQALaOo7lpZk5BdpBJcUpSbmKkB4mnZ2AMDhEaAKZW5kc3RyZWFtCmVuZG9iagp0cmFpbGVyCjw8IC9Sb290IDEgMCBSID4+CiUlRU9GCg==
                   - run: {command: echo produced}
                   - assert:
@@ -122,7 +122,7 @@ scenarios:
   - name: a stream that ends without a newline does not swallow the next object
     steps:
       - fixture:
-          file: nonewline.atago.yaml
+          path: nonewline.atago.yaml
           content: |
             version: "1"
             suite: {name: nonewline}
@@ -130,7 +130,7 @@ scenarios:
               - name: both pages contribute their text
                 steps:
                   - fixture:
-                      file: two-pages.pdf
+                      path: two-pages.pdf
                       base64: JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvUGFnZSA+PgplbmRvYmoKMiAwIG9iago8PCAvRmlsdGVyIC9GbGF0ZURlY29kZSA+PgpzdHJlYW0KeJxzClHQcMssKi5RKEhMT1Uozy9KKdZUCMlScA0BAHn8CLNlbmRzdHJlYW0KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0ZpbHRlciAvRmxhdGVEZWNvZGUgPj4Kc3RyZWFtCniccwpR0AhOTc7PS1EoSExPVSjPL0op1lQIyVJwDQEAgxUJBwplbmRzdHJlYW0KZW5kb2JqCnRyYWlsZXIKPDwgL1Jvb3QgMSAwIFIgPj4KJSVFT0YK
                   - run: {command: echo produced}
                   - assert:

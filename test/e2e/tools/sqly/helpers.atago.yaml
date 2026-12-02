@@ -27,7 +27,7 @@ scenarios:
   - name: .cd changes directory with a relative path and reports it
     steps:
       - fixture:
-          file: testdata/x.csv
+          path: testdata/x.csv
           content: |
             id,name
             1,a
@@ -44,7 +44,7 @@ scenarios:
       HOME: "${workdir}/home"
     steps:
       - fixture:
-          file: home/sqly_tilde.csv
+          path: home/sqly_tilde.csv
           content: |
             id,name
             1,foo
@@ -60,7 +60,7 @@ scenarios:
     env: *home
     steps:
       - fixture:
-          file: home/sqly_tilde.csv
+          path: home/sqly_tilde.csv
           content: |
             id,name
             1,foo
@@ -85,7 +85,7 @@ scenarios:
   - name: keeps --json stdout parseable when .clear precedes a query
     steps:
       - fixture: &user
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -101,7 +101,7 @@ scenarios:
   - name: .import imports a quoted path containing a space as one argument
     steps:
       - fixture:
-          file: "sqly_e2e space.csv"
+          path: "sqly_e2e space.csv"
           content: |
             id,name
             1,foo

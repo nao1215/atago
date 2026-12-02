@@ -36,7 +36,7 @@ scenarios:
   - name: not_equals fails the inner spec when the text matches exactly
     steps:
       - fixture:
-          file: ne.atago.yaml
+          path: ne.atago.yaml
           content: |
             version: "1"
             suite:

@@ -11,7 +11,7 @@ scenarios:
   - name: reports per-column data quality as JSON
     steps:
       - fixture: &messy
-          file: messy.csv
+          path: messy.csv
           content: |
             id,score,note
             1,10, hi
@@ -47,7 +47,7 @@ scenarios:
     steps:
       - fixture: *messy
       - fixture:
-          file: orders.csv
+          path: orders.csv
           content: |
             oid,amount
             1,9.99
@@ -64,7 +64,7 @@ scenarios:
   - name: emits a human-readable summary with --profile-format text
     steps:
       - fixture:
-          file: orders.csv
+          path: orders.csv
           content: |
             oid,amount
             1,9.99
@@ -79,7 +79,7 @@ scenarios:
   - name: counts a blank string as a distinct value in JSON output
     steps:
       - fixture: &blank
-          file: blank.csv
+          path: blank.csv
           content: |
             id,v
             x,
@@ -104,7 +104,7 @@ scenarios:
   - name: flags a padded null-like placeholder and its whitespace together
     steps:
       - fixture:
-          file: nullspace.csv
+          path: nullspace.csv
           content: |
             v
             " NULL "
@@ -119,7 +119,7 @@ scenarios:
   - name: warns only about whitespace for a padded ordinary value
     steps:
       - fixture:
-          file: padded.csv
+          path: padded.csv
           content: |
             v
             " hello "
@@ -135,7 +135,7 @@ scenarios:
   - name: counts comma-formatted numerals as numeric, matching table-mode
     steps:
       - fixture: &commas
-          file: commas.csv
+          path: commas.csv
           content: |
             amount
             "1,000"

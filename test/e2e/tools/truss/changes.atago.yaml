@@ -19,7 +19,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: in.png
+          path: in.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==
       - run:
           command: truss convert in.png -o out.jpg
@@ -45,7 +45,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: in.png
+          path: in.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==
       - run:
           command: truss convert in.png -o thumb.webp --format webp

@@ -17,7 +17,7 @@ scenarios:
   - name: "--json renders results as a JSON array"
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -45,7 +45,7 @@ scenarios:
   - name: "--json prints [] for an empty result"
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -61,7 +61,7 @@ scenarios:
   - name: "--ndjson renders one JSON object per line"
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -85,7 +85,7 @@ scenarios:
   - name: "--ndjson prints nothing for an empty result"
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -101,7 +101,7 @@ scenarios:
   - name: "--csv renders header and rows as CSV"
     steps:
       - fixture:
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1

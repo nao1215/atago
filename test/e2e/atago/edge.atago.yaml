@@ -10,7 +10,7 @@ scenarios:
   - name: JSON assertion on empty stdout reports an empty stream
     steps:
       - fixture:
-          file: empty.atago.yaml
+          path: empty.atago.yaml
           content: |
             version: "1"
             suite:
@@ -37,7 +37,7 @@ scenarios:
   - name: an unsupported matcher is a parse error
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -60,7 +60,7 @@ scenarios:
   - name: a mixed valid+invalid run reads FAILED and counts the dropped spec
     steps:
       - fixture:
-          file: good.atago.yaml
+          path: good.atago.yaml
           content: |
             version: "1"
             suite:
@@ -71,7 +71,7 @@ scenarios:
                   - run: {shell: true, command: echo hi}
                   - assert: {exit_code: 0}
       - fixture:
-          file: broken.atago.yaml
+          path: broken.atago.yaml
           content: |
             version: "1"
             suite:
@@ -113,14 +113,14 @@ scenarios:
   - name: a json assertion on malformed input fails cleanly, without a crash
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: badjson}
             scenarios:
               - name: json on broken bytes
                 steps:
-                  - fixture: {file: broken.json, content: '{"":f,"":0 0'}
+                  - fixture: {path: broken.json, content: '{"":f,"":0 0'}
                   - assert: {file: {path: broken.json, json: {path: "$.x", equals: 1}}}
       - run:
           command: ${atago} run bad.atago.yaml

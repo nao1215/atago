@@ -41,7 +41,7 @@ scenarios:
   - name: inspect rejects a file that is not a mobile package
     steps:
       - fixture:
-          file: notapkg.apk
+          path: notapkg.apk
           content: "this is not a zip archive"
       - run:
           command: mobilepkg inspect notapkg.apk

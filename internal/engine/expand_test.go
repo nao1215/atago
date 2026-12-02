@@ -141,7 +141,7 @@ func TestExpandStore_File(t *testing.T) {
 	t.Parallel()
 	st := store.New()
 	st.Set("workdir", "/wd")
-	s := &spec.Store{Name: "x", From: &spec.StoreFrom{File: &spec.FileAssert{Path: "${workdir}/f.json"}}}
+	s := &spec.Store{Name: "x", From: &spec.StoreFrom{File: &spec.StoreFile{Path: "${workdir}/f.json"}}}
 	out := expandStore(st, s)
 	if got := out.From.File.Path; got != "/wd/f.json" {
 		t.Errorf("store file path = %q, want /wd/f.json", got)

@@ -131,12 +131,17 @@ func TestSkill_BlocksRunAsWritten(t *testing.T) {
 					if err := os.WriteFile(path, []byte(b.body), 0o600); err != nil {
 						t.Fatalf("write %s: %v", name, err)
 					}
-					_, err := loader.Load(path)
+					loaded, err := loader.Load(path)
 					switch {
 					case mode == "" && err != nil:
 						t.Errorf("block %d (%s) does not load: %v", i, name, err)
 					case mode == "":
 						unrun[name] = true
+						// An agent copies what the skill shows, so no example
+						// may teach a deprecated key or a weak matcher.
+						for _, d := range loaded.Deprecations {
+							t.Errorf("block %d (%s) warns at line %d: %s: %s", i, name, d.Line, d.Code, d.Message())
+						}
 						// The editor validates against the JSON Schema, not the
 						// loader, so a spec the agent copies must pass both.
 						if err := schema.Validate(yamlToAny(t, []byte(b.body))); err != nil {

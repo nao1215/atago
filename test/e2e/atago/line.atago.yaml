@@ -38,7 +38,7 @@ scenarios:
   - name: an out-of-range line fails the inner spec
     steps:
       - fixture:
-          file: oor.atago.yaml
+          path: oor.atago.yaml
           content: |
             version: "1"
             suite:

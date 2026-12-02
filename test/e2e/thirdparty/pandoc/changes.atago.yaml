@@ -19,7 +19,7 @@ scenarios:
       command: pandoc --version
     steps:
       - fixture:
-          file: in.md
+          path: in.md
           content: |
             # Title
 

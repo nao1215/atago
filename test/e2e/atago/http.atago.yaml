@@ -12,7 +12,7 @@ scenarios:
   - name: a denied host is a security policy violation (exit 6)
     steps:
       - fixture:
-          file: denied.atago.yaml
+          path: denied.atago.yaml
           content: |
             version: "1"
             suite:
@@ -46,7 +46,7 @@ scenarios:
   - name: a db runner dialing a denied host is the same violation (exit 6)
     steps:
       - fixture:
-          file: deniedb.atago.yaml
+          path: deniedb.atago.yaml
           content: |
             version: "1"
             suite:
@@ -77,7 +77,7 @@ scenarios:
   - name: a file-backed db runner is not egress
     steps:
       - fixture:
-          file: localdb.atago.yaml
+          path: localdb.atago.yaml
           content: |
             version: "1"
             suite:
@@ -106,7 +106,7 @@ scenarios:
   - name: an http step with an undeclared runner fails validation (exit 2)
     steps:
       - fixture:
-          file: norunner.atago.yaml
+          path: norunner.atago.yaml
           content: |
             version: "1"
             suite:

@@ -14,7 +14,7 @@ scenarios:
   - name: forall expands into one scenario per generated row
     steps:
       - fixture:
-          file: forall.atago.yaml
+          path: forall.atago.yaml
           content: |
             version: "1"
             suite:
@@ -51,7 +51,7 @@ scenarios:
       # These are the first two instances of that suite, boundary values first —
       # the shortest allowed word, then the longest.
       - fixture:
-          file: stable.atago.yaml
+          path: stable.atago.yaml
           content: |
             version: "1"
             suite:
@@ -84,7 +84,7 @@ scenarios:
       # is a repeated process start and a repeated line of report, and it tests
       # nothing the first one did not.
       - fixture:
-          file: choices.atago.yaml
+          path: choices.atago.yaml
           content: |
             version: "1"
             suite:
@@ -118,7 +118,7 @@ scenarios:
       # characters written, not the float 1.2, `007` keeps its zeros and `1e3`
       # is not 1000.
       - fixture:
-          file: numbers.atago.yaml
+          path: numbers.atago.yaml
           content: |
             version: "1"
             suite:
@@ -151,7 +151,7 @@ scenarios:
       # so the empty string below is an instance even though the generator's
       # minimum length is 1.
       - fixture:
-          file: examples.atago.yaml
+          path: examples.atago.yaml
           content: |
             version: "1"
             suite:
@@ -181,7 +181,7 @@ scenarios:
   - name: an unknown generator is a load error, not a silent default
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -212,7 +212,7 @@ scenarios:
       os: windows   # the program under test is a POSIX `test`
     steps:
       - fixture:
-          file: limit.atago.yaml
+          path: limit.atago.yaml
           content: |
             version: "1"
             suite: {name: limit}

@@ -20,10 +20,10 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: backend/README
+          path: backend/README
           content: the stub backend runs from this directory
       - fixture:
-          file: suite.atago.yaml
+          path: suite.atago.yaml
           content: |
             version: "1"
             suite:
@@ -49,7 +49,7 @@ scenarios:
                   PATH: "$${workdir}/bin:$${env:PATH}"
                 steps:
                   - fixture:
-                      file: bin/mytool
+                      path: bin/mytool
                       mode: "0755"
                       content: |
                         #!/bin/sh
@@ -82,7 +82,7 @@ scenarios:
                         contains: [unknown command, bogus]
                       stdout:
                         not_contains: unknown
-                  - fixture: {file: sub/.keep, content: ""}
+                  - fixture: {path: sub/.keep, content: ""}
                   - run: {command: ../bin/mytool init, cwd: sub}
                   - assert:
                       file: {path: sub/.cfg/keys, contains: recipient}

@@ -28,7 +28,7 @@ scenarios:
     tags: [network]
     steps:
       - fixture:
-          file: in.json
+          path: in.json
           content: "{}"
       - run:
           shell: true
@@ -590,7 +590,7 @@ suite:
   name: bootstrap
   setup:
     - fixture:
-        file: seed.json
+        path: seed.json
         content: "{}"
     - run:
         command: ./build-helper
@@ -1089,7 +1089,7 @@ scenarios:
   - name: assorted rendering
     steps:
       - fixture:
-          file: blob.bin
+          path: blob.bin
           base64: "aGVsbG8="
       - run:
           command: ./slow
@@ -1163,7 +1163,7 @@ scenarios:
           runner: web
           actions:
             - navigate: http://localhost:8080/logout
-      - fixture: {file: marker.txt, content: bye}
+      - fixture: {path: marker.txt, content: bye}
       - store:
           name: final
           from:
@@ -1238,7 +1238,7 @@ suite:
 scenarios:
   - name: stdin from file
     steps:
-      - fixture: {file: in.txt, content: "data"}
+      - fixture: {path: in.txt, content: "data"}
       - run:
           command: cat
           stdin:

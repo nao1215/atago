@@ -19,7 +19,7 @@ scenarios:
   - name: reports a friendly note on an empty environment (#350)
     steps:
       - fixture:
-          file: emptybin/.keep
+          path: emptybin/.keep
           content: ""
       - run:
           command: gup list
@@ -33,7 +33,7 @@ scenarios:
   - name: emits a valid empty JSON array on an empty environment with --json
     steps:
       - fixture:
-          file: emptybin/.keep
+          path: emptybin/.keep
           content: ""
       - run:
           command: gup list --json

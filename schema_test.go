@@ -259,7 +259,7 @@ scenarios:
   - name: a
     env: {PORT: 8080}
     steps:
-      - fixture: {file: v.txt, content: 1.10, mode: 0755}
+      - fixture: {path: v.txt, content: 1.10, mode: 0755}
       - run: {command: true, env: {RETRIES: 3}}
       - assert: {stdout: {contains: 1.20}}
 `

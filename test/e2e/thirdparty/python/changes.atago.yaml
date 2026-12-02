@@ -19,12 +19,12 @@ scenarios:
       command: python3 --version
     steps:
       - fixture:
-          file: mymod.py
+          path: mymod.py
           content: |
             def val():
                 return 42
       - fixture:
-          file: main.py
+          path: main.py
           content: |
             import mymod
             print(mymod.val())
@@ -48,12 +48,12 @@ scenarios:
       command: python3 --version
     steps:
       - fixture:
-          file: mymod.py
+          path: mymod.py
           content: |
             def val():
                 return 42
       - fixture:
-          file: main.py
+          path: main.py
           content: |
             import mymod
             print(mymod.val())

@@ -11,14 +11,14 @@ scenarios:
   - name: create inputs, then assert on outputs
     steps:
       - fixture:
-          file: users.csv
+          path: users.csv
           content: |
             id,name
             1,Alice
             2,Bob
       # Binary fixtures use base64 instead of content (here: a 1x1 PNG).
       - fixture:
-          file: logo.png
+          path: logo.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNocFBoAAADhQFhC+q+qAAAAABJRU5ErkJggg==
       - assert:
           file:
@@ -31,17 +31,56 @@ scenarios:
               - Alice
               - Bob
 
+  - name: one file block takes several matchers, all of which must hold
+    steps:
+      - fixture:
+          path: demo.yaml
+          content: |
+            # generated
+            name: demo
+            version: 3
+      # A file takes the stdout matchers. The text matchers combine, exists
+      # combines with them, and line narrows the matchers to one line.
+      - assert:
+          file:
+            path: demo.yaml
+            exists: true
+            contains: "name: demo"
+            not_contains: TODO
+            matches: '(?m)^version: [0-9]+$'
+      - assert:
+          file:
+            path: demo.yaml
+            line: 1
+            equals_bytes: "# generated"
+      - assert:
+          file:
+            path: demo.yaml
+            yaml: {path: $.version, equals: 3}
+
+  - name: a file's permission bits
+    skip: {os: windows}   # Windows keeps no POSIX permission bits
+    steps:
+      - fixture:
+          path: secret.key
+          content: "k"
+          mode: "0600"
+      - assert:
+          file:
+            path: secret.key
+            mode: "0600"
+
   - name: byte-exact content matchers for round-trip and idempotence tests
     steps:
       - fixture:
-          file: in.hex
+          path: in.hex
           content: "DEADBEEF"
       # A round-trip step would regenerate out.hex from in.hex; here both hold
       # the same bytes. equals_file proves two runtime files are byte-identical
       # (no CRLF/newline normalization), which POSIX `cmp` cannot express
       # portably. equals compares a file's bytes to an inline literal.
       - fixture:
-          file: out.hex
+          path: out.hex
           content: "DEADBEEF"
       - assert:
           file:
@@ -50,15 +89,15 @@ scenarios:
       - assert:
           file:
             path: out.hex
-            equals: "DEADBEEF"
+            equals_bytes: "DEADBEEF"
 
   - name: dir asserts on a directory tree
     steps:
       - fixture:
-          file: site/index.html
+          path: site/index.html
           content: "<html></html>"
       - fixture:
-          file: site/assets/app.css
+          path: site/assets/app.css
           content: "body {}"
       # Every set field is an independent constraint; all must hold.
       - assert:

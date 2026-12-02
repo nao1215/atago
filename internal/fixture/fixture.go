@@ -22,12 +22,12 @@ import (
 // A `symlink` fixture creates a symbolic link instead of a regular file. Optional
 // `mode` (octal) and `mtime` (RFC3339) are applied after writing.
 func Write(f *spec.Fixture, workdir, specDir string) error {
-	dest, err := security.ResolveWorkdirPath("fixture path", workdir, f.File)
+	dest, err := security.ResolveWorkdirPath("fixture path", workdir, f.Path)
 	if err != nil {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(dest), 0o750); err != nil {
-		return fmt.Errorf("fixture %q: %w", f.File, err)
+		return fmt.Errorf("fixture %q: %w", f.Path, err)
 	}
 
 	if f.Symlink != "" {
@@ -36,10 +36,10 @@ func Write(f *spec.Fixture, workdir, specDir string) error {
 		// write would follow (issue #16). An in-workdir target — relative, or an
 		// absolute ${workdir}/... — is allowed.
 		if err := checkSymlinkTarget(workdir, dest, f.Symlink); err != nil {
-			return fmt.Errorf("fixture %q: %w", f.File, err)
+			return fmt.Errorf("fixture %q: %w", f.Path, err)
 		}
 		if err := os.Symlink(f.Symlink, dest); err != nil {
-			return fmt.Errorf("fixture %q: symlink to %q: %w", f.File, f.Symlink, err)
+			return fmt.Errorf("fixture %q: symlink to %q: %w", f.Path, f.Symlink, err)
 		}
 		return applyMtime(f, dest)
 	}
@@ -54,7 +54,7 @@ func Write(f *spec.Fixture, workdir, specDir string) error {
 		// escape containment and re-permission a host file. Reject an existing
 		// symlink, mirroring writeNoFollow's guard on the content path (issue #16).
 		if fi, err := os.Lstat(dest); err == nil && fi.Mode()&os.ModeSymlink != 0 {
-			return fmt.Errorf("fixture %q: refusing to chmod/set-mtime through the existing symlink %q", f.File, dest)
+			return fmt.Errorf("fixture %q: refusing to chmod/set-mtime through the existing symlink %q", f.Path, dest)
 		}
 		if err := applyMode(f, dest); err != nil {
 			return err
@@ -71,13 +71,13 @@ func Write(f *spec.Fixture, workdir, specDir string) error {
 		}
 		read, rerr := os.ReadFile(src) // #nosec G304 -- src is the author-declared fixture source
 		if rerr != nil {
-			return fmt.Errorf("fixture %q: copy from %q: %w", f.File, f.From, rerr)
+			return fmt.Errorf("fixture %q: copy from %q: %w", f.Path, f.From, security.LookInOtherBase(security.Missing("fixture.from", f.From, security.SpecDirBase, src, rerr), workdir, specDir))
 		}
 		data = read
 	case f.Base64 != "":
 		decoded, derr := base64.StdEncoding.DecodeString(f.Base64)
 		if derr != nil {
-			return fmt.Errorf("fixture %q: invalid base64: %w", f.File, derr)
+			return fmt.Errorf("fixture %q: invalid base64: %w", f.Path, derr)
 		}
 		data = decoded
 	default:
@@ -89,7 +89,7 @@ func Write(f *spec.Fixture, workdir, specDir string) error {
 	// program under test may have planted a symlink at dest pointing outside the
 	// workdir, and writing must not follow it (TOCTOU, issue #16).
 	if err := security.WriteConfinedFile(workdir, dest, data); err != nil {
-		return fmt.Errorf("fixture %q: %w", f.File, err)
+		return fmt.Errorf("fixture %q: %w", f.Path, err)
 	}
 	if err := applyMode(f, dest); err != nil {
 		return err
@@ -104,10 +104,10 @@ func applyMode(f *spec.Fixture, dest string) error {
 	}
 	mode, perr := strconv.ParseUint(f.Mode, 8, 32)
 	if perr != nil {
-		return fmt.Errorf("fixture %q: invalid mode %q (want octal, e.g. 0444): %w", f.File, f.Mode, perr)
+		return fmt.Errorf("fixture %q: invalid mode %q (want octal, e.g. 0444): %w", f.Path, f.Mode, perr)
 	}
 	if err := os.Chmod(dest, os.FileMode(mode)); err != nil {
-		return fmt.Errorf("fixture %q: chmod %s: %w", f.File, f.Mode, err)
+		return fmt.Errorf("fixture %q: chmod %s: %w", f.Path, f.Mode, err)
 	}
 	return nil
 }
@@ -121,10 +121,10 @@ func applyMtime(f *spec.Fixture, dest string) error {
 	}
 	t, perr := time.Parse(time.RFC3339, f.Mtime)
 	if perr != nil {
-		return fmt.Errorf("fixture %q: invalid mtime %q (want RFC3339): %w", f.File, f.Mtime, perr)
+		return fmt.Errorf("fixture %q: invalid mtime %q (want RFC3339): %w", f.Path, f.Mtime, perr)
 	}
 	if err := os.Chtimes(dest, t, t); err != nil {
-		return fmt.Errorf("fixture %q: set mtime: %w", f.File, err)
+		return fmt.Errorf("fixture %q: set mtime: %w", f.Path, err)
 	}
 	return nil
 }

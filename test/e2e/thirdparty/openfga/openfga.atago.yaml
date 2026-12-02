@@ -47,7 +47,7 @@ scenarios:
       command: fga --version
     steps:
       - fixture:
-          file: tests/fixtures/basic-model.fga
+          path: tests/fixtures/basic-model.fga
           content: |
             model
               schema 1.1
@@ -62,7 +62,7 @@ scenarios:
               ip_addr.in_cidr("192.168.0.0/24")
             }
       - fixture:
-          file: tests/fixtures/basic-tuples.json
+          path: tests/fixtures/basic-tuples.json
           content: |
             [
                 {
@@ -72,7 +72,7 @@ scenarios:
                 }
             ]
       - fixture:
-          file: tests/fixtures/basic-store.fga.yaml
+          path: tests/fixtures/basic-store.fga.yaml
           content: |
             name: Basic Store
             model_file: basic-model.fga
@@ -113,7 +113,7 @@ scenarios:
       command: fga --version
     steps:
       - fixture:
-          file: tests/fixtures/basic-model.fga
+          path: tests/fixtures/basic-model.fga
           content: |
             model
               schema 1.1
@@ -124,7 +124,7 @@ scenarios:
               relations
                 define owner: [user]
       - fixture:
-          file: tests/fixtures/basic-tuples.json
+          path: tests/fixtures/basic-tuples.json
           content: |
             [
                 {
@@ -136,7 +136,7 @@ scenarios:
       # This store file reaches OUTSIDE its own directory (../) for its model
       # and tuples.
       - fixture:
-          file: tests/fixtures/relative-path/relative-path-store.fga.yaml
+          path: tests/fixtures/relative-path/relative-path-store.fga.yaml
           content: |
             name: Relative Path Store
             model_file: ../basic-model.fga
@@ -150,7 +150,7 @@ scenarios:
                       owner: true
       # And this one attempts a path traversal to an arbitrary host file.
       - fixture:
-          file: tests/fixtures/traversal/traversal-store.fga.yaml
+          path: tests/fixtures/traversal/traversal-store.fga.yaml
           content: |
             name: Traversal Store
             model_file: ../../../../../../../../etc/hosts
@@ -181,7 +181,7 @@ scenarios:
       command: fga --version
     steps:
       - fixture:
-          file: tests/fixtures/many-types-model.fga
+          path: tests/fixtures/many-types-model.fga
           content: |
             model
               schema 1.1
@@ -208,7 +208,7 @@ scenarios:
               relations
                 define owner: [user]
       - fixture:
-          file: tests/fixtures/many-types.fga.yaml
+          path: tests/fixtures/many-types.fga.yaml
           content: |
             name: Many Types Store
             model_file: many-types-model.fga
@@ -267,7 +267,7 @@ scenarios:
           timeout: 30s
     steps:
       - fixture:
-          file: tests/fixtures/basic-model.fga
+          path: tests/fixtures/basic-model.fga
           content: |
             model
               schema 1.1
@@ -282,7 +282,7 @@ scenarios:
               ip_addr.in_cidr("192.168.0.0/24")
             }
       - fixture:
-          file: tests/fixtures/basic-tuples.json
+          path: tests/fixtures/basic-tuples.json
           content: |
             [
                 {
@@ -292,7 +292,7 @@ scenarios:
                 }
             ]
       - fixture:
-          file: tests/fixtures/basic-tuples.jsonl
+          path: tests/fixtures/basic-tuples.jsonl
           content: |
             {"user": "user:bob", "relation": "owner", "object": "group:foo", "condition": {"name": "inOfficeIP", "context": {"ip_addr": "10.0.0.1"}}}
       # Provision the store and model the tuples are written against, capturing
@@ -363,7 +363,7 @@ scenarios:
           timeout: 30s
     steps:
       - fixture:
-          file: tests/fixtures/basic-model.fga
+          path: tests/fixtures/basic-model.fga
           content: |
             model
               schema 1.1
@@ -374,7 +374,7 @@ scenarios:
               relations
                 define owner: [user]
       - fixture:
-          file: tests/fixtures/basic-tuples.json
+          path: tests/fixtures/basic-tuples.json
           content: |
             [
                 {
@@ -384,7 +384,7 @@ scenarios:
                 }
             ]
       - fixture:
-          file: tests/fixtures/basic-store.fga.yaml
+          path: tests/fixtures/basic-store.fga.yaml
           content: |
             name: Basic Store
             model_file: basic-model.fga
@@ -397,7 +397,7 @@ scenarios:
                     assertions:
                       owner: true
       - fixture:
-          file: tests/fixtures/relative-path/relative-path-store.fga.yaml
+          path: tests/fixtures/relative-path/relative-path-store.fga.yaml
           content: |
             name: Relative Path Store
             model_file: ../basic-model.fga

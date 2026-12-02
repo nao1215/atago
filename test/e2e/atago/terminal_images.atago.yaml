@@ -5,7 +5,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -15,7 +15,7 @@ scenarios:
                 skip: {os: windows}
                 steps:
                   - fixture:
-                      file: picture.sh
+                      path: picture.sh
                       content: |
                         printf '+--------+\r\n|Photos  |\r\n|        |\r\n+--------+\033[3;2H'
                         printf '\033_Ga=T,f=24,s=1,v=1,c=2,r=1;AAAA\033\\'
@@ -38,7 +38,7 @@ scenarios:
                 skip: {os: windows}
                 steps:
                   - fixture:
-                      file: frames.sh
+                      path: frames.sh
                       content: |
                         printf ready
                         read -r start
@@ -71,7 +71,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite: {name: overflow}
@@ -92,3 +92,86 @@ scenarios:
           stdout:
             contains:
               - "spills outside the region"
+
+  - name: maximum bounds cap the images and the frames
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: inner.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: image maximums}
+            scenarios:
+              - name: two frames fit under max_frames and max_count
+                skip: {os: windows}
+                steps:
+                  - fixture:
+                      path: frames.sh
+                      content: |
+                        printf ready
+                        read -r start
+                        sleep 0.1
+                        printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAB\033\\'
+                        printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAC\033\\'
+                        read -r done
+                  - pty:
+                      command: sh frames.sh
+                      graphics: kitty
+                      timeout: 5s
+                      session:
+                        - expect_screen: {contains: ready}
+                        - send: "start\n"
+                        - expect_screen:
+                            images:
+                              within: {row: 2, col: 2, rows: 2, cols: 4}
+                              window: 500ms
+                              min_frames: 1
+                              max_frames: 2
+                              max_fps: 10
+                        - send: "done\n"
+                  - assert:
+                      screen:
+                        images: {min_count: 1, max_count: 2}
+      - fixture:
+          path: over.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: image maximums}
+            scenarios:
+              - name: two frames break max_frames 1
+                skip: {os: windows}
+                steps:
+                  - fixture:
+                      path: frames.sh
+                      content: |
+                        printf ready
+                        read -r start
+                        sleep 0.1
+                        printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAB\033\\'
+                        printf '\033[2;2H\033_Ga=T,f=24,s=1,v=1,i=1,q=2;AAAC\033\\'
+                        read -r done
+                  - pty:
+                      command: sh frames.sh
+                      graphics: kitty
+                      timeout: 5s
+                      session:
+                        - expect_screen: {contains: ready}
+                        - send: "start\n"
+                        - expect_screen:
+                            images:
+                              within: {row: 2, col: 2, rows: 2, cols: 4}
+                              window: 500ms
+                              max_frames: 1
+                        - send: "done\n"
+      - run: {command: "${atago} run --report json inner.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            json: {path: "$.suites[0].status", equals: passed}
+      - run: {command: "${atago} run --report console over.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "at most 1 distinct frames over 500ms"
+              - "2 distinct frames"

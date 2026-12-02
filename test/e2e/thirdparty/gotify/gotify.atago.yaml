@@ -71,7 +71,7 @@ scenarios:
           timeout: 30s
     steps:
       - fixture:
-          file: data/.keep
+          path: data/.keep
           content: ""
       - http:
           runner: gotify
@@ -105,7 +105,7 @@ scenarios:
           timeout: 30s
     steps:
       - fixture:
-          file: data/.keep
+          path: data/.keep
           content: ""
       # Credentials are required: no token, no API.
       - http:
@@ -182,10 +182,10 @@ scenarios:
           timeout: 30s
     steps:
       - fixture:
-          file: data/.keep
+          path: data/.keep
           content: ""
       - fixture:
-          file: icon.png
+          path: icon.png
           base64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNocFBoAAADhQFhC+q+qAAAAABJRU5ErkJggg==
       - http:
           runner: gotify3

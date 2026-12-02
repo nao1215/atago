@@ -7,6 +7,36 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### New Features
+
+- Rename a spec key without breaking existing specs: a renamed key keeps its old spelling as a deprecated alias that reads into the same field, so results and exit codes stay the same. Each place a spec or directory manifest writes a deprecated key prints `file:line:col: warning: ATG2109: "old" is deprecated; use "new" instead` on stderr, once per place. It is a warning only and never fails a run, including under `--ci`. The JSON report lists it under a new `warnings` array, `gha` adds a `::warning` annotation on the line, `tap` adds a `#` comment, and `junit` adds it to the suite's `system-err`. Writing the old and the new key in one block is refused with ATG2103. A deprecated key keeps working at least until v1.0.0.
+- Cap the images on a terminal screen: `screen.images` takes `max_count` beside `min_count`, a `regions` entry takes `max_count` to catch a block that draws its picture twice, and a frame window takes `max_frames` and `max_fps` beside `min_frames` and `min_fps`. `max_frames: 0` asserts that an image holds still.
+- Bound a `json` or `yaml` value to a range: a check can set a lower bound (`gt` or `gte`) and an upper bound (`lt` or `lte`) together, such as `{path: $.ms, gte: 10, lt: 500}`. A failure names the bound that did not hold, as a `duration` bound does. Two lower bounds, two upper bounds, a range with another matcher, and a range no value can meet are refused. The reference now states which bounds use which keys: counts use the inclusive `min_*`/`max_*`, and compared values use `gt`/`gte`/`lt`/`lte`.
+- Compare bytes exactly with `equals_bytes` and `not_equals_bytes` on `stdout`, `stderr`, `body`, `file`, and every other target that takes the stream matchers. `equals` and `not_equals` ignore CRLF and one trailing newline; the `_bytes` forms compare the bytes as captured. On a file `equals` and `not_equals` keep comparing bytes until v1.0.0 (see Deprecated).
+- Warn (ATG2110) when `rows` or `message` sets a matcher that cannot say much about one line of JSON: `line`, `empty` (never empty, since no rows reads as `[]`), `permutation_of`, `subset_of`, and `json_lines`. The assertion still runs as written; the warning names the `json` check to write instead.
+- Assert a file's permission bits with `mode: "0644"` on a `file:` assertion (four digits for setuid, setgid, and sticky). It combines with the content matchers like `executable`, which stays the portable check for "does it run". POSIX only: Windows keeps no permission bits, so there the check fails and says so.
+- Use the `stdout` matchers on a `file:` assertion: `matches`, `not_matches`, `empty`, `line`, `not_equals_bytes`, `permutation_of`, `subset_of`, and `yaml` join the matchers files already had, and `count` can bound a `matches`. One `file:` block can now set several matchers, which all have to hold: `contains`, `not_contains`, `matches`, and `not_matches` combine, and `exists` and `executable` combine with a content matcher. Before, a second matcher was refused with ATG2104. A file is still compared as written: `equals`, `not_equals`, and the text matchers do not normalize CRLF or a trailing newline.
+
+### Changed
+
+- `fixture` names the file it writes with `path`, as the `file`, `dir`, `image`, and `pdf` assertions do. `fixture.file` still works as a deprecated alias (see Deprecated). All specs, examples, and docs in this repository use `path`.
+- An unknown key that another block spells differently gets a hint naming the key this block takes, such as `count` in a `retry` (`times`), `count` in a `json` check (`length`), `path` in `stdin` (`file`), or `host` on an http runner (`base_url`).
+- A relative path that names no file says which directory it resolved against and the absolute path atago tried, for `http.body_file`, a mock route's `body_file`, `run.stdin.file`, a `cdp` `upload.file`, `file.equals_file`, and `fixture.from`. When the other directory holds a file of that name, the error names it and says how to use it, such as copying a file beside the spec into the workdir with a fixture's `from`.
+- The schema descriptions and the reference say how look-alike keys differ: `body_file` on http and on a mock, `file` in `stdin`/`upload`/`ready`, `count` and `times`, `length` and `count`, the runner address keys, `rows`, `text`, and `from`.
+- The reference explains which directory a relative path resolves against: `fixture.from`, `snapshot`, and `image.similar_to` read beside the spec, while `fixture.path`, `file.path`, and `file.equals_file` read the scenario workdir.
+- The spec JSON Schema writes the stream matchers, `json_lines`, and the pty `expect_screen` block once and shares them with `allOf` and `unevaluatedProperties` (JSON Schema 2020-12) instead of repeating them. Moving the keys into the shared definitions does not change validation by itself; the schema changes are the features listed above, and two tightenings that match what the loader already refused: a repeated `send` (`times`) needs `key`, and `images` refuses `count` together with `max_count`. An editor whose validator predates `unevaluatedProperties` may no longer flag an unknown key in those blocks; `atago run` and `atago explain` still refuse one.
+
+### Deprecated
+
+- `fixture.file`: use `fixture.path`. The old key reads exactly as `path`, warns with ATG2109, and keeps working at least until v1.0.0. Writing both is refused with ATG2103.
+- `equals` on a `file:` assertion changes meaning at v1.0.0. Today it compares the bytes exactly and warns with ATG2109; from v1.0.0 it compares as `equals` on `stdout` does, with CRLF read as LF and one trailing newline ignored. Write `equals_bytes` to keep the byte-exact comparison. `equals_file` stays byte-exact.
+- `not_equals` on a `file:` assertion changes meaning at v1.0.0 the same way. Today it fails only on identical bytes and warns with ATG2109; from v1.0.0 content that differs only in CRLF or a trailing newline counts as equal, so the check fails where it passed before. Write `not_equals_bytes` to keep the byte comparison.
+
+### Bug Fixes
+
+- The pty `send` schema refuses `times` without `key` (`{paste: x, times: 2}` and `{key: left, times: 2, mouse: {...}}`), as the loader always did. The schema's `expect_screen.images` description now says `similar_to` works in a mid-session wait, as it does.
+
+
 ## [0.30.0] - 2026-12-02
 
 ### New Features

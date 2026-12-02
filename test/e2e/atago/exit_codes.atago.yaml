@@ -59,7 +59,7 @@ scenarios:
   - name: an unlisted code fails the in matcher and names the set
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:

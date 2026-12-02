@@ -76,14 +76,13 @@ func DescribeJSONMatcher(j *spec.JSONAssert, style JSONStyle) string {
 		return style.Matches(*j.Matches)
 	case j.Length != nil:
 		return style.Length(*j.Length)
-	case j.Gt != nil:
-		return style.Compare(">", *j.Gt)
-	case j.Gte != nil:
-		return style.Compare(">=", *j.Gte)
-	case j.Lt != nil:
-		return style.Compare("<", *j.Lt)
-	case j.Lte != nil:
-		return style.Compare("<=", *j.Lte)
+	case len(j.Bounds()) > 0:
+		bounds := j.Bounds()
+		parts := make([]string, len(bounds))
+		for i, b := range bounds {
+			parts[i] = style.Compare(b.Symbol, b.Value)
+		}
+		return strings.Join(parts, " and ")
 	case j.Exists != nil:
 		return style.Exists(*j.Exists)
 	default:
@@ -92,17 +91,19 @@ func DescribeJSONMatcher(j *spec.JSONAssert, style JSONStyle) string {
 }
 
 type StreamStyle struct {
-	List          func(spec.StringList) string
-	Regex         func(string) string
-	Equals        string
-	NotEquals     string
-	PermutationOf string
-	SubsetOf      string
-	JSON          JSONStyle
-	YAML          JSONStyle
-	Snapshot      func(string) string
-	Line          func(int) string
-	NoMatcher     string
+	List           func(spec.StringList) string
+	Regex          func(string) string
+	Equals         string
+	EqualsBytes    string
+	NotEquals      string
+	NotEqualsBytes string
+	PermutationOf  string
+	SubsetOf       string
+	JSON           JSONStyle
+	YAML           JSONStyle
+	Snapshot       func(string) string
+	Line           func(int) string
+	NoMatcher      string
 }
 
 // DescribeStream renders every matcher a stream assertion sets, not just the
@@ -146,8 +147,14 @@ func DescribeStream(s *spec.StreamAssert, style StreamStyle) string {
 	if s.Equals != nil {
 		parts = append(parts, style.Equals)
 	}
+	if s.EqualsBytes != nil {
+		parts = append(parts, style.EqualsBytes)
+	}
 	if s.NotEquals != nil {
 		parts = append(parts, style.NotEquals)
+	}
+	if s.NotEqualsBytes != nil {
+		parts = append(parts, style.NotEqualsBytes)
 	}
 	if s.PermutationOf != nil {
 		parts = append(parts, style.PermutationOf)
@@ -186,6 +193,9 @@ type FileStyle struct {
 	Snapshot   func(string) string
 	Checked    func(string) string
 	ExactBytes string
+	// Stream phrases the content matchers a file shares with a stream; its
+	// equals phrasing is replaced by ExactBytes, since a file compares bytes.
+	Stream StreamStyle
 }
 
 // DescribeFile renders the single matcher a file assertion sets. Every matcher
@@ -207,37 +217,42 @@ func DescribeFile(f *spec.FileAssert, style FileStyle) string {
 }
 
 func describeFileMatcher(f *spec.FileAssert, style FileStyle) string {
-	switch {
-	case f.Exists != nil:
+	var parts []string
+	if f.Exists != nil {
 		if *f.Exists {
-			return style.Path(f.Path) + " exists"
+			parts = append(parts, "exists")
+		} else {
+			parts = append(parts, "does not exist")
 		}
-		return style.Path(f.Path) + " does not exist"
-	case f.Contains != nil:
-		if f.HasCount() {
-			return style.Path(f.Path) + " contains " + style.List(f.Contains) + " " + describeCount(f.Count, f.MinCount, f.MaxCount)
-		}
-		return style.Path(f.Path) + " contains " + style.List(f.Contains)
-	case f.NotContains != nil:
-		return style.Path(f.Path) + " does not contain " + style.List(f.NotContains)
-	case f.Executable != nil:
+	}
+	if f.Executable != nil {
 		if *f.Executable {
-			return style.Path(f.Path) + " is executable"
+			parts = append(parts, "is executable")
+		} else {
+			parts = append(parts, "is not executable")
 		}
-		return style.Path(f.Path) + " is not executable"
-	case f.Equals != nil:
-		return style.Path(f.Path) + " " + style.ExactBytes
-	case f.EqualsFile != nil:
-		return style.Path(f.Path) + " is byte-identical to " + style.Path(*f.EqualsFile)
-	case f.JSONLines != nil:
-		return style.Path(f.Path) + " " + f.JSONLines.Describe()
-	case len(f.JSON) > 0:
-		return style.Path(f.Path) + " " + DescribeJSONChecks(f.JSON, style.JSON)
-	case f.Snapshot != "":
-		return style.Path(f.Path) + " matches snapshot " + style.Snapshot(f.Snapshot)
-	default:
+	}
+	if f.Mode != nil {
+		parts = append(parts, "has mode "+*f.Mode)
+	}
+	if f.EqualsFile != nil {
+		parts = append(parts, "is byte-identical to "+style.Path(*f.EqualsFile))
+	}
+	if f.HasStreamMatcher() {
+		st := style.Stream
+		st.List = style.List
+		st.JSON = style.JSON
+		st.Snapshot = style.Snapshot
+		st.Equals = style.ExactBytes
+		st.EqualsBytes = style.ExactBytes
+		st.NotEquals = "does not equal " + strings.TrimPrefix(style.ExactBytes, "equals ")
+		st.NotEqualsBytes = st.NotEquals
+		parts = append(parts, DescribeStream(f.Stream(), st))
+	}
+	if len(parts) == 0 {
 		return style.Checked(f.Path)
 	}
+	return style.Path(f.Path) + " " + strings.Join(parts, ", ")
 }
 
 type ImageStyle struct {

@@ -1,0 +1,93 @@
+version: "1"
+suite:
+  name: atago self-hosting / hints for look-alike keys and relative paths
+
+# Keys that keep different names in different blocks, and relative paths that
+# resolve beside the spec or in the workdir. The error names the right key,
+# the directory a path resolved against, the path tried, and a file of that
+# name in the other directory.
+scenarios:
+  - name: a key from another block is refused with the name this block takes
+    steps:
+      - fixture:
+          path: inner.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: a
+                steps:
+                  - run: {command: x, retry: {count: 2, until: {exit_code: 0}}}
+      - run: {command: "${atago} run inner.atago.yaml"}
+      - assert:
+          exit_code: 2
+          stderr:
+            contains: 'hint: in retry, write "times", not "count"'
+
+  - name: a workdir path that names a file beside the spec says how to copy it in
+    steps:
+      - fixture: {path: data.txt, content: "hi\n"}
+      - fixture:
+          path: inner.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: stdin
+                steps:
+                  - run: {command: no-such-program, stdin: {file: data.txt}}
+              - name: equals_file
+                steps:
+                  - fixture: {path: out.txt, content: "hi\n"}
+                  - assert: {file: {path: out.txt, equals_file: data.txt}}
+      - run: {command: "${atago} run inner.atago.yaml"}
+      - assert:
+          stdout:
+            contains:
+              - 'run.stdin.file "data.txt": no such file; run.stdin.file resolves a relative path against the scenario workdir, so atago tried'
+              - 'assert.file.equals_file "data.txt": no such file'
+      - assert:
+          stdout:
+            contains: "To use a file that sits beside the spec, copy it into the workdir first: fixture: {path: data.txt, from: data.txt}."
+            count: 2
+
+  - name: body_file reads the workdir on http and beside the spec on a mock
+    steps:
+      - fixture: {path: beside.txt, content: x}
+      - fixture:
+          path: http.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: http}
+            runners: {api: {type: http}}
+            scenarios:
+              - name: http
+                mock_servers: [{name: m, routes: [{method: POST, path: /y}]}]
+                steps:
+                  - http: {runner: api, method: POST, path: "${m.url}/y", body_file: beside.txt}
+      - run: {command: "${atago} run http.atago.yaml"}
+      - assert:
+          stdout:
+            contains: 'http.body_file "beside.txt": no such file; http.body_file resolves a relative path against the scenario workdir'
+      # A mock answers 500 with the reason, which names the workdir file.
+      - fixture:
+          path: mock.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: mock}
+            runners: {api: {type: http}}
+            scenarios:
+              - name: mock
+                mock_servers: [{name: m, routes: [{method: GET, path: /x, body_file: made.txt}]}]
+                steps:
+                  - fixture: {path: made.txt, content: x}
+                  - http: {runner: api, method: GET, path: "${m.url}/x"}
+                  - assert:
+                      status: 500
+                      body:
+                        contains:
+                          - "mock route body_file resolves a relative path against the spec's directory"
+                          - "mock route body_file reads beside the spec, not the workdir; commit the file next to the spec."
+      - run: {command: "${atago} run mock.atago.yaml"}
+      - assert:
+          exit_code: 0

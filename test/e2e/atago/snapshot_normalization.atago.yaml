@@ -16,7 +16,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: repeated_cr.atago.yaml
+          path: repeated_cr.atago.yaml
           content: |
             version: "1"
             suite: {name: repeated carriage returns}
@@ -25,7 +25,7 @@ scenarios:
                 steps:
                   - run: {shell: true, command: "printf 'hello\\nworld\\n'"}
                   - assert: {stdout: {snapshot: repeated_cr.snap}}
-      - fixture: {file: repeated_cr.snap, content: "hello\r\r\nworld\r\r\n"}
+      - fixture: {path: repeated_cr.snap, content: "hello\r\r\nworld\r\r\n"}
       - run: {command: "${atago} run repeated_cr.atago.yaml"}
       - assert: {exit_code: 0}
 
@@ -33,7 +33,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: quoted_path.atago.yaml
+          path: quoted_path.atago.yaml
           content: |
             version: "1"
             suite: {name: quoted path}
@@ -49,14 +49,14 @@ scenarios:
       - assert:
           file:
             path: quoted_path.snap
-            equals: "{\"cwd\":\"<workdir>\"}\n"
+            equals_bytes: "{\"cwd\":\"<workdir>\"}\n"
       - run: {command: "${atago} run quoted_path.atago.yaml"}
       - assert: {exit_code: 0}
 
   - name: record then run round-trips green
     steps:
       - fixture:
-          file: rt.atago.yaml
+          path: rt.atago.yaml
           content: |
             version: "1"
             suite: {name: rt}
@@ -73,7 +73,7 @@ scenarios:
   - name: a UUID is masked in the golden
     steps:
       - fixture:
-          file: uuid.atago.yaml
+          path: uuid.atago.yaml
           content: |
             version: "1"
             suite: {name: uuid}
@@ -91,7 +91,7 @@ scenarios:
   - name: an ISO timestamp is masked in the golden
     steps:
       - fixture:
-          file: ts.atago.yaml
+          path: ts.atago.yaml
           content: |
             version: "1"
             suite: {name: ts}
@@ -107,7 +107,7 @@ scenarios:
   - name: a loopback host and port are masked in the golden
     steps:
       - fixture:
-          file: port.atago.yaml
+          path: port.atago.yaml
           content: |
             version: "1"
             suite: {name: port}
@@ -131,7 +131,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: home.atago.yaml
+          path: home.atago.yaml
           content: |
             version: "1"
             suite: {name: home}
@@ -155,7 +155,7 @@ scenarios:
       # comparison folds it, and `snapshot update` immediately followed by `run`
       # fails on output that never changed.
       - fixture:
-          file: cr.atago.yaml
+          path: cr.atago.yaml
           content: |
             version: "1"
             suite: {name: cr}
@@ -177,7 +177,7 @@ scenarios:
       # against the same golden: both normalize to <uuid>, so the run is green.
       # This is the invariant that makes snapshots portable.
       - fixture:
-          file: rec.atago.yaml
+          path: rec.atago.yaml
           content: |
             version: "1"
             suite: {name: rec}
@@ -187,7 +187,7 @@ scenarios:
                   - run: {shell: true, command: "printf 'token=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\\n'"}
                   - assert: {stdout: {snapshot: shared.txt}}
       - fixture:
-          file: ver.atago.yaml
+          path: ver.atago.yaml
           content: |
             version: "1"
             suite: {name: rec}
@@ -205,7 +205,7 @@ scenarios:
     steps:
       # The same command recorded to two goldens produces byte-identical files.
       - fixture:
-          file: d1.atago.yaml
+          path: d1.atago.yaml
           content: |
             version: "1"
             suite: {name: d}
@@ -215,7 +215,7 @@ scenarios:
                   - run: {shell: true, command: "printf 'line one\\nline two\\n'"}
                   - assert: {stdout: {snapshot: a.txt}}
       - fixture:
-          file: d2.atago.yaml
+          path: d2.atago.yaml
           content: |
             version: "1"
             suite: {name: d}
@@ -232,7 +232,7 @@ scenarios:
   - name: a real content change still fails the snapshot
     steps:
       - fixture:
-          file: change.atago.yaml
+          path: change.atago.yaml
           content: |
             version: "1"
             suite: {name: change}
@@ -242,7 +242,7 @@ scenarios:
                   - run: {shell: true, command: "printf 'the committed line\\n'"}
                   - assert: {stdout: {snapshot: g.txt}}
       - fixture:
-          file: g.txt
+          path: g.txt
           content: "a different committed line\n"
       - run: {command: "${atago} run change.atago.yaml"}
       - assert:
@@ -251,7 +251,7 @@ scenarios:
   - name: a missing golden names the update flag
     steps:
       - fixture:
-          file: miss.atago.yaml
+          path: miss.atago.yaml
           content: |
             version: "1"
             suite: {name: miss}

@@ -10,7 +10,7 @@ scenarios:
   - name: a committed binary blob is copied verbatim into the workdir
     steps:
       - fixture:
-          file: copied.bin
+          path: copied.bin
           from: testdata/blob.bin
       # 21 bytes including NUL and 0xff — proves a byte-exact copy, not text.
       - run:
@@ -27,7 +27,7 @@ scenarios:
   - name: copying from a missing source errors the scenario
     steps:
       - fixture:
-          file: copied.bin
+          path: copied.bin
           content: |
             version: "1"
             suite:
@@ -36,7 +36,7 @@ scenarios:
               - name: missing source
                 steps:
                   - fixture:
-                      file: x.bin
+                      path: x.bin
                       from: testdata/does-not-exist.bin
                   - run:
                       command: "true"

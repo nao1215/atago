@@ -77,7 +77,7 @@ scenarios:
       - assert:
           file:
             path: .atago-home/.nb/work/work1.md
-            equals: "a work note\n\n"
+            equals_bytes: "a work note\n\n"
       - run:
           command: nb list
       - assert:
@@ -110,7 +110,7 @@ scenarios:
           # The choice is a file, which is why it survives between commands.
           file:
             path: .atago-home/.nb/.current
-            equals: |
+            equals_bytes: |
               work
       - run:
           command: nb list

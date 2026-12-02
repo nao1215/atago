@@ -292,7 +292,7 @@ scenarios:
   - name: the assert looks at a file, not at the killed command
     steps:
       - fixture:
-          file: made.txt
+          path: made.txt
           content: "hi\n"
       - run: {shell: true, timeout: 150ms, command: `+sleepCmd(5)+`}
       - assert:

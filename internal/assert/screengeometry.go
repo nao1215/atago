@@ -1,6 +1,7 @@
 package assert
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -152,28 +153,42 @@ func checkScreenImageBlocks(r spec.ScreenImageRegion, cells [][]runner.ScreenCel
 		if bottom == len(rows) {
 			return fmt.Errorf("after /%s/ on row %d: no following /%s/ boundary", r.After, top+1, r.Before)
 		}
-		count := 0
-		_, _, ends := screenRowCoordinates(cells[top])
-		cols := 0
-		for _, end := range ends {
-			cols = max(cols, end-1)
-		}
-		for _, im := range images {
-			if !im.Placed || im.Rows <= 0 || im.Cols <= 0 {
-				return fmt.Errorf("image has no supported placement in text-delimited region")
-			}
-			// Both boundary rows are excluded. A picture crossing either boundary
-			// belongs to neither block, preventing reuse of one picture for two posts.
-			if im.Col >= 1 && im.Col <= cols && im.Cols <= cols+1-im.Col && im.Row > top+1 && im.Row <= bottom && im.Rows <= bottom+1-im.Row {
-				count++
-			}
+		count, err := imagesInBlock(cells[top], top, bottom, images)
+		if err != nil {
+			return err
 		}
 		if count < r.MinCount {
 			return fmt.Errorf("rows %d..%d after /%s/: got %d images, need at least %d", top+2, bottom, r.After, count, r.MinCount)
+		}
+		if r.MaxCount != nil && count > *r.MaxCount {
+			return fmt.Errorf("rows %d..%d after /%s/: got %d images, allow at most %d", top+2, bottom, r.After, count, *r.MaxCount)
 		}
 	}
 	if starts == 0 {
 		return fmt.Errorf("no region starts matching /%s/", r.After)
 	}
 	return nil
+}
+
+// imagesInBlock counts the pictures wholly inside the block between the
+// boundary rows top and bottom (0-based top, 1-based bottom), within the
+// columns the top row spans.
+func imagesInBlock(topRow []runner.ScreenCell, top, bottom int, images []runner.TerminalImage) (int, error) {
+	_, _, ends := screenRowCoordinates(topRow)
+	cols := 0
+	for _, end := range ends {
+		cols = max(cols, end-1)
+	}
+	count := 0
+	for _, im := range images {
+		if !im.Placed || im.Rows <= 0 || im.Cols <= 0 {
+			return 0, errors.New("image has no supported placement in text-delimited region")
+		}
+		// Both boundary rows are excluded. A picture crossing either boundary
+		// belongs to neither block, preventing reuse of one picture for two posts.
+		if im.Col >= 1 && im.Col <= cols && im.Cols <= cols+1-im.Col && im.Row > top+1 && im.Row <= bottom && im.Rows <= bottom+1-im.Row {
+			count++
+		}
+	}
+	return count, nil
 }

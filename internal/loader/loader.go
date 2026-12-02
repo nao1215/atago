@@ -6,10 +6,12 @@ package loader
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/nao1215/atago/internal/diag"
@@ -178,7 +180,23 @@ func loadBytesWithProject(path string, data []byte, proj *Project) (*spec.Spec, 
 		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(positionFeatureErrors(errs, doc, &s))}
 	}
 	attachRuntimeSources(path, doc, &s)
+	s.Deprecations = append(s.Deprecations, deprecatedUses(path, doc)...)
 	return &s, doc, nil
+}
+
+// deprecatedUses lists the deprecated keys the decode read in doc. The decoder
+// has already read each into the field of its replacement; this is what is
+// left to say about it.
+func deprecatedUses(path string, doc *yaml.Node) []spec.DeprecatedUse {
+	var out []spec.DeprecatedUse
+	for _, k := range yaml.RenamedKeys(doc) {
+		out = append(out, spec.DeprecatedUse{Code: diag.DeprecatedKey, File: path, Line: k.Line, Col: k.Col, Old: k.Value, New: k.RenamedTo})
+	}
+	out = append(out, keyWarnings(path, doc)...)
+	slices.SortStableFunc(out, func(a, b spec.DeprecatedUse) int {
+		return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Col, b.Col))
+	})
+	return out
 }
 
 // firstDocument returns the root of the file's first document. A spec or a
@@ -211,7 +229,15 @@ func formatYAMLError(err error, src []byte) string {
 		return msg
 	}
 	if ye.Key != "" {
+		if hint := otherNameHint(blockAt(ye, src), ye.Key); hint != "" {
+			return msg + "\nhint: " + hint
+		}
 		return suggestUnknownField(msg, ye.Key)
+	}
+	if m := customUnknownKeyRe.FindStringSubmatch(ye.Msg); m != nil {
+		if hint := otherNameHint(blockOf(m[1]), m[2]); hint != "" {
+			return msg + "\nhint: " + hint
+		}
 	}
 	if ye.Want != "" {
 		return suggestShape(msg, ye)
@@ -227,6 +253,9 @@ func classifyYAMLError(err error) diag.Code {
 	var ye *yaml.Error
 	if errors.As(err, &ye) && ye.Key != "" {
 		return diag.UnknownKey
+	}
+	if errors.As(err, &ye) && ye.Conflict {
+		return diag.ExclusiveKeys
 	}
 	return diag.WrongValueShape
 }

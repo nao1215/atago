@@ -33,7 +33,7 @@ scenarios:
   - name: fixtures create files to assert on
     steps:
       - fixture:
-          file: users.csv
+          path: users.csv
           content: |
             id,name
             1,Alice

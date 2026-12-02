@@ -54,6 +54,10 @@ type Project struct {
 	// ResolvedFixturesDir is FixturesDir made absolute against the manifest's
 	// directory. Never authored.
 	ResolvedFixturesDir string `yaml:"-"`
+	// Deprecations are the deprecated keys the manifest writes. Every spec
+	// under it carries them, so the warning reaches whichever command read the
+	// spec; the caller reports each place once.
+	Deprecations []spec.DeprecatedUse `yaml:"-"`
 }
 
 // FindProject returns the nearest manifest at or above dir, or nil when there
@@ -108,6 +112,7 @@ func LoadProject(path string) (*Project, error) {
 		return nil, &Error{Path: path, Kind: KindParse, Code: classifyYAMLError(derr), Msg: formatYAMLError(derr, f.Source())}
 	}
 	p.Path = path
+	p.Deprecations = deprecatedUses(path, firstDocument(f))
 
 	var msgs []string
 	add := func(code diag.Code, format string, args ...any) {
@@ -150,6 +155,7 @@ func applyProject(s *spec.Spec, p *Project) {
 	}
 	s.ProjectPath = p.Path
 	s.FixturesDir = p.ResolvedFixturesDir
+	s.Deprecations = append(s.Deprecations, p.Deprecations...)
 	// Record the subject build on the spec: it is a command that runs on the
 	// host before any scenario, and leaving it inside the loader is why nothing
 	// described or flagged it.

@@ -7,7 +7,7 @@ scenarios:
   - name: JUnit report is XML with a testsuite and testcase
     steps:
       - fixture:
-          file: ok.atago.yaml
+          path: ok.atago.yaml
           content: |
             version: "1"
             suite:
@@ -32,7 +32,7 @@ scenarios:
   - name: GitHub Actions annotations are emitted on failure
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -55,7 +55,7 @@ scenarios:
   - name: TAP report is a numbered TAP 13 stream with ok / not ok points
     steps:
       - fixture:
-          file: mixed.atago.yaml
+          path: mixed.atago.yaml
           content: |
             version: "1"
             suite:
@@ -95,7 +95,7 @@ scenarios:
   - name: TAP escapes a backslash before a hash so a name cannot forge a SKIP
     steps:
       - fixture:
-          file: hash.atago.yaml
+          path: hash.atago.yaml
           content: |
             version: "1"
             suite:
@@ -120,7 +120,7 @@ scenarios:
   - name: failure artifacts are written and referenced in the JSON report
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite:
@@ -158,7 +158,7 @@ scenarios:
       # block shows -/+ hunk lines and the golden path (#28) instead of two
       # raw dumps, and --report json carries the same diff additively.
       - fixture:
-          file: diffspec.atago.yaml
+          path: diffspec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -177,7 +177,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: diffspec.atago.yaml
+          path: diffspec.atago.yaml
           content: |
             version: "1"
             suite:
@@ -219,7 +219,7 @@ scenarios:
   - name: a failure names the command it was observed under
     steps:
       - fixture:
-          file: attrib.atago.yaml
+          path: attrib.atago.yaml
           content: |
             version: "1"
             suite: {name: attrib}
@@ -256,7 +256,7 @@ scenarios:
   - name: a failure against an empty stream reports the stream as empty
     steps:
       - fixture:
-          file: silent.atago.yaml
+          path: silent.atago.yaml
           content: |
             version: "1"
             suite: {name: silent}
@@ -274,7 +274,7 @@ scenarios:
   - name: an exit_code failure states that the command printed nothing
     steps:
       - fixture:
-          file: quiet.atago.yaml
+          path: quiet.atago.yaml
           content: |
             version: "1"
             suite: {name: quiet}
@@ -295,7 +295,7 @@ scenarios:
   - name: a stdout failure points at stderr when the text is there
     steps:
       - fixture:
-          file: wrongstream.atago.yaml
+          path: wrongstream.atago.yaml
           content: |
             version: "1"
             suite: {name: wrongstream}
@@ -320,7 +320,7 @@ scenarios:
       os: windows
     steps:
       - fixture:
-          file: earlyeof.atago.yaml
+          path: earlyeof.atago.yaml
           content: |
             version: "1"
             suite: {name: earlyeof}

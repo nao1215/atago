@@ -147,7 +147,7 @@ func TestCollectStepVars_UnscannedFields(t *testing.T) {
 	t.Parallel()
 
 	// fixture.from is expanded by expandFixture (from: st.Expand(f.From)).
-	if got := collectStep(&Step{Fixture: &Fixture{File: "out", From: "${fixfrom_ref}"}}); !hasVar(got, "fixfrom_ref") {
+	if got := collectStep(&Step{Fixture: &Fixture{Path: "out", From: "${fixfrom_ref}"}}); !hasVar(got, "fixfrom_ref") {
 		t.Errorf("fixture.from not collected; got %v", got)
 	}
 
@@ -229,7 +229,7 @@ func TestCollectStepVars_UnscannedFields(t *testing.T) {
 	}
 
 	// A store step's file-source path is expanded by expandStore.
-	storeStep := &Step{Store: &Store{Name: "v", From: &StoreFrom{File: &FileAssert{Path: "${store_path_ref}"}}}}
+	storeStep := &Step{Store: &Store{Name: "v", From: &StoreFrom{File: &StoreFile{Path: "${store_path_ref}"}}}}
 	if got := collectStep(storeStep); !hasVar(got, "store_path_ref") {
 		t.Errorf("store from.file.path not collected; got %v", got)
 	}

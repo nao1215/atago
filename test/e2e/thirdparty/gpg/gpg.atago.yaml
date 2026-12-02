@@ -96,7 +96,7 @@ scenarios:
           shell: true
           command: mkdir -m 700 -p "$GNUPGHOME"
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: |
             attack at dawn
             second line
@@ -148,7 +148,7 @@ scenarios:
           shell: true
           command: mkdir -m 700 -p "$GNUPGHOME"
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: "attack at dawn\n"
       - run:
           command: gpg --batch --pinentry-mode loopback --passphrase "" --quick-generate-key "Test User <test@example.com>" default default never
@@ -191,7 +191,7 @@ scenarios:
           shell: true
           command: mkdir -m 700 -p "$GNUPGHOME"
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: "attack at dawn\n"
       - run:
           command: gpg --batch --pinentry-mode loopback --passphrase "" --quick-generate-key "Test User <test@example.com>" default default never
@@ -233,7 +233,7 @@ scenarios:
           shell: true
           command: mkdir -m 700 -p "$GNUPGHOME" && mkdir -m 700 -p "${workdir}/other"
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: "attack at dawn\n"
       - run:
           command: gpg --batch --pinentry-mode loopback --passphrase "" --quick-generate-key "Test User <test@example.com>" default default never
@@ -272,7 +272,7 @@ scenarios:
           shell: true
           command: mkdir -m 700 -p "$GNUPGHOME"
       - fixture:
-          file: release.txt
+          path: release.txt
           content: "v1.0.0 checksum 0123456789abcdef\n"
       - run:
           command: gpg --batch --pinentry-mode loopback --passphrase "" --quick-generate-key "Test User <test@example.com>" default default never
@@ -318,7 +318,7 @@ scenarios:
           shell: true
           command: mkdir -m 700 -p "$GNUPGHOME"
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: "attack at dawn\n"
       - run:
           command: gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --output msg.gpg msg.txt
@@ -379,7 +379,7 @@ scenarios:
       # message names the recipient rather than a key server that was never
       # contacted.
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: "attack at dawn\n"
       - run:
           command: gpg --batch --auto-key-locate clear --encrypt --recipient nobody@example.com --output msg.gpg msg.txt
@@ -412,7 +412,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: msg.txt
+          path: msg.txt
           content: "attack at dawn\n"
       - run:
           shell: true

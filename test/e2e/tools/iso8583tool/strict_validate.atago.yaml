@@ -17,7 +17,7 @@ scenarios:
   - name: fails a hollow authorization advice (0120)
     steps:
       - fixture:
-          file: h0120.json
+          path: h0120.json
           content: '{"mti":"0120","fields":{"11":"123456"}}'
       - run:
           command: iso8583tool convert h0120.json --to hex --output h0120.hex
@@ -32,7 +32,7 @@ scenarios:
   - name: fails a hollow financial advice (0220)
     steps:
       - fixture:
-          file: h0220.json
+          path: h0220.json
           content: '{"mti":"0220","fields":{"11":"123456"}}'
       - run:
           command: iso8583tool convert h0220.json --to hex --output h0220.hex
@@ -47,7 +47,7 @@ scenarios:
   - name: fails a hollow network advice (0820)
     steps:
       - fixture:
-          file: h0820.json
+          path: h0820.json
           content: '{"mti":"0820","fields":{"11":"123456"}}'
       - run:
           command: iso8583tool convert h0820.json --to hex --output h0820.hex
@@ -62,7 +62,7 @@ scenarios:
   - name: fails a hollow network response (0810)
     steps:
       - fixture:
-          file: h0810.json
+          path: h0810.json
           content: '{"mti":"0810","fields":{"11":"123456","39":"00"}}'
       - run:
           command: iso8583tool convert h0810.json --to hex --output h0810.hex
@@ -77,7 +77,7 @@ scenarios:
   - name: fails a hollow network advice response (0830)
     steps:
       - fixture:
-          file: h0830.json
+          path: h0830.json
           content: '{"mti":"0830","fields":{"11":"123456","39":"00"}}'
       - run:
           command: iso8583tool convert h0830.json --to hex --output h0830.hex
@@ -102,7 +102,7 @@ scenarios:
   - name: fails a hollow authorization notification (0140)
     steps:
       - fixture:
-          file: h0140.json
+          path: h0140.json
           content: '{"mti":"0140","fields":{"11":"123456"}}'
       - run:
           command: iso8583tool convert h0140.json --to hex --output h0140.hex
@@ -117,7 +117,7 @@ scenarios:
   - name: fails a hollow financial instruction ack (0270)
     steps:
       - fixture:
-          file: h0270.json
+          path: h0270.json
           content: '{"mti":"0270","fields":{"11":"123456"}}'
       - run:
           command: iso8583tool convert h0270.json --to hex --output h0270.hex
@@ -132,7 +132,7 @@ scenarios:
   - name: fails a hollow file-action request (0300)
     steps:
       - fixture:
-          file: h0300.json
+          path: h0300.json
           content: '{"mti":"0300","fields":{"11":"123456"}}'
       - run:
           command: iso8583tool convert h0300.json --to hex --output h0300.hex
@@ -147,7 +147,7 @@ scenarios:
   - name: requires a PAN source for a reversal request (0400)
     steps:
       - fixture:
-          file: h0400.json
+          path: h0400.json
           content: '{"mti":"0400","fields":{"4":"000000001000","7":"0605123456","11":"123456","90":"020022334406041301050000000000000000000000"}}'
       - run:
           command: iso8583tool convert h0400.json --to hex --output h0400.hex
@@ -162,7 +162,7 @@ scenarios:
   - name: warns that reconciliation (0500) rules are not implemented
     steps:
       - fixture:
-          file: h0500.json
+          path: h0500.json
           content: '{"mti":"0500","fields":{"11":"123456"}}'
       - run:
           command: iso8583tool convert h0500.json --to hex --output h0500.hex
@@ -176,7 +176,7 @@ scenarios:
   - name: rejects an alphabetic value in a numeric field (70)
     steps:
       - fixture:
-          file: hc0800.json
+          path: hc0800.json
           content: '{"mti":"0800","fields":{"11":"123456","70":"ABC"}}'
       - run:
           command: iso8583tool convert hc0800.json --to hex --output hc0800.hex

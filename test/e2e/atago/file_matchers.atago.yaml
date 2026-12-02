@@ -1,0 +1,161 @@
+version: "1"
+
+suite:
+  name: atago self-hosting / file takes the stream matchers
+
+# A file assertion takes the same matchers as stdout, compared against the file
+# as written: equals/not_equals and the text matchers see CRLF and a trailing
+# newline as bytes. The text matchers combine, exists and executable combine
+# with a content matcher, and line narrows the matchers to one line.
+scenarios:
+  - name: the text matchers combine in one file block
+    steps:
+      - fixture:
+          path: out.txt
+          content: "alpha\nbeta 42\n"
+      - assert:
+          file:
+            path: out.txt
+            exists: true
+            contains: alpha
+            not_contains: gamma
+            matches: 'beta [0-9]+'
+            not_matches: '^gamma'
+
+  - name: line, empty, and not_equals read the file as written
+    steps:
+      - fixture:
+          path: out.txt
+          content: "alpha\nbeta\n"
+      - fixture:
+          path: blank.txt
+          content: "  \n"
+      - assert:
+          file: {path: out.txt, line: 2, equals_bytes: beta}
+      - assert:
+          file: {path: out.txt, line: 1, matches: '^alp'}
+      # not_equals is byte-exact: the literal without the trailing newline is
+      # a different file.
+      - assert:
+          file: {path: out.txt, not_equals_bytes: "alpha\nbeta"}
+      - assert:
+          file: {path: blank.txt, empty: true}
+      - assert:
+          file: {path: out.txt, empty: false}
+
+  - name: the line relations and yaml apply to a file
+    steps:
+      - fixture:
+          path: list.txt
+          content: "b\na\nc\n"
+      - fixture:
+          path: conf.yaml
+          content: "name: demo\nreplicas: 3\n"
+      - assert:
+          file: {path: list.txt, permutation_of: "a\nb\nc\n"}
+      - assert:
+          file: {path: list.txt, subset_of: "a\nb\nc\nd\n"}
+      - assert:
+          file:
+            path: conf.yaml
+            yaml:
+              - {path: $.name, equals: demo}
+              - {path: $.replicas, gte: 2}
+
+  - name: matches counts its occurrences in a file
+    steps:
+      - fixture:
+          path: log.txt
+          content: "warn: a\nwarn: b\ninfo: c\n"
+      - assert:
+          file: {path: log.txt, matches: 'warn: ', count: 2}
+
+  - name: a file matcher that does not hold fails the inner run
+    steps:
+      - fixture:
+          path: inner.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: inner
+            scenarios:
+              - name: matches fails
+                steps:
+                  - fixture:
+                      path: out.txt
+                      content: "alpha\n"
+                  - assert:
+                      file:
+                        path: out.txt
+                        contains: alpha
+                        matches: '^beta'
+      - run:
+          command: ${atago} run inner.atago.yaml
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: 'regexp /^beta/ did not match file "out.txt"'
+
+  - name: two whole-content matchers on one file are refused
+    steps:
+      - fixture:
+          path: inner.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: inner
+            scenarios:
+              - name: refused
+                steps:
+                  - fixture:
+                      path: out.txt
+                      content: "alpha\n"
+                  - assert:
+                      file:
+                        path: out.txt
+                        equals_bytes: "alpha\n"
+                        empty: false
+      - run:
+          command: ${atago} run inner.atago.yaml
+      - assert:
+          exit_code: 2
+          stderr:
+            contains: "ATG2104"
+
+  - name: mode compares the permission bits exactly
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: deploy.sh
+          content: "#!/bin/sh\necho ok\n"
+          mode: "0750"
+      - assert:
+          file:
+            path: deploy.sh
+            mode: "0750"
+            executable: true
+            line: 1
+            equals_bytes: "#!/bin/sh"
+
+  - name: a different mode fails and names both
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: inner.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: inner
+            scenarios:
+              - name: mode differs
+                steps:
+                  - fixture: {path: key.pem, content: secret, mode: "0644"}
+                  - assert: {file: {path: key.pem, mode: "0600"}}
+      - run:
+          command: ${atago} run inner.atago.yaml
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "mode 0600"
+              - 'file "key.pem" has mode 0644, not 0600'

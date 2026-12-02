@@ -211,6 +211,16 @@ func WalkAssertStrings(a *Assert, visit func(string) string) *Assert {
 		fc.EqualsFile = walkPtr(a.File.EqualsFile, visit)
 		fc.JSONLines = walkJSONLines(a.File.JSONLines, visit)
 		fc.JSON = walkJSONChecks(a.File.JSON, visit)
+		// The matchers a file shares with a stream take references the way
+		// they do on a stream.
+		fc.Matches = walkPtr(a.File.Matches, visit)
+		fc.NotMatches = walkPtr(a.File.NotMatches, visit)
+		fc.NotEquals = walkPtr(a.File.NotEquals, visit)
+		fc.EqualsBytes = walkPtr(a.File.EqualsBytes, visit)
+		fc.NotEqualsBytes = walkPtr(a.File.NotEqualsBytes, visit)
+		fc.PermutationOf = walkPtr(a.File.PermutationOf, visit)
+		fc.SubsetOf = walkPtr(a.File.SubsetOf, visit)
+		fc.YAML = walkJSONChecks(a.File.YAML, visit)
 		c.File = &fc
 	}
 	c.Header = walkHeaderMatch(a.Header, visit)
@@ -303,6 +313,8 @@ func walkStream(s *StreamAssert, visit func(string) string) *StreamAssert {
 	c.NotMatches = walkPtr(s.NotMatches, visit)
 	c.Equals = walkPtr(s.Equals, visit)
 	c.NotEquals = walkPtr(s.NotEquals, visit)
+	c.EqualsBytes = walkPtr(s.EqualsBytes, visit)
+	c.NotEqualsBytes = walkPtr(s.NotEqualsBytes, visit)
 	// The line relations exist to compare one run against another, so their
 	// reference is almost always a ${name} a store captured (#658).
 	c.PermutationOf = walkPtr(s.PermutationOf, visit)

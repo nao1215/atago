@@ -13,7 +13,7 @@ scenarios:
   - name: an empty scenario list is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -26,7 +26,7 @@ scenarios:
   - name: a wrong version string is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "9"
             suite: {name: x}
@@ -39,7 +39,7 @@ scenarios:
   - name: an unknown top-level field is rejected with its position
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -52,7 +52,7 @@ scenarios:
   - name: a step that sets two actions is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -60,7 +60,7 @@ scenarios:
               - name: a
                 steps:
                   - run: {command: echo}
-                    fixture: {file: f, content: c}
+                    fixture: {path: f, content: c}
       - run: {command: "${atago} run bad.atago.yaml"}
       - assert:
           exit_code: 2
@@ -69,7 +69,7 @@ scenarios:
   - name: a stream assertion with no matcher is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -86,7 +86,7 @@ scenarios:
   - name: combining equals with another matcher is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -103,7 +103,7 @@ scenarios:
   - name: a line index below one is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -120,7 +120,7 @@ scenarios:
   - name: combining a line selector with json is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -137,7 +137,7 @@ scenarios:
   - name: a duplicate scenario name is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -152,7 +152,7 @@ scenarios:
   - name: an empty run command is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -165,7 +165,7 @@ scenarios:
   - name: an unparseable timeout is rejected with an example
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -178,11 +178,11 @@ scenarios:
   - name: a fixture with two content sources is rejected
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
-            scenarios: [{name: a, steps: [{fixture: {file: f, content: c, base64: "QQ=="}}]}]
+            scenarios: [{name: a, steps: [{fixture: {path: f, content: c, base64: "QQ=="}}]}]
       - run: {command: "${atago} run bad.atago.yaml"}
       - assert:
           exit_code: 2
@@ -191,7 +191,7 @@ scenarios:
   - name: an absolute changes glob is rejected as not workdir-relative
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -208,7 +208,7 @@ scenarios:
   - name: the inline stdin form is a scalar, not a mapping key
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -221,7 +221,7 @@ scenarios:
   - name: a wrong-typed exit_code is rejected with its position and excerpt
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -280,7 +280,7 @@ scenarios:
   - name: a cwd that traverses out of the workdir is refused before running
     steps:
       - fixture:
-          file: escape.atago.yaml
+          path: escape.atago.yaml
           content: |
             version: "1"
             suite:
@@ -302,7 +302,7 @@ scenarios:
               - "escapes the scenario workdir"
       # A sub-directory of the workdir is what cwd is for, and still loads.
       - fixture:
-          file: ok.atago.yaml
+          path: ok.atago.yaml
           content: |
             version: "1"
             suite:
@@ -329,7 +329,7 @@ scenarios:
       # It is the shape left behind on the way to a gate that was never
       # finished, or after the condition was deleted.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -348,7 +348,7 @@ scenarios:
       # condition holds or not: it can never run on any machine, and reports as
       # an ordinary skip with exit 0 forever.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -370,7 +370,7 @@ scenarios:
       # The refusal is per field and literal: a POSIX-only scenario that also
       # needs a tool installed is an ordinary spec.
       - fixture:
-          file: ok.atago.yaml
+          path: ok.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -390,7 +390,7 @@ scenarios:
       # applied, so the run compared observables the author had just asked it
       # not to.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -408,7 +408,7 @@ scenarios:
       # max_count: 0 — the documented way to say "never" — could never pass, and
       # the count reported the length of the stream rather than the pattern.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -428,7 +428,7 @@ scenarios:
       # 0, so the store held "" for output that plainly carried the value — a
       # wrong value flowing into later steps with no diagnostic at all.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -447,7 +447,7 @@ scenarios:
       # Such a rule matches between every byte, so it replaced the whole
       # snapshot with placeholders — green, committed, and unreadable.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -467,7 +467,7 @@ scenarios:
       # substring was unexpectedly present" is a statement about the CLI, for an
       # assertion no output could have satisfied.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -493,7 +493,7 @@ scenarios:
       # alone is a complete file assertion, so the author was sent looking for a
       # matcher they may not have needed.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -507,12 +507,15 @@ scenarios:
           exit_code: 2
           stderr:
             contains:
-              - "must set one of exists/contains/not_contains/executable/equals/equals_file/json/snapshot/size/min_size/max_size"
+              - "assert.file: must set one of exists/executable/"
+              - "/equals_file/size/min_size/max_size"
 
-  - name: a file assertion with two content matchers still names only those
+  - name: a file assertion with two whole-content matchers names them
     steps:
+      # exists and the text matchers combine with other matchers; a matcher
+      # that pins the whole content stands alone, as on a stream.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -520,13 +523,14 @@ scenarios:
               - name: a
                 steps:
                   - run: {command: echo}
-                  - assert: {file: {path: out.txt, exists: true, snapshot: s.txt}}
+                  - assert: {file: {path: out.txt, exists: true, equals: x, snapshot: s.txt}}
       - run: {command: "${atago} run bad.atago.yaml"}
       - assert:
           exit_code: 2
           stderr:
             contains:
-              - "must set exactly one of exists/contains/not_contains/executable/equals/equals_file/json/snapshot"
+              - "ATG2104"
+              - "equals/snapshot cannot be combined with another content matcher"
 
   - name: a list written where one value belongs names the key and the shape
     steps:
@@ -534,7 +538,7 @@ scenarios:
       # author wrote: the mistake is one key deep in the file, and the key next
       # to it — contains — is the one that does take a list.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -561,7 +565,7 @@ scenarios:
       # Every key of a mapping is read in the order written, so the error
       # names the same key on every run: the first one in the file.
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}
@@ -587,7 +591,7 @@ scenarios:
   - name: a mapping written where text belongs names the key too
     steps:
       - fixture:
-          file: bad.atago.yaml
+          path: bad.atago.yaml
           content: |
             version: "1"
             suite: {name: x}

@@ -10,7 +10,7 @@ scenarios:
   - name: rejects --sheet with a non-Excel file and --sql
     steps:
       - fixture: &user
-          file: user.csv
+          path: user.csv
           content: |
             user_name,identifier
             booker12,1
@@ -34,7 +34,7 @@ scenarios:
   - name: still imports an Excel file with --sheet
     steps:
       - fixture: &sample
-          file: sample.xlsx
+          path: sample.xlsx
           from: testdata/sample.xlsx
       - run:
           command: sqly --csv --sql "SELECT * FROM sample_test_sheet" --sheet test_sheet sample.xlsx
@@ -56,7 +56,7 @@ scenarios:
   - name: rejects --sheet for a directory with no Excel files
     steps:
       - fixture:
-          file: dir/u.csv
+          path: dir/u.csv
           content: |
             user_name,identifier
             booker12,1
@@ -95,7 +95,7 @@ scenarios:
     steps:
       - fixture: *sample
       - fixture:
-          file: sheet_with_accents.xlsx
+          path: sheet_with_accents.xlsx
           from: testdata/sheet_with_accents.xlsx
       - run:
           command: sqly --inspect --sheet no_such_sheet sample.xlsx sheet_with_accents.xlsx

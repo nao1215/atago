@@ -159,7 +159,7 @@ In atago the setup is a `fixture:` step, and scratch files need no teardown beca
     skip: { os: windows }        # cp/redirect below are POSIX-only
     steps:
       - fixture:
-          file: input.txt
+          path: input.txt
           content: |
             id,name
             1,Alice

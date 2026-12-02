@@ -93,7 +93,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: escaping.atago.yaml
+          path: escaping.atago.yaml
           content: |
             version: "1"
             suite:
@@ -118,7 +118,7 @@ scenarios:
   - name: a failed dir assert lists what the directory actually holds
     steps:
       - fixture:
-          file: listing.atago.yaml
+          path: listing.atago.yaml
           content: |
             version: "1"
             suite:
@@ -126,8 +126,8 @@ scenarios:
             scenarios:
               - name: the generator produced the wrong tree
                 steps:
-                  - fixture: {file: out/index.html, content: "x"}
-                  - fixture: {file: out/app.js, content: "x"}
+                  - fixture: {path: out/index.html, content: "x"}
+                  - fixture: {path: out/app.js, content: "x"}
                   - run: {command: echo built}
                   - assert:
                       dir:
@@ -147,7 +147,7 @@ scenarios:
   - name: a failed count assert lists the entries it counted
     steps:
       - fixture:
-          file: counted.atago.yaml
+          path: counted.atago.yaml
           content: |
             version: "1"
             suite:
@@ -155,7 +155,7 @@ scenarios:
             scenarios:
               - name: the count is off
                 steps:
-                  - fixture: {file: out/only.txt, content: "x"}
+                  - fixture: {path: out/only.txt, content: "x"}
                   - run: {command: echo built}
                   - assert:
                       dir:
@@ -174,7 +174,7 @@ scenarios:
   - name: a failed recursive assert lists the walked tree
     steps:
       - fixture:
-          file: walked.atago.yaml
+          path: walked.atago.yaml
           content: |
             version: "1"
             suite:
@@ -182,8 +182,8 @@ scenarios:
             scenarios:
               - name: the nested path is missing
                 steps:
-                  - fixture: {file: out/assets/app.css, content: "x"}
-                  - fixture: {file: out/index.html, content: "x"}
+                  - fixture: {path: out/assets/app.css, content: "x"}
+                  - fixture: {path: out/index.html, content: "x"}
                   - run: {command: echo built}
                   - assert:
                       dir:
@@ -205,14 +205,14 @@ scenarios:
   - name: a dir assertion on a file path says the path is a file
     steps:
       - fixture:
-          file: mistaken.atago.yaml
+          path: mistaken.atago.yaml
           content: |
             version: "1"
             suite: {name: mistaken}
             scenarios:
               - name: out is a file, not a directory
                 steps:
-                  - fixture: {file: out, content: "report\n"}
+                  - fixture: {path: out, content: "report\n"}
                   - run: {command: echo built}
                   - assert:
                       dir:
@@ -248,7 +248,7 @@ scenarios:
       # The tree snapshot records what the entry is instead of a content hash.
       # A nested spec keeps the written golden inside the scenario workdir.
       - fixture:
-          file: treespec.atago.yaml
+          path: treespec.atago.yaml
           content: |
             version: "1"
             suite: {name: treesnap}
@@ -278,7 +278,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: piped.atago.yaml
+          path: piped.atago.yaml
           content: |
             version: "1"
             suite: {name: piped}
@@ -286,7 +286,7 @@ scenarios:
               - name: the tool left a pipe where a file was expected
                 steps:
                   - run: {shell: true, command: "mkfifo out.txt"}
-                  - assert: {file: {path: out.txt, equals: "data"}}
+                  - assert: {file: {path: out.txt, equals_bytes: "data"}}
       - run:
           command: ${atago} run piped.atago.yaml
       - assert:

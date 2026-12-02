@@ -5,7 +5,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: inner.atago.yaml
+          path: inner.atago.yaml
           content: |
             version: "1"
             suite:
@@ -15,7 +15,7 @@ scenarios:
                 skip: {os: windows}
                 steps:
                   - fixture:
-                      file: list.sh
+                      path: list.sh
                       content: |
                         printf 'item ready\n'
                         read -r first
@@ -51,7 +51,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite: {name: bounded}
@@ -77,7 +77,7 @@ scenarios:
     skip: {os: windows}
     steps:
       - fixture:
-          file: check.atago.yaml
+          path: check.atago.yaml
           content: |
             version: "1"
             suite: {name: wait timeout}

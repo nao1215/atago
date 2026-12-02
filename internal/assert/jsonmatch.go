@@ -112,14 +112,8 @@ func applyJSONMatch(desc string, parsed any, j *spec.JSONAssert) *CheckResult {
 		return jsonLength(desc, j.Path, nodes, *j.Length)
 	case j.Matches != nil:
 		return jsonMatches(desc, j.Path, nodes, *j.Matches)
-	case j.Gt != nil:
-		return jsonCompare(desc, j.Path, nodes, "gt", *j.Gt)
-	case j.Gte != nil:
-		return jsonCompare(desc, j.Path, nodes, "gte", *j.Gte)
-	case j.Lt != nil:
-		return jsonCompare(desc, j.Path, nodes, "lt", *j.Lt)
-	case j.Lte != nil:
-		return jsonCompare(desc, j.Path, nodes, "lte", *j.Lte)
+	case len(j.Bounds()) > 0:
+		return jsonCompare(desc, j.Path, nodes, j.Bounds())
 	case j.HasEquals():
 		return jsonEquals(desc, j.Path, nodes, j.Equals)
 	case j.Exists != nil:
@@ -132,41 +126,49 @@ func applyJSONMatch(desc string, parsed any, j *spec.JSONAssert) *CheckResult {
 // jsonCompare asserts a numeric ordering (gt/gte/lt/lte) on the single selected
 // node. The node must be a number or a numeric string; anything else is a clear
 // failure rather than a silent pass.
-func jsonCompare(desc, path string, nodes []any, op string, want float64) *CheckResult {
+func jsonCompare(desc, path string, nodes []any, bounds []spec.JSONBound) *CheckResult {
 	node, cr := single(desc, path, nodes)
 	if cr != nil {
 		return cr
 	}
-	cmp, ok := numericCmp(node, want)
-	if !ok {
-		return &CheckResult{
-			Desc:     desc,
-			Expected: fmt.Sprintf("%s is a number %s %v", path, opSymbol(op), want),
-			Actual:   fmt.Sprintf("%s = %s", path, displayValue(node)),
-			Hint:     fmt.Sprintf("value at %s is not numeric, so it cannot be compared with %s", path, op),
+	// The description names the whole range and a failure names the one bound
+	// that did not hold, as a duration assertion does.
+	labels := make([]string, len(bounds))
+	for i, b := range bounds {
+		labels[i] = fmt.Sprintf("%s %v", b.Symbol, b.Value)
+	}
+	d := fmt.Sprintf("%s %s", desc, strings.Join(labels, " and "))
+	for i, b := range bounds {
+		cmp, ok := numericCmp(node, b.Value)
+		if !ok {
+			return &CheckResult{
+				Desc:     desc,
+				Expected: fmt.Sprintf("%s is a number %s", path, labels[i]),
+				Actual:   fmt.Sprintf("%s = %s", path, displayValue(node)),
+				Hint:     fmt.Sprintf("value at %s is not numeric, so it cannot be compared with %s", path, b.Op),
+			}
+		}
+		var holds bool
+		switch b.Op {
+		case "gt":
+			holds = cmp > 0
+		case "gte":
+			holds = cmp >= 0
+		case "lt":
+			holds = cmp < 0
+		case "lte":
+			holds = cmp <= 0
+		}
+		if !holds {
+			return &CheckResult{
+				Desc:     d,
+				Expected: fmt.Sprintf("%s %s", path, labels[i]),
+				Actual:   fmt.Sprintf("%s = %s", path, displayValue(node)),
+				Hint:     fmt.Sprintf("value at %s (%s) is not %s %v", path, displayValue(node), b.Op, b.Value),
+			}
 		}
 	}
-	var okCmp bool
-	switch op {
-	case "gt":
-		okCmp = cmp > 0
-	case "gte":
-		okCmp = cmp >= 0
-	case "lt":
-		okCmp = cmp < 0
-	case "lte":
-		okCmp = cmp <= 0
-	}
-	d := fmt.Sprintf("%s %s %v", desc, opSymbol(op), want)
-	if okCmp {
-		return pass(d)
-	}
-	return &CheckResult{
-		Desc:     d,
-		Expected: fmt.Sprintf("%s %s %v", path, opSymbol(op), want),
-		Actual:   fmt.Sprintf("%s = %s", path, displayValue(node)),
-		Hint:     fmt.Sprintf("value at %s (%s) is not %s %v", path, displayValue(node), op, want),
-	}
+	return pass(d)
 }
 
 // numericCmp returns the sign of node−want (−1, 0, +1) for a numeric ordering.
