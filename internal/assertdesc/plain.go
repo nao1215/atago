@@ -141,6 +141,7 @@ var plainJSONStyle = JSONStyle{
 	Matches: func(s string) string { return fmt.Sprintf("matches /%s/", s) },
 	Length:  func(n int) string { return fmt.Sprintf("length %d", n) },
 	Compare: func(op string, v any) string { return fmt.Sprintf("%s %v", op, v) },
+	Exists:  ExistsText,
 	Default: "",
 }
 

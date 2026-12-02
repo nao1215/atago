@@ -186,6 +186,7 @@
   "image.similar_to": "v0.1.0",
   "image.width": "v0.1.0",
   "jsonAssert.equals": "v0.1.0",
+  "jsonAssert.exists": "unreleased",
   "jsonAssert.gt": "v0.1.0",
   "jsonAssert.gte": "v0.1.0",
   "jsonAssert.length": "v0.1.0",

@@ -491,6 +491,11 @@ type JSONAssert struct {
 	Gte     *float64 `yaml:"gte,omitempty"`
 	Lt      *float64 `yaml:"lt,omitempty"`
 	Lte     *float64 `yaml:"lte,omitempty"`
+	// Exists asserts presence rather than a value: false passes only when the
+	// path selects nothing, the one contract no value matcher can state because
+	// each of them first requires a selected value. true accepts any selected
+	// value, JSON null included.
+	Exists *bool `yaml:"exists,omitempty"`
 
 	// EqualsSet records that the `equals` key was written, which is the only way
 	// to tell `equals: null` (assert the value IS JSON null) from an omitted key
@@ -559,6 +564,9 @@ func (j JSONAssert) MarshalYAML() (any, error) {
 	}
 	if j.Lte != nil {
 		out = append(out, yaml.MapItem{Key: "lte", Value: *j.Lte})
+	}
+	if j.Exists != nil {
+		out = append(out, yaml.MapItem{Key: "exists", Value: *j.Exists})
 	}
 	return out, nil
 }

@@ -435,7 +435,10 @@ func validateJSON(add addFunc, where string, j *spec.JSONAssert) {
 	if j.Lte != nil {
 		n++
 	}
-	requireExactlyOne(add, where, "equals/matches/length/gt/gte/lt/lte", n)
+	if j.Exists != nil {
+		n++
+	}
+	requireExactlyOne(add, where, "equals/matches/length/gt/gte/lt/lte/exists", n)
 }
 
 // validateStringList rejects an explicitly-empty contains/not_contains list

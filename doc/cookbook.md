@@ -329,7 +329,8 @@ scenarios:
       - run:
           command: mytool status --json
       # Select values with JSONPath. A list of checks under one json: all must
-      # hold; gt/gte/lt/lte bound numeric values that vary run to run.
+      # hold; gt/gte/lt/lte bound numeric values that vary run to run, and
+      # exists: false asserts that a path selects nothing.
       - assert:
           exit_code: 0
           stdout:
@@ -337,6 +338,7 @@ scenarios:
               - { path: "$.status", equals: ok }
               - { path: "$.jobs", length: 3 }
               - { path: "$.uptime_seconds", gt: 0 }
+              - { path: "$.error", exists: false }
 
   - name: yaml output uses the same path syntax
     steps:
