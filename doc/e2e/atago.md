@@ -4715,7 +4715,7 @@ _Fixture `weak.atago.yaml`:_
 version: "1"
 suite: {name: x}
 runners:
-  db: {type: db, dsn: "sqlite:${workdir}/app.db"}
+  db: {type: db, dsn: "sqlite::memory:"}
 scenarios:
   - name: a
     steps:
