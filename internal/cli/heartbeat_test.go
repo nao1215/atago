@@ -24,7 +24,7 @@ func TestHeartbeat_QuietRunPrintsProgress(t *testing.T) {
 	t.Parallel()
 	hb, clk, out := newTestHeartbeat(3)
 	hb.started("s", "first")
-	hb.finished("first", false)
+	hb.finished("s", "first", false)
 	hb.started("s", "slow one")
 	hb.started("s", "second slow")
 
@@ -52,7 +52,7 @@ func TestHeartbeat_OutputRestartsTheQuietPeriod(t *testing.T) {
 	hb, clk, out := newTestHeartbeat(2)
 	hb.started("s", "a")
 	clk.t = clk.t.Add(25 * time.Second)
-	hb.finished("a", true) // a progress dot was written
+	hb.finished("s", "a", true) // a progress dot was written
 	clk.t = clk.t.Add(25 * time.Second)
 	if hb.tick() {
 		t.Errorf("printed although output was written 25s ago: %q", out.String())
@@ -61,7 +61,7 @@ func TestHeartbeat_OutputRestartsTheQuietPeriod(t *testing.T) {
 	hb2, clk2, out2 := newTestHeartbeat(2)
 	hb2.started("s", "a")
 	clk2.t = clk2.t.Add(25 * time.Second)
-	hb2.finished("a", false)
+	hb2.finished("s", "a", false)
 	clk2.t = clk2.t.Add(5 * time.Second)
 	if !hb2.tick() || !strings.HasPrefix(out2.String(), "atago: 1/2 scenarios done, 30s elapsed") {
 		t.Errorf("got %q", out2.String())
@@ -76,7 +76,7 @@ func TestHeartbeat_AttachKeepsTheExistingHook(t *testing.T) {
 	eng.OnScenario = func(engine.ScenarioResult) { called++ }
 	hb.attach(eng)
 	eng.OnScenarioStart("s", "x")
-	eng.OnScenario(engine.ScenarioResult{Name: "x"})
+	eng.OnScenario(engine.ScenarioResult{Suite: "s", Name: "x"})
 	if called != 1 || hb.done != 1 || len(hb.running) != 0 {
 		t.Errorf("called=%d done=%d running=%v", called, hb.done, hb.running)
 	}
@@ -88,6 +88,7 @@ func TestHeartbeat_RunAndCloseStopPolling(t *testing.T) {
 	hb.run(time.Millisecond)
 	time.Sleep(5 * time.Millisecond)
 	hb.close()
+	hb.close() // a deferred close after the explicit one
 	var nilHB *heartbeat
 	nilHB.close() // a run on a terminal has none
 }
@@ -96,5 +97,23 @@ func TestIsTerminal_ABufferIsNot(t *testing.T) {
 	t.Parallel()
 	if isTerminal(&bytes.Buffer{}) {
 		t.Error("a buffer counted as a terminal")
+	}
+}
+
+// Two suites can run scenarios of the same name at once; finishing one must
+// not take the other off the running list.
+func TestHeartbeat_SameNameInTwoSuites(t *testing.T) {
+	t.Parallel()
+	hb, clk, out := newTestHeartbeat(2)
+	hb.started("first suite", "same")
+	hb.started("second suite", "same")
+	hb.finished("second suite", "same", false)
+	if len(hb.running) != 1 || hb.running[0].suite != "first suite" {
+		t.Fatalf("running = %+v", hb.running)
+	}
+	clk.t = clk.t.Add(heartbeatQuiet)
+	hb.tick()
+	if !strings.Contains(out.String(), "running: same, ") {
+		t.Errorf("got %q", out.String())
 	}
 }

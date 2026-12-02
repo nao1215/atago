@@ -37,10 +37,15 @@ type heartbeat struct {
 	done  int
 	// running holds the scenarios in flight in the order they started, so the
 	// line names the one that has been running longest.
-	running []string
-	stop    chan struct{}
-	stopped chan struct{}
+	running   []runningScenario
+	stop      chan struct{}
+	stopped   chan struct{}
+	closeOnce sync.Once
 }
+
+// runningScenario is one scenario in flight. The suite is kept beside the
+// name because two suites can run scenarios of the same name at once.
+type runningScenario struct{ suite, name string }
 
 func newHeartbeat(out io.Writer, label string, total int, now func() time.Time, quiet time.Duration) *heartbeat {
 	t := now()
@@ -48,21 +53,21 @@ func newHeartbeat(out io.Writer, label string, total int, now func() time.Time, 
 }
 
 // started records a scenario that began running.
-func (h *heartbeat) started(_, name string) {
+func (h *heartbeat) started(suite, name string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.running = append(h.running, name)
+	h.running = append(h.running, runningScenario{suite, name})
 }
 
 // finished records a scenario that finished. wrote says the run printed
 // something for it (a progress dot, a verbose trace), which restarts the
 // quiet period.
-func (h *heartbeat) finished(name string, wrote bool) {
+func (h *heartbeat) finished(suite, name string, wrote bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.done++
-	for i, n := range h.running {
-		if n == name {
+	for i, r := range h.running {
+		if r == (runningScenario{suite, name}) {
 			h.running = append(h.running[:i], h.running[i+1:]...)
 			break
 		}
@@ -85,7 +90,7 @@ func (h *heartbeat) tick() bool {
 	h.last = now
 	line := fmt.Sprintf("%s: %d/%d scenarios done", h.label, h.done, h.total)
 	if len(h.running) > 0 {
-		line += ", running: " + h.running[0]
+		line += ", running: " + h.running[0].name
 		if more := len(h.running) - 1; more > 0 {
 			line += fmt.Sprintf(" (+%d more)", more)
 		}
@@ -115,13 +120,15 @@ func (h *heartbeat) run(poll time.Duration) {
 }
 
 // close stops the polling and waits for it, so no progress line can land in
-// the middle of the report that follows.
+// the middle of the report that follows. Closing twice is harmless.
 func (h *heartbeat) close() {
 	if h == nil || h.stop == nil {
 		return
 	}
-	close(h.stop)
-	<-h.stopped
+	h.closeOnce.Do(func() {
+		close(h.stop)
+		<-h.stopped
+	})
 }
 
 // attach wires the heartbeat into the engine's scenario hooks, keeping
@@ -133,7 +140,7 @@ func (h *heartbeat) attach(eng *engine.Engine) {
 		if prev != nil {
 			prev(sc)
 		}
-		h.finished(sc.Name, prev != nil)
+		h.finished(sc.Suite, sc.Name, prev != nil)
 	}
 }
 
