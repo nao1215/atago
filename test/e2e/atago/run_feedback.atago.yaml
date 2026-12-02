@@ -66,7 +66,7 @@ scenarios:
           stderr: {not_contains: "ATG2109"}
       - assert:
           stdout:
-            contains: '::warning file=old.atago.yaml,line=6,col=19,title=ATG2109'
+            contains: '::warning file=old.atago.yaml,line=6,col=19,title=ATG2109 deprecated key::'
             count: 1
       - assert:
           stdout:

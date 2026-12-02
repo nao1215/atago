@@ -113,8 +113,8 @@ func writeGHA(w io.Writer, results []*engine.SuiteResult, allowXPass bool, loadF
 	if snapsUpdated > 0 {
 		fmt.Fprintf(&b, "::warning title=atago::%s\n", ghaEscapeData(snapshotsUpdatedText(snapsUpdated)))
 	}
-	// A deprecated key points at a line of a spec, so the annotation lands on
-	// it in the Actions UI. A warning, matching the exit code it never changes.
+	// A warning (a deprecated key, a weak matcher) points at a line of a spec,
+	// so the annotation lands on it in the Actions UI. A warning, matching the exit code it never changes.
 	// A run that wrote them when it loaded the specs (WithWarningsAnnounced)
 	// leaves them out here, so each one is annotated once.
 	if !warningsAnnounced {
@@ -180,9 +180,11 @@ func writeGHAError(b *strings.Builder, suite string, sc *engine.ScenarioResult) 
 }
 
 // GHAWarning renders one warning as the `::warning` workflow command that
-// puts an annotation on the line it is about, newline included.
+// puts an annotation on the line it is about, newline included. The title is
+// the code and the label its diagnostic entry gives it ("ATG2110 weak
+// matcher"), so each kind of warning is named for what it is.
 func GHAWarning(wn Warning) string {
 	return fmt.Sprintf("::warning file=%s,line=%d,col=%d,title=%s::%s\n",
 		ghaEscapeProp(filepath.ToSlash(wn.File)), wn.Line, wn.Col,
-		ghaEscapeProp(wn.Code.String()+" deprecated key"), ghaEscapeData(wn.Message))
+		ghaEscapeProp(strings.TrimSpace(wn.Code.String()+" "+wn.Code.Label())), ghaEscapeData(wn.Message))
 }

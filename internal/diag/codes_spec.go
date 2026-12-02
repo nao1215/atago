@@ -151,6 +151,7 @@ var (
 		Fix:     "Rename the key to the one the warning names (for a file, `equals` to `equals_bytes`). The meaning is the same, so nothing else in the spec has to change. `atago explain` and the spec reference list every deprecated key with its replacement.",
 		Since:   "v0.31.0",
 		Warning: true,
+		Label:   "deprecated key",
 	})
 
 	// WeakMatcher is a matcher that cannot say much about the target it is
@@ -161,6 +162,7 @@ var (
 		Fix:     "Check the fields with `json` (`{path: $.items, length: 2}`, `{path: $[0].name, equals: alice}`), or compare the document with `equals`.",
 		Since:   "v0.31.0",
 		Warning: true,
+		Label:   "weak matcher",
 	})
 )
 

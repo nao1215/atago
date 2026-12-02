@@ -103,6 +103,11 @@ type Entry struct {
 	// it, under --ci too. The code keeps the number of the family whose
 	// subject it is about, so a warning about a spec is still an ATG2xxx.
 	Warning bool
+	// Label names what a warning is about in a few lowercase words, such as
+	// "deprecated key". A report that titles each warning (the gha
+	// annotation) writes it after the code. Every warning has one and nothing
+	// else does, so a new warning cannot borrow another's title.
+	Label string
 }
 
 // codeText matches a code in its published form, anywhere in a string. It is
@@ -141,6 +146,10 @@ func register(number int, name string, e Entry) Code {
 		panic(fmt.Sprintf("diag: %s has no fix", c))
 	case e.Since == "":
 		panic(fmt.Sprintf("diag: %s does not say which version it shipped in", c))
+	case e.Warning && e.Label == "":
+		panic(fmt.Sprintf("diag: %s is a warning with no label", c))
+	case !e.Warning && e.Label != "":
+		panic(fmt.Sprintf("diag: %s has a label but is not a warning", c))
 	}
 	if prev, dup := byCode[c]; dup {
 		panic(fmt.Sprintf("diag: %s is already registered as %s", c, prev.Name))
@@ -159,6 +168,12 @@ func All() []Entry {
 	out := slices.Clone(registry)
 	slices.SortFunc(out, func(a, b Entry) int { return int(a.Code) - int(b.Code) })
 	return out
+}
+
+// Label returns the few words that name what a warning is about, "" for a
+// code that is not a warning; see [Entry.Label].
+func (c Code) Label() string {
+	return byCode[c].Label
 }
 
 // Lookup returns the entry for a code.

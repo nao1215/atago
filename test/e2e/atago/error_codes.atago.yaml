@@ -339,6 +339,14 @@ scenarios:
           exit_code: 0
           stderr:
             contains: 'weak.atago.yaml:9:25: warning: ATG2110: rows is never empty (nothing returned reads as [])'
+      # Under gha the annotation is titled for what the warning is: a weak
+      # matcher, not a deprecated key, so nobody goes looking for a rename.
+      - run: {command: "${atago} run --ci --report gha weak.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: '::warning file=weak.atago.yaml,line=9,col=25,title=ATG2110 weak matcher::rows is never empty (nothing returned reads as [])'
+            not_contains: 'deprecated key'
 
   # --- ATG22xx: something required is missing -------------------------------
 

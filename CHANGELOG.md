@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- Under `--report gha` a weak-matcher warning (ATG2110) is titled `ATG2110 weak matcher`. It was titled `ATG2110 deprecated key`, which suggested a key to rename when the fix is a different matcher. A deprecated key (ATG2109) keeps the title `ATG2109 deprecated key`. The message, the JSON report, and the exit code are unchanged.
+
 ## [0.32.0] - 2026-12-02
 
 ### New Features
