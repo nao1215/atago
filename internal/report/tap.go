@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/nao1215/atago/internal/engine"
-	"github.com/nao1215/atago/internal/plural"
 )
 
 // writeTAP emits a Test Anything Protocol (TAP version 13) stream, the format
@@ -118,8 +117,7 @@ func writeTAP(w io.Writer, results []*engine.SuiteResult, loadFailures []LoadFai
 	// comment, the slot TAP has for a fact a consumer should see without it
 	// counting toward the plan.
 	if n := snapsUpdated; n > 0 {
-		fmt.Fprintf(&b, "# %s updated by --update-snapshots; the committed expected results were rewritten\n",
-			plural.Count(n, "snapshot", "snapshots"))
+		fmt.Fprintf(&b, "# %s\n", snapshotsUpdatedText(n))
 	}
 	_, err := io.WriteString(w, b.String())
 	return err

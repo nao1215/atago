@@ -41,7 +41,7 @@ func DescribeTarget(a *spec.Assert, target spec.AssertTarget) string {
 			return fmt.Sprintf("exit code is not %d", *a.ExitCode.Not)
 		}
 		if len(a.ExitCode.In) > 0 {
-			return "exit code in " + intList(a.ExitCode.In)
+			return "exit code in " + IntList(a.ExitCode.In)
 		}
 		if a.ExitCode.Equals != nil {
 			return fmt.Sprintf("exit code is %d", *a.ExitCode.Equals)
@@ -103,6 +103,14 @@ func DescribeStreamPlain(s *spec.StreamAssert) string {
 // DescribeScreen renders a rendered-screen assertion: its stream matcher, plus
 // the attribute entries (#382) that say how the text is drawn.
 func DescribeScreen(s *spec.ScreenAssert) string {
+	return DescribeScreenWith(s, DescribeStreamPlain)
+}
+
+// DescribeScreenWith is DescribeScreen with the caller's phrasing for the text
+// matcher. explain and the generated docs word streams differently, but the
+// rest of a screen assertion (attrs, geometry, images) has to be listed the
+// same way in both, so the list is built once here.
+func DescribeScreenWith(s *spec.ScreenAssert, stream func(*spec.StreamAssert) string) string {
 	if s == nil {
 		return ""
 	}
@@ -110,7 +118,7 @@ func DescribeScreen(s *spec.ScreenAssert) string {
 	// An assert made of attrs or images alone has no text matcher, and its
 	// phrase must not open with one that is not there.
 	if len(s.SetMatchers()) > 0 || s.HasCount() {
-		if desc := DescribeStreamPlain(&s.StreamAssert); desc != "" {
+		if desc := stream(&s.StreamAssert); desc != "" {
 			parts = append(parts, desc)
 		}
 	}
@@ -126,8 +134,9 @@ func DescribeScreen(s *spec.ScreenAssert) string {
 	return strings.Join(parts, " and ")
 }
 
-// intList renders an accepted exit-code set as "[0, 2]" (#19).
-func intList(ns []int) string {
+// IntList renders an accepted exit-code set as "[0, 2]" (#19), for
+// descriptions here and for failure output in the assert package.
+func IntList(ns []int) string {
 	parts := make([]string, len(ns))
 	for i, n := range ns {
 		parts[i] = strconv.Itoa(n)

@@ -170,6 +170,12 @@ func snapshotSuffix(n int) string {
 	return fmt.Sprintf(", %s updated", plural.Count(n, "snapshot", "snapshots"))
 }
 
+// snapshotsUpdatedText is the sentence tap and gha print when
+// --update-snapshots rewrote goldens.
+func snapshotsUpdatedText(n int) string {
+	return plural.Count(n, "snapshot", "snapshots") + " updated by --update-snapshots; the committed expected results were rewritten"
+}
+
 // loadFailureSuffix renders the ", N specs failed to load" tail the console and
 // gha summaries share. A spec that never parsed ran no scenario, so it cannot be
 // folded into the passed/failed tally without lying about how much was tested —

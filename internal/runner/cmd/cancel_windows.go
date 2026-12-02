@@ -14,9 +14,9 @@ import (
 //
 // Windows has no process groups, so `taskkill /T` is the equivalent: it walks
 // the LIVE tree at kill time, which is race-free with respect to a descendant
-// spawned moments earlier. It is the same mechanism the pty runner
-// (ptyrun.killTree) and the background service runner already use, so all three
-// runners now leave nothing behind when a step is cancelled or times out.
+// spawned moments earlier. KillTree is shared with the pty, service and record
+// code, so none of them leaves anything behind when a step is cancelled or
+// times out.
 //
 // Before this, CommandContext's default cancel killed only the spawned leader:
 // a `shell: true` step that started anything else left it running, holding the
@@ -30,7 +30,7 @@ func configureCancellation(ctx context.Context, cmd *exec.Cmd) {
 	teardown := context.WithoutCancel(ctx)
 	cmd.Cancel = func() error {
 		if cmd.Process != nil {
-			killTree(teardown, cmd.Process.Pid)
+			KillTree(teardown, cmd.Process.Pid)
 		}
 		// The tree is going away either way and os/exec reports the outcome
 		// through Wait; a taskkill exit status adds nothing a caller can act on.
@@ -39,9 +39,13 @@ func configureCancellation(ctx context.Context, cmd *exec.Cmd) {
 	cmd.WaitDelay = 2 * time.Second
 }
 
-// killTree force-terminates pid and every descendant. It mirrors
-// ptyrun.killTree; both are fire-and-forget, because the only failure worth
-// distinguishing — the process is already gone — needs no handling.
-func killTree(ctx context.Context, pid int) {
+// KillTree force-terminates pid and every descendant. Windows has no process
+// groups, so taskkill /T walks the live process tree, the closest analog to
+// killing a POSIX process group. Every Windows runner (run, pty, service,
+// record) tears its child down through this one function. It is
+// fire-and-forget, because the only failure worth distinguishing (the process
+// is already gone) needs no handling. ctx must outlive the cancellation that
+// triggered the teardown.
+func KillTree(ctx context.Context, pid int) {
 	_ = exec.CommandContext(ctx, "taskkill", "/T", "/F", "/PID", strconv.Itoa(pid)).Run() // #nosec G204 -- fixed argv, pid from our own child
 }

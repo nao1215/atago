@@ -110,9 +110,7 @@ func writeGHA(w io.Writer, results []*engine.SuiteResult, allowXPass bool, loadF
 	// flaky pattern: --update-snapshots replaced committed expected results, and
 	// a job that did so must not read like an ordinary green run.
 	if snapsUpdated > 0 {
-		fmt.Fprintf(&b, "::warning title=atago::%s\n", ghaEscapeData(fmt.Sprintf(
-			"%s updated by --update-snapshots; the committed expected results were rewritten",
-			plural.Count(snapsUpdated, "snapshot", "snapshots"))))
+		fmt.Fprintf(&b, "::warning title=atago::%s\n", ghaEscapeData(snapshotsUpdatedText(snapsUpdated)))
 	}
 	fmt.Fprintf(&b, "::notice title=atago::%s\n", ghaEscapeData(fmt.Sprintf(
 		"%s: %d passed, %d failed, %d errored, %d skipped%s%s%s",

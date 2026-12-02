@@ -16,6 +16,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ### Bug Fixes
 
 - Resolve a bare program name in an argv-form `run`, `pty`, or `service` command on the step's own `PATH` before atago's. A stub directory prepended through `env: {PATH: ...}` was used by `shell: true` steps but ignored without a shell. Windows `pty` steps still resolve on atago's `PATH`.
+- List `screen.geometry` checks in `atago doc` output. `atago explain` already showed them.
 
 ### Documentation
 

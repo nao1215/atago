@@ -5,9 +5,7 @@ package ptyrun
 import (
 	"context"
 	"errors"
-	"os/exec"
 	"runtime"
-	"strconv"
 
 	"github.com/nao1215/atago/internal/diag"
 	runnercmd "github.com/nao1215/atago/internal/runner/cmd"
@@ -28,7 +26,7 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 		return nil, nil, diag.UnsupportedOnPlatform.Errorf("pty steps need ConPTY, which requires Windows 10 version 1809 or later (gate the scenario with `skip: {os: windows}` for older hosts)")
 	}
 
-	cmdLine, err := conpty.CommandLine(p.Command, p.Shell != nil && *p.Shell)
+	cmdLine, err := conpty.CommandLine(p.Command, p.ShellEnabled())
 	if err != nil {
 		return nil, nil, err
 	}
@@ -84,7 +82,7 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 	proc := ptyProcess{
 		rw:        cpty,
 		exit:      exitCh,
-		kill:      func() { killTree(teardown, pid) },
+		kill:      func() { runnercmd.KillTree(teardown, pid) },
 		closeTerm: func() { _ = cpty.Close() },
 		// ResizePseudoConsole notifies the ConPTY client of the new size, which
 		// is how a Windows console application learns about a window change —
@@ -98,13 +96,4 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 		option(&proc)
 	}
 	return driveSession(ctx, p, proc)
-}
-
-// killTree force-terminates the child and every descendant. Windows has no
-// process groups, so taskkill /T walks the process tree — the closest analog to
-// the POSIX runner's kill of the whole Setsid group, so a timed-out or aborted
-// pty session never leaks a running child. ctx must outlive the cancellation
-// that triggered the teardown; see the caller.
-func killTree(ctx context.Context, pid int) {
-	_ = exec.CommandContext(ctx, "taskkill", "/T", "/F", "/PID", strconv.Itoa(pid)).Run() // #nosec G204 -- fixed argv, pid from our own child
 }

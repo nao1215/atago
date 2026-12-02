@@ -297,25 +297,8 @@ func sortedEnvKeys(env map[string]string) []string {
 	return keys
 }
 
-// describeScreen renders a rendered-screen assertion: its stream matcher, plus
-// the attribute entries (#382) that say how the text is drawn.
+// describeScreen renders a rendered-screen assertion with the docs' stream
+// phrasing; the attrs, geometry and images come from assertdesc.
 func describeScreen(s *spec.ScreenAssert) string {
-	if s == nil {
-		return ""
-	}
-	parts := []string{}
-	// An assert made of attrs or images alone has no text matcher, and its
-	// phrase must not open with one that is not there.
-	if len(s.SetMatchers()) > 0 || s.HasCount() {
-		if desc := describeStream(&s.StreamAssert); desc != "" {
-			parts = append(parts, desc)
-		}
-	}
-	for i := range s.Attrs {
-		parts = append(parts, "shows "+s.Attrs[i].Describe())
-	}
-	if s.Images != nil {
-		parts = append(parts, s.Images.Describe())
-	}
-	return strings.Join(parts, " and ")
+	return assertdesc.DescribeScreenWith(s, describeStream)
 }
