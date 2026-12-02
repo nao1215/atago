@@ -84,7 +84,7 @@ func matrixNameCollapse(template string, rows []map[string]string) string {
 			// distinct rows never collapse here; skip it.
 			continue
 		}
-		name := matrixInstanceName(template, row)
+		name := spec.MatrixInstanceName(template, row)
 		byName[name] = append(byName[name], row)
 	}
 	for name, group := range byName {
@@ -177,40 +177,9 @@ func expandMatrix(s *spec.Spec) {
 			inst := sc
 			inst.Matrix = nil
 			inst.Vars = row
-			inst.Name = matrixInstanceName(sc.Name, row)
+			inst.Name = spec.MatrixInstanceName(sc.Name, row)
 			out = append(out, inst)
 		}
 	}
 	s.Scenarios = out
-}
-
-// matrixInstanceName renders a unique name for one matrix row. If the template
-// references any row variable with ${var}, those are substituted (and the user
-// owns uniqueness); otherwise a deterministic "[k=v ...]" suffix is appended so
-// every instance stays distinct.
-func matrixInstanceName(template string, row map[string]string) string {
-	name, referenced := spec.ExpandMatrixName(template, row)
-	if referenced {
-		return name
-	}
-	return template + " " + matrixRowSuffix(row)
-}
-
-// matrixRowSuffix is a deterministic "[k1=v1 k2=v2]" rendering of a row.
-func matrixRowSuffix(row map[string]string) string {
-	keys := make([]string, 0, len(row))
-	for k := range row {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	var b strings.Builder
-	b.WriteByte('[')
-	for i, k := range keys {
-		if i > 0 {
-			b.WriteByte(' ')
-		}
-		fmt.Fprintf(&b, "%s=%s", k, row[k])
-	}
-	b.WriteByte(']')
-	return b.String()
 }

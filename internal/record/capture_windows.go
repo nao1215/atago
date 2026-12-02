@@ -17,8 +17,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
-	"strconv"
 	"sync"
 	"time"
 
@@ -26,6 +24,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/nao1215/atago/internal/conpty"
+	runnercmd "github.com/nao1215/atago/internal/runner/cmd"
 )
 
 // captureDrainGrace bounds how long capture waits for the pseudo console's final
@@ -125,7 +124,8 @@ func CapturePTY(command string, shell bool, in, out *os.File, timeout time.Durat
 		// exited. Kill the whole tree (Windows has no process groups, so taskkill
 		// /T walks descendants) so nothing is left running, then record a timeout.
 		timedOut = true
-		killTree(cpty.Pid())
+		// A fire-and-forget teardown; Background is the honest context here.
+		runnercmd.KillTree(context.Background(), cpty.Pid())
 	}
 	// Drain the pseudo console's final bytes before closing it, then stop the
 	// output reader. A bounded grace keeps a lingering descendant from hanging us.
@@ -143,15 +143,6 @@ func CapturePTY(command string, shell bool, in, out *os.File, timeout time.Durat
 		return rec, ErrCaptureTimeout
 	}
 	return rec, nil
-}
-
-// killTree force-terminates the child and every descendant. Windows has no
-// process groups, so taskkill /T walks the process tree — the closest analog to
-// the POSIX capture's kill of the whole Setsid group, so a timed-out session
-// never leaks a running child (#194).
-func killTree(pid int) {
-	// A fire-and-forget teardown; Background is the honest context here.
-	_ = exec.CommandContext(context.Background(), "taskkill", "/T", "/F", "/PID", strconv.Itoa(pid)).Run() // #nosec G204 -- fixed argv, pid from our own child
 }
 
 // enableVTOutput turns on ENABLE_VIRTUAL_TERMINAL_PROCESSING for the developer's

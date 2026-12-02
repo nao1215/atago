@@ -104,3 +104,41 @@ scenarios:
                 equals: "upstream renders the wrong width"
               - path: "$.scenarios[0].expect_fail.issue"
                 equals: "https://example.com/issues/42"
+
+  - name: a directory of .atago.yml specs is discovered by run and list
+    steps:
+      # *.atago.yml is the second spelling editors associate with the spec
+      # schema, so a directory holding only that spelling has to work as one
+      # holding *.atago.yaml does.
+      - fixture:
+          file: specs/greet.atago.yml
+          content: |
+            version: "1"
+            suite: {name: yml spelling}
+            scenarios:
+              - name: found through the yml extension
+                steps:
+                  - run: {command: "$${atago} version"}
+                  - assert: {exit_code: 0}
+      - fixture:
+          file: specs/nested/more.atago.yml
+          content: |
+            version: "1"
+            suite: {name: nested yml}
+            scenarios:
+              - name: found one directory down
+                steps:
+                  - run: {command: "$${atago} version"}
+                  - assert: {exit_code: 0}
+      - run: {command: "${atago} list specs"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains:
+              - found through the yml extension
+              - found one directory down
+      - run: {command: "${atago} run specs"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: "2 passed"

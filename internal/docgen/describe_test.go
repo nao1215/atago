@@ -134,3 +134,20 @@ func TestCodeRegex_KeepsThePatternReadable(t *testing.T) {
 		t.Error("codeRegex left a raw newline in the inline-code span")
 	}
 }
+
+// TestDescribeScreen_ListsGeometry is a regression: the docs kept their own
+// copy of the screen describer, and the copy never learned about geometry, so
+// a screen.geometry assertion was left out of the generated page while explain
+// listed it.
+func TestDescribeScreen_ListsGeometry(t *testing.T) {
+	t.Parallel()
+	two := 2
+	got := describeScreen(&spec.ScreenAssert{Geometry: []spec.ScreenGeometry{{
+		Left:  spec.ScreenMeasure{Matches: "漢", Measure: "width"},
+		Op:    "eq",
+		Right: spec.ScreenMeasure{Value: &two},
+	}}})
+	if !strings.Contains(got, "geometry") || !strings.Contains(got, "eq 2") {
+		t.Errorf("describeScreen = %q, want the geometry check listed", got)
+	}
+}

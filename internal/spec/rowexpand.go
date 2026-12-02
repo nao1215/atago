@@ -1,5 +1,11 @@
 package spec
 
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
 // ExpandMatrixName substitutes live row references in a scenario name while
 // retaining escaped references verbatim. It reports whether the name uses a
 // row binding; callers append a row suffix when it does not.
@@ -133,4 +139,35 @@ func walkSteps(steps []Step, visit func(string) string) []Step {
 		out[i] = *WalkStepStrings(&steps[i], visit)
 	}
 	return out
+}
+
+// MatrixInstanceName renders a unique name for one matrix row. If the template
+// references any row variable with ${var}, those are substituted (and the user
+// owns uniqueness); otherwise a deterministic "[k=v ...]" suffix is appended so
+// every instance stays distinct.
+func MatrixInstanceName(template string, row map[string]string) string {
+	name, referenced := ExpandMatrixName(template, row)
+	if referenced {
+		return name
+	}
+	return template + " " + matrixRowSuffix(row)
+}
+
+// matrixRowSuffix is a deterministic "[k1=v1 k2=v2]" rendering of a row.
+func matrixRowSuffix(row map[string]string) string {
+	keys := make([]string, 0, len(row))
+	for k := range row {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	b.WriteByte('[')
+	for i, k := range keys {
+		if i > 0 {
+			b.WriteByte(' ')
+		}
+		fmt.Fprintf(&b, "%s=%s", k, row[k])
+	}
+	b.WriteByte(']')
+	return b.String()
 }

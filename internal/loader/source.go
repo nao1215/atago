@@ -45,16 +45,6 @@ func LoadWithSource(path string) (*spec.Spec, *Source, error) {
 	return s, &Source{root: doc}, nil
 }
 
-// newSource parses data for position lookups. A parse failure yields a Source
-// that reports every position as unknown.
-func newSource(data []byte) *Source {
-	f, err := yaml.Parse(data)
-	if err != nil {
-		return &Source{}
-	}
-	return &Source{root: f.First()}
-}
-
 // Position is a 1-based source location. A zero Line means "unknown".
 type Position struct {
 	Line   int

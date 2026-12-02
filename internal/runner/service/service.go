@@ -106,6 +106,7 @@ func Start(ctx context.Context, svc *spec.Service, workdir string) (*Proc, strin
 	}
 	pc.cmd.Dir = cmd.ResolveDir(workdir, svc.Cwd)
 	pc.cmd.Env = cmd.BuildEnv(svc.Env, svc.ClearEnvEnabled(), svc.PassEnv, nil)
+	cmd.UseEnvPath(pc.cmd)
 	pc.cmd.Stdout = out
 	pc.cmd.Stderr = out
 

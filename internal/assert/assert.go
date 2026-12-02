@@ -6,24 +6,13 @@ package assert
 import (
 	"fmt"
 	"slices"
-	"strconv"
-	"strings"
 	"time"
 
+	"github.com/nao1215/atago/internal/assertdesc"
 	"github.com/nao1215/atago/internal/runner"
 	"github.com/nao1215/atago/internal/runner/mock"
 	"github.com/nao1215/atago/internal/spec"
 )
-
-// intList renders an accepted exit-code set as "[0, 2]" for descriptions and
-// failure output (#19).
-func intList(ns []int) string {
-	parts := make([]string, len(ns))
-	for i, n := range ns {
-		parts[i] = strconv.Itoa(n)
-	}
-	return "[" + strings.Join(parts, ", ") + "]"
-}
 
 // CheckResult is the structured outcome of one assertion.
 type CheckResult struct {
@@ -361,7 +350,7 @@ func checkExitCode(e *spec.ExitCode, res *runner.Result) *CheckResult {
 			Hint:     timeoutHint(fmt.Sprintf("expected exit code %d but the command exited with %d", *e.Equals, res.ExitCode)),
 		}
 	case len(e.In) > 0:
-		set := intList(e.In)
+		set := assertdesc.IntList(e.In)
 		desc := fmt.Sprintf("assert exit_code in %s", set)
 		if slices.Contains(e.In, res.ExitCode) {
 			return pass(desc)

@@ -65,6 +65,7 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 		}
 	}
 	cmd.Env = buildEnv(run.Env, run.ClearEnvEnabled(), run.PassEnv, sandbox)
+	UseEnvPath(cmd)
 	// On cancellation (Ctrl-C / suite cancel / step timeout), kill the whole
 	// process tree, not just the shell we spawned: `sh -c "sleep 30"` orphans its
 	// child, and that orphan keeps the stdout/stderr pipe open, so cmd.Wait would

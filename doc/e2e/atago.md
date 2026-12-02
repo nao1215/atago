@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-96 suites · 759 scenarios
+97 suites · 766 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -8,13 +8,14 @@
   - [a block-scalar command splits on newlines like spaces](#scenario-a-block-scalar-command-splits-on-newlines-like-spaces)
   - [a folded-scalar command drops its trailing newline](#scenario-a-folded-scalar-command-drops-its-trailing-newline)
   - [an escaped double quote inside a double-quoted argument is a literal quote](#scenario-an-escaped-double-quote-inside-a-double-quoted-argument-is-a-literal-quote)
-- [atago self-hosting / artifacts-dir failure payloads](#atago-self-hosting--artifacts-dir-failure-payloads) — 6 scenarios
+- [atago self-hosting / artifacts-dir failure payloads](#atago-self-hosting--artifacts-dir-failure-payloads) — 7 scenarios
   - [a failing stdout equals writes expected and actual sidecars](#scenario-a-failing-stdout-equals-writes-expected-and-actual-sidecars)
   - [a passing scenario writes no failure payload](#scenario-a-passing-scenario-writes-no-failure-payload)
   - [the artifacts directory is created when it does not exist](#scenario-the-artifacts-directory-is-created-when-it-does-not-exist)
   - [each repeat iteration keeps its own failure payloads](#scenario-each-repeat-iteration-keeps-its-own-failure-payloads)
   - [a file-content mismatch also writes a payload](#scenario-a-file-content-mismatch-also-writes-a-payload)
   - [a teardown failure keeps the steps failure payloads](#scenario-a-teardown-failure-keeps-the-steps-failure-payloads)
+  - [two runs into one artifacts dir keep each other's files](#scenario-two-runs-into-one-artifacts-dir-keep-each-others-files)
 - [atago self-hosting / variable expansion in assertion matcher values](#atago-self-hosting--variable-expansion-in-assertion-matcher-values) — 6 scenarios
   - [stdout.equals expands ${workdir}](#scenario-stdoutequals-expands-workdir)
   - [stdout.contains and not_contains expand a stored variable](#scenario-stdoutcontains-and-not_contains-expand-a-stored-variable)
@@ -440,10 +441,11 @@
   - [a duplicated line is not a subset of a reference that has it once](#scenario-a-duplicated-line-is-not-a-subset-of-a-reference-that-has-it-once)
   - [a failing relation names the missing and the unexpected lines](#scenario-a-failing-relation-names-the-missing-and-the-unexpected-lines)
   - [a relation against no lines at all is refused at load](#scenario-a-relation-against-no-lines-at-all-is-refused-at-load)
-- [atago self-hosting / list](#atago-self-hosting--list) — 3 scenarios
+- [atago self-hosting / list](#atago-self-hosting--list) — 4 scenarios
   - [list surfaces suites, scenarios, tags, and gates](#scenario-list-surfaces-suites-scenarios-tags-and-gates)
   - [list --json is a stable machine contract](#scenario-list---json-is-a-stable-machine-contract)
   - [list marks an expect_fail scenario](#scenario-list-marks-an-expect_fail-scenario)
+  - [a directory of .atago.yml specs is discovered by run and list](#scenario-a-directory-of-atagoyml-specs-is-discovered-by-run-and-list)
 - [atago self-hosting / loader rejects malformed specs](#atago-self-hosting--loader-rejects-malformed-specs) — 31 scenarios
   - [an empty scenario list is rejected](#scenario-an-empty-scenario-list-is-rejected)
   - [a wrong version string is rejected](#scenario-a-wrong-version-string-is-rejected)
@@ -793,7 +795,9 @@
   - [a line selector composes with contains](#scenario-a-line-selector-composes-with-contains)
   - [a line selector composes with a regex](#scenario-a-line-selector-composes-with-a-regex)
   - [stderr carries the same matcher semantics as stdout](#scenario-stderr-carries-the-same-matcher-semantics-as-stdout)
-- [atago self-hosting / subject builds](#atago-self-hosting--subject-builds) — 8 scenarios
+- [atago self-hosting / a CLI suite against a stub backend](#atago-self-hosting--a-cli-suite-against-a-stub-backend) — 1 scenario
+  - [a combined CLI suite lists, runs by tag, and passes](#scenario-a-combined-cli-suite-lists-runs-by-tag-and-passes)
+- [atago self-hosting / subject builds](#atago-self-hosting--subject-builds) — 10 scenarios
   - [the built artifact resolves by bare name from a spec](#scenario-the-built-artifact-resolves-by-bare-name-from-a-spec)
   - [a profile swaps the build and adds environment](#scenario-a-profile-swaps-the-build-and-adds-environment)
   - [a profile env takes the caller's environment through ${env:NAME}](#scenario-a-profile-env-takes-the-callers-environment-through-envname)
@@ -802,6 +806,8 @@
   - [a failing build stops the run and carries the build output](#scenario-a-failing-build-stops-the-run-and-carries-the-build-output)
   - [a build that writes nothing is caught, not passed on](#scenario-a-build-that-writes-nothing-is-caught-not-passed-on)
   - [a manifest with no subject leaves the run untouched](#scenario-a-manifest-with-no-subject-leaves-the-run-untouched)
+  - [a build runs in its cwd relative to the manifest, from a folded command](#scenario-a-build-runs-in-its-cwd-relative-to-the-manifest-from-a-folded-command)
+  - [a build that outlives its timeout stops the run before any scenario](#scenario-a-build-that-outlives-its-timeout-stops-the-run-before-any-scenario)
 - [atago self-hosting / suite env from setup](#atago-self-hosting--suite-env-from-setup) — 6 scenarios
   - [a value captured in setup reaches every scenario as env](#scenario-a-value-captured-in-setup-reaches-every-scenario-as-env)
   - [a service publishes its ephemeral address into suite env](#scenario-a-service-publishes-its-ephemeral-address-into-suite-env)
@@ -836,7 +842,7 @@
   - [a failing screen assert frames a CJK screen squarely](#scenario-a-failing-screen-assert-frames-a-cjk-screen-squarely)
   - [a screen assert sees wide characters at their true width](#scenario-a-screen-assert-sees-wide-characters-at-their-true-width)
   - [less -X renders a real pager onto the screen](#scenario-less--x-renders-a-real-pager-onto-the-screen)
-- [atago self-hosting / variable resolution semantics](#atago-self-hosting--variable-resolution-semantics) — 9 scenarios
+- [atago self-hosting / variable resolution semantics](#atago-self-hosting--variable-resolution-semantics) — 11 scenarios
   - [a doubled dollar keeps the braces literal](#scenario-a-doubled-dollar-keeps-the-braces-literal)
   - [the workdir builtin expands to the scenario directory](#scenario-the-workdir-builtin-expands-to-the-scenario-directory)
   - [the atago builtin resolves to the binary under test](#scenario-the-atago-builtin-resolves-to-the-binary-under-test)
@@ -846,6 +852,8 @@
   - [an unset env reference names the missing variable](#scenario-an-unset-env-reference-names-the-missing-variable)
   - [the same rule covers the command that starts a pty session](#scenario-the-same-rule-covers-the-command-that-starts-a-pty-session)
   - [an unresolved reference reports one diagnostic code everywhere](#scenario-an-unresolved-reference-reports-one-diagnostic-code-everywhere)
+  - [the scenario builtin expands to the name of the running scenario](#scenario-the-scenario-builtin-expands-to-the-name-of-the-running-scenario)
+  - [a matrix instance's scenario builtin carries its row, and a binding named scenario wins](#scenario-a-matrix-instances-scenario-builtin-carries-its-row-and-a-binding-named-scenario-wins)
 - [atago self-hosting / verbose](#atago-self-hosting--verbose) — 4 scenarios
   - [verbose shows a passing scenario's command, output, and verdicts](#scenario-verbose-shows-a-passing-scenarios-command-output-and-verdicts)
   - [without --verbose the trace is absent](#scenario-without---verbose-the-trace-is-absent)
@@ -1090,6 +1098,49 @@ find tarts -name '*.actual.txt' | wc -l | tr -d ' '
 - after `find tarts -name '*.actual.txt' | wc -l | tr -d ' '`:
   - stdout equals an exact value
 
+### Scenario: two runs into one artifacts dir keep each other's files
+_skipped on Windows_
+#### Given
+- Fixture file `split.atago.yaml` is created.
+
+#### Inputs
+_Fixture `split.atago.yaml`:_
+```text
+version: "1"
+suite: {name: split}
+scenarios:
+  - name: first half
+    tags: [one]
+    steps:
+      - run: {command: echo FIRST-ACTUAL}
+      - assert: {stdout: {equals: FIRST-EXPECTED}}
+  - name: second half
+    tags: [two]
+    steps:
+      - run: {command: echo SECOND-ACTUAL}
+      - assert: {stdout: {equals: SECOND-EXPECTED}}
+```
+#### When
+```shell
+${atago} run --tag one --artifacts-dir shared split.atago.yaml
+${atago} run --tag two --artifacts-dir shared split.atago.yaml
+cat shared/*/first-half-*/step-01-stdout.actual.txt shared/*/second-half-*/step-01-stdout.actual.txt
+```
+#### Then
+- after `${atago} run --tag one --artifacts-dir shared split.atago.yaml`:
+  - exit code is `1`
+- after `${atago} run --tag two --artifacts-dir shared split.atago.yaml`:
+  - exit code is `1`
+- after `cat shared/*/first-half-*/step-01-stdout.actual.txt shared/*/second-half-*/step-01-stdout.actual.txt`:
+  - exit code is `0`
+  - stdout equals an exact value
+
+#### Expected output
+_expected stdout:_
+```text
+FIRST-ACTUAL
+SECOND-ACTUAL
+```
 ## atago self-hosting / variable expansion in assertion matcher values
 Source: `test/e2e/atago/assert_expand.atago.yaml`
 ### Scenario: stdout.equals expands ${workdir}
@@ -9979,6 +10030,45 @@ ${atago} list --json xfail.atago.yaml
   - exit code is `0`
   - stdout at `$.scenarios[0].expect_fail.reason` equals `upstream renders the wrong width`; at `$.scenarios[0].expect_fail.issue` equals `https://example.com/issues/42`
 
+### Scenario: a directory of .atago.yml specs is discovered by run and list
+#### Given
+- Fixture file `specs/greet.atago.yml` is created.
+- Fixture file `specs/nested/more.atago.yml` is created.
+
+#### Inputs
+_Fixture `specs/greet.atago.yml`:_
+```text
+version: "1"
+suite: {name: yml spelling}
+scenarios:
+  - name: found through the yml extension
+    steps:
+      - run: {command: "$${atago} version"}
+      - assert: {exit_code: 0}
+```
+_Fixture `specs/nested/more.atago.yml`:_
+```text
+version: "1"
+suite: {name: nested yml}
+scenarios:
+  - name: found one directory down
+    steps:
+      - run: {command: "$${atago} version"}
+      - assert: {exit_code: 0}
+```
+#### When
+```shell
+${atago} list specs
+${atago} run specs
+```
+#### Then
+- after `${atago} list specs`:
+  - exit code is `0`
+  - stdout contains `found through the yml extension`, `found one directory down`
+- after `${atago} run specs`:
+  - exit code is `0`
+  - stdout contains `2 passed`
+
 ## atago self-hosting / loader rejects malformed specs
 Source: `test/e2e/atago/loader_errors.atago.yaml`
 ### Scenario: an empty scenario list is rejected
@@ -17649,6 +17739,60 @@ printf 'to stderr\n' 1>&2
 - stdout is empty
 - stderr equals an exact value
 
+## atago self-hosting / a CLI suite against a stub backend
+Source: `test/e2e/atago/stub_backed_cli.atago.yaml`
+### Scenario: a combined CLI suite lists, runs by tag, and passes
+_skipped on Windows_
+#### Given
+- Fixture file `backend/README` is created.
+- Fixture file `suite.atago.yaml` is created.
+
+#### Inputs
+_Fixture `backend/README`:_
+```text
+the stub backend runs from this directory
+```
+_Fixture `suite.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: stub-backed cli
+  env:
+    APP_MODE: test
+  setup:
+    - service:
+        name: backend
+        shell: true
+        cwd: "$${specdir}/backend"
+        command: 'echo "backend cwd=$(pwd)"; exec sleep 60'
+        ready:
+          log: 'backend cwd=.*/backend'
+          timeout: 5s
+defaults:
+  run:
+    sandbox_home: true
+scenarios:
+  - name: add prints a confirmation with a non-ASCII mark
+    tags: [cli]
+… (truncated, 67 more lines)
+```
+#### When
+```shell
+${atago} list suite.atago.yaml
+${atago} run --ci --report gha --artifacts-dir arts --skip-tag tui suite.atago.yaml
+${atago} run --ci --report gha --artifacts-dir arts --tag tui --parallel 1 suite.atago.yaml
+```
+#### Then
+- after `${atago} list suite.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `add prints a confirmation with a non-ASCII mark`, `the picker takes a typed digit and a space`
+- after `${atago} run --ci --report gha --artifacts-dir arts --skip-tag tui suite.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `1 passed`
+- after `${atago} run --ci --report gha --artifacts-dir arts --tag tui --parallel 1 suite.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `1 passed`
+
 ## atago self-hosting / subject builds
 Source: `test/e2e/atago/subject.atago.yaml`
 ### Scenario: the built artifact resolves by bare name from a spec
@@ -17995,6 +18139,89 @@ ${atago} run spec.atago.yaml
 #### Then
 - exit code is `0`
 - stderr does not contain `building`
+
+### Scenario: a build runs in its cwd relative to the manifest, from a folded command
+_skipped on Windows_
+#### Given
+- Fixture file `repo/src/mytool` is created.
+- Fixture file `repo/test/e2e/atago.project.yaml` is created.
+- Fixture file `repo/test/e2e/spec.atago.yaml` is created.
+
+#### Inputs
+_Fixture `repo/src/mytool`:_
+```text
+#!/bin/sh
+echo "mytool built from the repository root"
+```
+_Fixture `repo/test/e2e/atago.project.yaml`:_
+```text
+subject:
+  name: mytool
+  artifact: bin/mytool
+  build:
+    shell: true
+    cwd: ../..
+    timeout: 30s
+    command: >-
+      test -f src/mytool &&
+      cp src/mytool $${artifact} &&
+      chmod +x $${artifact}
+```
+_Fixture `repo/test/e2e/spec.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: calls the binary by name
+    steps:
+      - run: {command: mytool}
+      - assert:
+          exit_code: 0
+          stdout: {equals: "mytool built from the repository root"}
+```
+#### When
+```shell
+${atago} run repo/test/e2e
+```
+#### Then
+- exit code is `0`
+- stdout contains `1 passed`
+
+### Scenario: a build that outlives its timeout stops the run before any scenario
+_skipped on Windows_
+#### Given
+- Fixture file `atago.project.yaml` is created.
+- Fixture file `spec.atago.yaml` is created.
+
+#### Inputs
+_Fixture `atago.project.yaml`:_
+```text
+subject:
+  name: mytool
+  artifact: bin/mytool
+  build:
+    shell: true
+    timeout: 1s
+    command: "sleep 30"
+```
+_Fixture `spec.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: never runs
+    steps:
+      - run: {command: echo SCENARIO-RAN}
+```
+#### When
+```shell
+${atago} run spec.atago.yaml
+```
+#### Then
+- exit code is not `0`
+- stdout does not contain `SCENARIO-RAN`
+- stderr contains `building mytool timed out after 1s`
+- completes in under 15s
 
 ## atago self-hosting / suite env from setup
 Source: `test/e2e/atago/suite_env.atago.yaml`
@@ -18966,6 +19193,56 @@ ${atago} run coded.atago.yaml
 #### Then
 - exit code is `4`
 - stdout contains `ATG4505`, `run.command references ${no_such_var}`
+
+### Scenario: the scenario builtin expands to the name of the running scenario
+#### When
+```shell
+echo ${scenario}
+```
+#### Then
+- stdout equals an exact value
+
+#### Expected output
+_expected stdout:_
+```text
+the scenario builtin expands to the name of the running scenario
+```
+### Scenario: a matrix instance's scenario builtin carries its row, and a binding named scenario wins
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+  env:
+    LABEL: "cov/$${scenario}"
+scenarios:
+  - name: per format
+    matrix:
+      - {fmt: json}
+    steps:
+      - run: {command: "echo $${scenario}"}
+      - assert: {stdout: {equals: "per format [fmt=json]"}}
+  - name: suite env sees the scenario name
+    skip:
+      os: windows   # printenv is POSIX
+    steps:
+      - run: {command: printenv LABEL}
+      - assert: {stdout: {equals: "cov/suite env sees the scenario name"}}
+  - name: "an author binding of $${scenario} keeps working"
+    matrix:
+… (truncated, 4 more lines)
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout contains `0 failed`, `0 errored`
 
 ## atago self-hosting / verbose
 Source: `test/e2e/atago/verbose.atago.yaml`

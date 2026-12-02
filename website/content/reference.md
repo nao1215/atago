@@ -101,8 +101,9 @@ atago uses the nearest manifest walking up from a spec, so `atago run ./e2e` and
 | `${suitedir}` | the suite's scratch directory, shared by `suite.setup` and every scenario |
 | `${specdir}` | the directory holding the spec file (read-only input) |
 | `${fixtures}` | the manifest's `fixtures_dir` (read-only input); unset when no manifest declares one |
+| `${scenario}` | the running scenario's name as reports print it, including a matrix or forall row |
 
-All four are absolute, because a scenario does not run where its spec lives.
+The four directories are absolute, because a scenario does not run where its spec lives. `${scenario}` gives each scenario its own label without repeating its name, for example `suite: {env: {COVERAGE_NAME: "e2e/${scenario}"}}`. A name can hold quotes and spaces, so pass it through `env:` or `stdin:` rather than a command line. A matrix key, forall variable, or `store` named `scenario` takes precedence over it.
 
 ## Editor support (JSON Schema)
 

@@ -5,12 +5,12 @@ package service
 import (
 	"context"
 	"os/exec"
-	"strconv"
 	"sync"
 	"time"
 	"unsafe"
 
 	"github.com/nao1215/atago/internal/diag"
+	runnercmd "github.com/nao1215/atago/internal/runner/cmd"
 	"golang.org/x/sys/windows"
 )
 
@@ -110,9 +110,9 @@ func (p *processCmd) killTree() {
 	p.down = true
 	// Race-free explicit teardown: taskkill /T walks the LIVE process tree at
 	// kill time, so it reaps descendants even one spawned in the window between
-	// Start and the job assignment. Mirrors the pty runner's killTree.
+	// Start and the job assignment, through the KillTree every runner shares.
 	if p.cmd.Process != nil {
-		_ = exec.CommandContext(p.teardown, "taskkill", "/T", "/F", "/PID", strconv.Itoa(p.cmd.Process.Pid)).Run() // #nosec G204 -- fixed argv, pid from our own child
+		runnercmd.KillTree(p.teardown, p.cmd.Process.Pid)
 	}
 	// Release the job. Its KILL_ON_JOB_CLOSE is crash-insurance (if atago dies
 	// without a clean teardown); the taskkill above already stopped the tree.

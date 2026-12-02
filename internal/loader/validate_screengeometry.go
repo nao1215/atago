@@ -12,9 +12,9 @@ func validateScreenPattern(add addFunc, where, pattern string) {
 		add(diag.RequiredKey, "%s is required", where)
 		return
 	}
-	if re, err := regexp.Compile(pattern); err != nil {
+	if _, err := regexp.Compile(pattern); err != nil {
 		add(diag.BadFormat, "%s: invalid regex: %v", where, err)
-	} else if re.MatchString("") {
+	} else if matchesEmpty(pattern) {
 		add(diag.BadFormat, "%s regex matches the empty string", where)
 	}
 }

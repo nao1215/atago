@@ -229,6 +229,7 @@ func expandForall(s *spec.Spec) {
 		}
 		sc.Matrix = rows
 		sc.ForallVars = vars
+		sc.ForallName = sc.Name
 	}
 }
 

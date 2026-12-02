@@ -135,3 +135,4 @@
 ./test/e2e/atago/json_lines_pages.atago.yaml	none	All scenarios explicitly skip Windows; POSIX printf capture fixtures.
 ./test/e2e/atago/screen_image_regions.atago.yaml	none	All scenarios explicitly skip Windows; POSIX sh graphics fixture.
 ./test/e2e/atago/screen_geometry.atago.yaml	none	All scenarios explicitly skip Windows; POSIX sh terminal fixture.
+./test/e2e/atago/stub_backed_cli.atago.yaml	none	The program under test is a POSIX sh script with fixture.mode bits, a cat -v pty session, and an sh service.

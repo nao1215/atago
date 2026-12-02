@@ -241,7 +241,7 @@ func (p *parser) document(off int) (*Document, int, error) {
 		}
 		return doc, off, err
 	}
-	root, end, err := p.block(off, -1, false)
+	root, end, err := p.block(off, -1)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -387,11 +387,9 @@ func (p *parser) withProps(n *Node, pr props) *Node {
 }
 
 // block reads the node that starts at off, a content character on a line whose
-// parent node stands at column parent. With seqAtParent set, a sequence whose
-// dashes stand at column parent itself also belongs to the node, which is how a
-// mapping value may be written. It returns the node and the offset where it
-// ended; what is left of that line is blank or a comment.
-func (p *parser) block(off, parent int, seqAtParent bool) (*Node, int, error) {
+// parent node stands at column parent. It returns the node and the offset where
+// it ended; what is left of that line is blank or a comment.
+func (p *parser) block(off, parent int) (*Node, int, error) {
 	pr, rest, err := p.properties(off, false)
 	if err != nil {
 		return nil, 0, err
@@ -399,7 +397,7 @@ func (p *parser) block(off, parent int, seqAtParent bool) (*Node, int, error) {
 	switch {
 	case pr.empty():
 	case p.lineEnds(rest):
-		n, end, err := p.below(rest, parent, seqAtParent)
+		n, end, err := p.below(rest, parent, false)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -461,7 +459,7 @@ func (p *parser) below(off, parent int, seqAtParent bool) (*Node, int, error) {
 	}
 	switch c := p.col(next); {
 	case c > parent:
-		return p.block(next, parent, false)
+		return p.block(next, parent)
 	case c == parent && seqAtParent && p.dash(next):
 		return p.sequence(next, c)
 	}
@@ -563,7 +561,7 @@ func (p *parser) mapping(off, c int) (*Node, int, error) {
 		case explicit:
 			// The ":" of an explicit key starts its line, so the value after
 			// it may open a collection there, as an item after a dash does.
-			value, end, err = p.block(v, c, false)
+			value, end, err = p.block(v, c)
 		default:
 			value, end, err = p.inline(v, c)
 		}
@@ -773,7 +771,7 @@ func (p *parser) sequence(off, c int) (*Node, int, error) {
 			item, end, err = p.below(after, c, false)
 			end = max(end, after)
 		} else {
-			item, end, err = p.block(after, c, false)
+			item, end, err = p.block(after, c)
 		}
 		if err != nil {
 			return nil, 0, err
@@ -918,10 +916,7 @@ func (p *parser) plain(off, parent int) (string, int, error) {
 	if p.at(next) == '#' {
 		return first, next, nil
 	}
-	c, empty, err := p.continuation(next, parent)
-	if err != nil {
-		return "", 0, err
-	}
+	c, empty := p.continuation(next, parent)
 	if c < 0 {
 		return first, next, nil
 	}
@@ -938,10 +933,7 @@ func (p *parser) plain(off, parent int) (string, int, error) {
 		if p.at(next) == '#' {
 			return b.String(), next, nil
 		}
-		if c, empty, err = p.continuation(next, parent); err != nil {
-			return "", 0, err
-		}
-		if c < 0 {
+		if c, empty = p.continuation(next, parent); c < 0 {
 			return b.String(), next, nil
 		}
 	}
@@ -951,7 +943,7 @@ func (p *parser) plain(off, parent int) (string, int, error) {
 // continues a plain scalar whose parent stands at column parent: not a comment,
 // indented deeper than parent, and not a document marker. It is -1 when the
 // scalar ends. empty counts the blank lines skipped on the way.
-func (p *parser) continuation(off, parent int) (c, empty int, err error) {
+func (p *parser) continuation(off, parent int) (c, empty int) {
 	for off = p.nextLine(off); off < len(p.src); off = p.nextLine(off) {
 		c = off
 		for c < len(p.src) && p.src[c] == ' ' {
@@ -970,11 +962,11 @@ func (p *parser) continuation(off, parent int) (c, empty int, err error) {
 			c = t
 		}
 		if p.src[c] == '#' || p.col(c) <= parent || p.marker(c) {
-			return -1, 0, nil
+			return -1, 0
 		}
-		return c, empty, nil
+		return c, empty
 	}
-	return -1, 0, nil
+	return -1, 0
 }
 
 // fold writes what a line break stands for: a space, or a line break for each

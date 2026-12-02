@@ -22,7 +22,7 @@ import (
 // terminal comes from OpenTerminal and cleanup kills the whole process group
 // (Setsid), so a timed-out or aborted session never leaks the child tree.
 func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options ...Option) (*runner.Result, *ExpectFailure, error) {
-	name, args, err := runnercmd.CommandLine(p.Command, p.Shell != nil && *p.Shell)
+	name, args, err := runnercmd.CommandLine(p.Command, p.ShellEnabled())
 	if err != nil {
 		return nil, nil, err
 	}
@@ -40,6 +40,7 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 		cmd.Dir = runnercmd.ResolveDir(workdir, p.Cwd)
 	}
 	cmd.Env = env
+	runnercmd.UseEnvPath(cmd)
 	// A fresh session and controlling terminal: the child owns the pty, and
 	// cleanup can still kill the whole tree by the negative process-group pid.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}

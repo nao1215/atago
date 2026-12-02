@@ -20,6 +20,9 @@ func (x *scenarioRun) initStore() {
 	for k, v := range x.e.builtins {
 		st.Set(k, v)
 	}
+	// ${scenario} is seeded first so that every binding a spec makes itself
+	// (a suite capture, a matrix or forall row, a store) wins over it.
+	st.Set(store.Scenario, x.sc.Name)
 	// Suite-level values (#7) come before the scenario's own: ${suitedir} and
 	// suite.setup captures are shared context every scenario may reference.
 	for k, v := range x.rc.suiteVars {
