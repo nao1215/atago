@@ -1256,6 +1256,12 @@ func TestBugHunt_Rejections(t *testing.T) {
 		{"json bad matches", specSteps("assert: {stdout: {json: {path: \"$.a\", matches: \"a[\"}}}"), "is not a valid regexp"},
 		{"json exists with equals", specSteps("assert: {stdout: {json: {path: \"$.a\", exists: false, equals: 1}}}"), "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"},
 		{"json exists with length", specSteps("assert: {stdout: {json: {path: \"$.a\", exists: true, length: 0}}}"), "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"},
+		{"json two lower bounds", specSteps("assert: {stdout: {json: {path: \"$.a\", gt: 1, gte: 2}}}"), "gt and gte cannot be combined"},
+		{"json two upper bounds", specSteps("assert: {stdout: {json: {path: \"$.a\", lt: 1, lte: 2}}}"), "lt and lte cannot be combined"},
+		{"json range with equals", specSteps("assert: {stdout: {json: {path: \"$.a\", gte: 1, lt: 5, equals: 2}}}"), "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"},
+		{"json range with exists", specSteps("assert: {stdout: {json: {path: \"$.a\", gt: 1, exists: true}}}"), "must set exactly one of"},
+		{"json empty range", specSteps("assert: {stdout: {json: {path: \"$.a\", gte: 5, lt: 5}}}"), "the bounds < 5 and >= 5 leave no value"},
+		{"json inverted range", specSteps("assert: {stdout: {json: {path: \"$.a\", gt: 9, lte: 1}}}"), "leave no value"},
 
 		// ---- validateMockAssert ----
 		{"mock name required", specSteps("assert: {mock: {count: 1}}"), "mock.name is required"},
@@ -1464,6 +1470,9 @@ func TestBugHunt_Acceptances(t *testing.T) {
 		{"file exists", specSteps("assert: {file: {path: out.txt, exists: true}}")},
 		{"header equals", withRunner("runners:\n  api: {type: http, base_url: \"http://127.0.0.1:1\"}\n", specSteps("http: {runner: api, method: GET, path: /}", "assert: {header: {name: Content-Type, equals: text/html}}"))},
 		{"json gt", specSteps("run: {command: echo}", "assert: {stdout: {json: {path: \"$.count\", gt: 5}}}")},
+		{"json range", specSteps("run: {command: echo}", "assert: {stdout: {json: {path: \"$.count\", gte: 5, lt: 10}}}")},
+		{"json closed range on one value", specSteps("run: {command: echo}", "assert: {stdout: {json: {path: \"$.count\", gte: 5, lte: 5}}}")},
+		{"yaml range", specSteps("run: {command: echo}", "assert: {stdout: {yaml: {path: \"$.n\", gt: 0, lte: 1}}}")},
 		{"mock count", mockScenario("assert: {mock: {name: api, count: 2}}")},
 		{"mock where with count", mockScenario("assert: {mock: {name: api, where: {body: {json: {path: $.id, equals: o1}}}, count: 2}}")},
 		{"mock where count zero", mockScenario("assert: {mock: {name: api, where: {query: {name: q, equals: x}}, count: 0}}")},

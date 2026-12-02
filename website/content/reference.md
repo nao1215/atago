@@ -58,6 +58,15 @@ Every key a spec file accepts, from the committed [JSON Schema](https://github.c
 
 All keys belong to spec format version `1`, the only one so far, so every spec starts with `version: "1"`. Since is the atago release that introduced the key (`unreleased` means merged to main but not yet tagged).
 
+### Range keys
+
+Bounds come in two families, chosen by what is bounded:
+
+- A count of things (`count`, `size`, the width and height of an image, the pages of a PDF, the entries of a directory, recorded images) is bounded with `min_*` and `max_*`. Both are inclusive: `min_count: 2` allows 2.
+- A compared value (a `json` or `yaml` number, a `duration`) is bounded with `gt`, `gte`, `lt`, and `lte`, so the author chooses whether the bound itself is allowed.
+
+In either family a lower and an upper bound may be set together to bound a range, for example `{path: $.ms, gte: 10, lt: 500}` or `{min_count: 1, max_count: 3}`. Two lower bounds or two upper bounds are refused.
+
 ### Deprecated keys
 
 A key that is renamed keeps its old spelling as a deprecated alias. A deprecated key keeps working, with the same meaning, at least until atago v1.0.0. Using one prints a warning (ATG2109) and never changes a result or an exit code.

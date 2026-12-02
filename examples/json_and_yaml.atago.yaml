@@ -70,6 +70,14 @@ scenarios:
             json:
               path: "$.error_rate"
               lte: 0.05
+      # A lower and an upper bound together pin a range.
+      - assert:
+          file:
+            path: metrics.json
+            json:
+              path: "$.processed"
+              gte: 1
+              lt: 1000
 
   - name: assert that a path is present or absent
     steps:

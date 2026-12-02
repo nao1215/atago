@@ -449,22 +449,35 @@ func validateJSON(add addFunc, where string, j *spec.JSONAssert) {
 			add(diag.NegativeValue, "%s.length must be >= 0 (got %d); no array, object, or string has a negative length", where, *j.Length)
 		}
 	}
-	if j.Gt != nil {
-		n++
+	// A lower and an upper bound together are one matcher, a range; two lower
+	// or two upper bounds are not.
+	lower, upper := countBools(j.Gt != nil, j.Gte != nil), countBools(j.Lt != nil, j.Lte != nil)
+	switch {
+	case lower > 1:
+		add(diag.ChooseExactlyOne, "%s: gt and gte cannot be combined; set one lower bound", where)
+	case upper > 1:
+		add(diag.ChooseExactlyOne, "%s: lt and lte cannot be combined; set one upper bound", where)
 	}
-	if j.Gte != nil {
-		n++
-	}
-	if j.Lt != nil {
-		n++
-	}
-	if j.Lte != nil {
+	if lower > 0 || upper > 0 {
 		n++
 	}
 	if j.Exists != nil {
 		n++
 	}
-	requireExactlyOne(add, where, "equals/matches/length/gt/gte/lt/lte/exists", n)
+	requireExactlyOne(add, where, "equals/matches/length/gt/gte/lt/lte/exists (a lower and an upper bound may be combined)", n)
+	if j.Gt != nil && j.Lt != nil && *j.Gt >= *j.Lt || j.Gt != nil && j.Lte != nil && *j.Gt >= *j.Lte ||
+		j.Gte != nil && j.Lt != nil && *j.Gte >= *j.Lt || j.Gte != nil && j.Lte != nil && *j.Gte > *j.Lte {
+		add(diag.EmptyInterval, "%s: the bounds %s leave no value, so nothing can satisfy them", where, boundsText(j))
+	}
+}
+
+// boundsText renders a json check's bounds for a message.
+func boundsText(j *spec.JSONAssert) string {
+	parts := []string{}
+	for _, b := range j.Bounds() {
+		parts = append(parts, fmt.Sprintf("%s %v", b.Symbol, b.Value))
+	}
+	return strings.Join(parts, " and ")
 }
 
 // validateStringList rejects an explicitly-empty contains/not_contains list

@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-98 suites · 772 scenarios
+98 suites · 775 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -382,11 +382,14 @@
   - [the default cli template runs green](#scenario-the-default-cli-template-runs-green)
   - [the db template runs green with the bundled sqlite driver](#scenario-the-db-template-runs-green-with-the-bundled-sqlite-driver)
   - [the services template runs green and exercises readiness + retry](#scenario-the-services-template-runs-green-and-exercises-readiness--retry)
-- [atago self-hosting / json numeric comparators](#atago-self-hosting--json-numeric-comparators) — 6 scenarios
+- [atago self-hosting / json numeric comparators](#atago-self-hosting--json-numeric-comparators) — 9 scenarios
   - [gt and gte pass on a value at or above the bound](#scenario-gt-and-gte-pass-on-a-value-at-or-above-the-bound)
   - [lt and lte pass on a value at or below the bound](#scenario-lt-and-lte-pass-on-a-value-at-or-below-the-bound)
   - [comparators work on a numeric string](#scenario-comparators-work-on-a-numeric-string)
   - [comparators apply to rows and file json targets too](#scenario-comparators-apply-to-rows-and-file-json-targets-too)
+  - [a lower and an upper bound together bound a range](#scenario-a-lower-and-an-upper-bound-together-bound-a-range)
+  - [a value outside the range names the bound it broke](#scenario-a-value-outside-the-range-names-the-bound-it-broke)
+  - [two lower bounds or an empty range are refused](#scenario-two-lower-bounds-or-an-empty-range-are-refused)
   - [a value below the gt bound fails the inner spec](#scenario-a-value-below-the-gt-bound-fails-the-inner-spec)
   - [a non-numeric value cannot be compared and fails](#scenario-a-non-numeric-value-cannot-be-compared-and-fails)
 - [atago self-hosting / json_lines](#atago-self-hosting--json_lines) — 2 scenarios
@@ -9110,6 +9113,89 @@ _Fixture `metrics.json`:_
 #### Then
 - file `metrics.json` at `$.processed` is `> 1000`
 - file `metrics.json` at `$.errors` is `<= 0`
+
+### Scenario: a lower and an upper bound together bound a range
+#### When
+```shell
+echo '{"ms":120,"rate":0.5}'
+```
+#### Then
+- stdout at `$.ms` is `< 500` and is `>= 10`; at `$.rate` is `<= 0.5` and is `> 0`
+
+### Scenario: a value outside the range names the bound it broke
+#### Given
+- Fixture file `cmp.atago.yaml` is created.
+
+#### Inputs
+_Fixture `cmp.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: ms must be in 10..500
+    steps:
+      - run:
+          shell: true
+          command: "echo '{\"ms\":700}'"
+      - assert:
+          stdout:
+            json: {path: "$.ms", gte: 10, lt: 500}
+```
+#### When
+```shell
+${atago} run cmp.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `json < 500 and >= 10`, `$.ms < 500`, `$.ms = 700`
+
+### Scenario: two lower bounds or an empty range are refused
+#### Given
+- Fixture file `two.atago.yaml` is created.
+- Fixture file `empty.atago.yaml` is created.
+
+#### Inputs
+_Fixture `two.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: two lower bounds
+    steps:
+      - run:
+          command: ${atago} --version
+      - assert:
+          stdout:
+            json: {path: "$.ms", gt: 1, gte: 2}
+```
+_Fixture `empty.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: empty range
+    steps:
+      - run:
+          command: ${atago} --version
+      - assert:
+          stdout:
+            json: {path: "$.ms", gte: 5, lt: 5}
+```
+#### When
+```shell
+${atago} run two.atago.yaml
+${atago} run empty.atago.yaml
+```
+#### Then
+- after `${atago} run two.atago.yaml`:
+  - exit code is `2`
+  - stderr contains `ATG2104`
+- after `${atago} run empty.atago.yaml`:
+  - exit code is `2`
+  - stderr contains `ATG2308`
 
 ### Scenario: a value below the gt bound fails the inner spec
 #### Given

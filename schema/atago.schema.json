@@ -4734,7 +4734,7 @@
     "durationAssert": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Bounds the preceding measurable step. lt/lte and gt/gte are mutually exclusive. Values are Go durations or variable templates expanded at runtime; invalid expansions fail with an authored source location.",
+      "description": "Bounds the preceding measurable step. lt and lte are mutually exclusive, as are gt and gte; one lower and one upper bound may be combined. A duration is a compared value, so it is bounded with gt/gte/lt/lte rather than the inclusive min_*/max_* used for counts. Values are Go durations or variable templates expanded at runtime; invalid expansions fail with an authored source location.",
       "properties": {
         "lt": {
           "type": "string",
@@ -6508,7 +6508,7 @@
       ]
     },
     "jsonAssert": {
-      "description": "A json/yaml node: `path` selects the value, and a matcher decides what is asserted about it. An assertion needs exactly one matcher and the loader rejects it otherwise (ATG2104); a `store` capture takes the path alone, because it extracts the value instead of judging it.",
+      "description": "A json/yaml node: `path` selects the value, and a matcher decides what is asserted about it. An assertion needs exactly one matcher and the loader rejects it otherwise (ATG2104), except that a lower bound (`gt` or `gte`) and an upper bound (`lt` or `lte`) may be set together to bound a range. A `store` capture takes the path alone, because it extracts the value instead of judging it.",
       "type": "object",
       "required": [
         "path"
@@ -6541,19 +6541,19 @@
         },
         "gt": {
           "type": "number",
-          "description": "Requires the selected numeric value to be greater than this bound."
+          "description": "Requires the selected numeric value to be greater than this bound (exclusive). A compared value is bounded with gt/gte/lt/lte, where a count is bounded with inclusive min_*/max_*; one lower and one upper bound may be combined."
         },
         "gte": {
           "type": "number",
-          "description": "Requires the selected numeric value to be at least this bound."
+          "description": "Requires the selected numeric value to be at least this bound (inclusive). A compared value is bounded with gt/gte/lt/lte, where a count is bounded with inclusive min_*/max_*; one lower and one upper bound may be combined."
         },
         "lt": {
           "type": "number",
-          "description": "Requires the selected numeric value to be less than this bound."
+          "description": "Requires the selected numeric value to be less than this bound (exclusive). A compared value is bounded with gt/gte/lt/lte, where a count is bounded with inclusive min_*/max_*; one lower and one upper bound may be combined."
         },
         "lte": {
           "type": "number",
-          "description": "Requires the selected numeric value to be at most this bound."
+          "description": "Requires the selected numeric value to be at most this bound (inclusive). A compared value is bounded with gt/gte/lt/lte, where a count is bounded with inclusive min_*/max_*; one lower and one upper bound may be combined."
         },
         "exists": {
           "type": "boolean",

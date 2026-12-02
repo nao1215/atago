@@ -76,14 +76,13 @@ func DescribeJSONMatcher(j *spec.JSONAssert, style JSONStyle) string {
 		return style.Matches(*j.Matches)
 	case j.Length != nil:
 		return style.Length(*j.Length)
-	case j.Gt != nil:
-		return style.Compare(">", *j.Gt)
-	case j.Gte != nil:
-		return style.Compare(">=", *j.Gte)
-	case j.Lt != nil:
-		return style.Compare("<", *j.Lt)
-	case j.Lte != nil:
-		return style.Compare("<=", *j.Lte)
+	case len(j.Bounds()) > 0:
+		bounds := j.Bounds()
+		parts := make([]string, len(bounds))
+		for i, b := range bounds {
+			parts[i] = style.Compare(b.Symbol, b.Value)
+		}
+		return strings.Join(parts, " and ")
 	case j.Exists != nil:
 		return style.Exists(*j.Exists)
 	default:

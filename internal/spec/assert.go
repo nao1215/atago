@@ -516,7 +516,9 @@ func (f *FileAssert) HasStreamMatcher() bool {
 	return f != nil && len(f.Stream().SetMatchers()) > 0
 }
 
-// JSONAssert matches a value selected by a JSONPath. One matcher.
+// JSONAssert matches a value selected by a JSONPath. One matcher, except that
+// a lower bound (gt or gte) and an upper bound (lt or lte) may be set together
+// to bound a range.
 //
 // Gt/Gte/Lt/Lte assert a numeric bound on the selected value (which must be a
 // number, or a numeric string). They exist because tools routinely emit
@@ -801,4 +803,28 @@ func (f *StoreFile) UnmarshalYAML(node *yaml.Node) error {
 // MarshalYAML writes the selector, in the keys UnmarshalYAML reads.
 func (f StoreFile) MarshalYAML() (any, error) {
 	return StoreFileKeys{Path: f.Path, JSON: f.JSON, Text: f.Text}, nil
+}
+
+// JSONBound is one numeric comparison a json check makes.
+type JSONBound struct {
+	// Op is the key that set it: gt, gte, lt, or lte.
+	Op string
+	// Symbol is the operator as it is displayed: >, >=, <, or <=.
+	Symbol string
+	Value  float64
+}
+
+// Bounds returns the numeric bounds the check sets, the upper bound first and
+// then the lower, in the order a duration assertion lists its bounds.
+func (j *JSONAssert) Bounds() []JSONBound {
+	var out []JSONBound
+	for _, b := range []struct {
+		op, sym string
+		v       *float64
+	}{{"lt", "<", j.Lt}, {"lte", "<=", j.Lte}, {"gt", ">", j.Gt}, {"gte", ">=", j.Gte}} {
+		if b.v != nil {
+			out = append(out, JSONBound{Op: b.op, Symbol: b.sym, Value: *b.v})
+		}
+	}
+	return out
 }
