@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"os/exec"
 	"reflect"
@@ -241,11 +242,16 @@ func collectSchemaPaths(t *testing.T) map[string]bool {
 		t.Fatalf("parse schema: %v", err)
 	}
 	paths := map[string]bool{}
+	defs, _ := root["$defs"].(map[string]any)
 	var walk func(o any, prefix string)
 	walk = func(o any, prefix string) {
 		m, ok := o.(map[string]any)
 		if !ok {
 			return
+		}
+		// A mixin's keys belong to the definition that lists it, at its path.
+		for _, mixin := range schemaMixins(m, defs) {
+			walk(mixin, prefix)
 		}
 		if props, ok := m["properties"].(map[string]any); ok {
 			for k, v := range props {
@@ -272,12 +278,66 @@ func collectSchemaPaths(t *testing.T) map[string]bool {
 		}
 	}
 	walk(root, "")
-	if defs, ok := root["$defs"].(map[string]any); ok {
-		for name, d := range defs {
+	for name, d := range defs {
+		if !isSchemaMixin(d) {
 			walk(d, name)
 		}
 	}
 	return paths
+}
+
+// schemaMixinComment opens the $comment of a definition that is a mixin: a
+// set of keys shared by several definitions, which list it under allOf. Its
+// keys are documented and inventoried as keys of each definition that lists
+// it, never as a section of its own. The site's spec-reference shortcode and
+// website/tools/gen-spec-keys.py follow the same rule.
+const schemaMixinComment = "mixin:"
+
+func isSchemaMixin(def any) bool {
+	m, _ := def.(map[string]any)
+	c, _ := m["$comment"].(string)
+	return strings.HasPrefix(c, schemaMixinComment)
+}
+
+// schemaProperties returns the properties of node with those of the mixins it
+// lists folded in, the way an editor sees them: where both set a key, the
+// node's own keywords win (often a description that fits it better) and the
+// mixin's fill in the rest.
+func schemaProperties(node, defs map[string]any) map[string]any {
+	out := map[string]any{}
+	for _, mixin := range schemaMixins(node, defs) {
+		maps.Copy(out, schemaProperties(mixin, defs))
+	}
+	own, _ := node["properties"].(map[string]any)
+	for k, v := range own {
+		ownProp, _ := v.(map[string]any)
+		shared, _ := out[k].(map[string]any)
+		if ownProp == nil || shared == nil {
+			out[k] = v
+			continue
+		}
+		merged := maps.Clone(shared)
+		maps.Copy(merged, ownProp)
+		out[k] = merged
+	}
+	return out
+}
+
+// schemaMixins returns the mixin definitions node lists under allOf.
+func schemaMixins(node map[string]any, defs map[string]any) []map[string]any {
+	var out []map[string]any
+	all, _ := node["allOf"].([]any)
+	for _, a := range all {
+		ref, _ := a.(map[string]any)["$ref"].(string)
+		name, ok := strings.CutPrefix(ref, "#/$defs/")
+		if !ok {
+			continue
+		}
+		if def, ok := defs[name].(map[string]any); ok && isSchemaMixin(def) {
+			out = append(out, def)
+		}
+	}
+	return out
 }
 
 // TestSpecSchema_StructParity is the drift guard between the internal/spec

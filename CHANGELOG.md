@@ -14,6 +14,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Bound a `json` or `yaml` value to a range: a check can set a lower bound (`gt` or `gte`) and an upper bound (`lt` or `lte`) together, such as `{path: $.ms, gte: 10, lt: 500}`. A failure names the bound that did not hold, as a `duration` bound does. Two lower bounds, two upper bounds, a range with another matcher, and a range no value can meet are refused. The reference now states which bounds use which keys: counts use the inclusive `min_*`/`max_*`, and compared values use `gt`/`gte`/`lt`/`lte`.
 - Use the `stdout` matchers on a `file:` assertion: `matches`, `not_matches`, `empty`, `line`, `not_equals`, `permutation_of`, `subset_of`, and `yaml` join the matchers files already had, and `count` can bound a `matches`. One `file:` block can now set several matchers, which all have to hold: `contains`, `not_contains`, `matches`, and `not_matches` combine, and `exists` and `executable` combine with a content matcher. Before, a second matcher was refused with ATG2104. A file is still compared as written: `equals`, `not_equals`, and the text matchers do not normalize CRLF or a trailing newline.
 
+### Changed
+
+- The spec JSON Schema writes the stream matchers, `json_lines`, and the pty `expect_screen` block once and shares them with `allOf` and `unevaluatedProperties` (JSON Schema 2020-12) instead of repeating them. It accepts and rejects the same documents as before. An editor whose validator predates `unevaluatedProperties` may no longer flag an unknown key in those blocks; `atago run` and `atago explain` still refuse one.
+
 ## [0.30.0] - 2026-12-02
 
 ### New Features

@@ -2119,880 +2119,11 @@
                 }
               },
               "expect_screen": {
-                "type": "object",
-                "additionalProperties": false,
-                "description": "Waits until the CURRENT rendered terminal screen matches, using the same text/JSON/YAML matcher surface as `screen:` except `snapshot:`. `stable_for` requires the screen to keep matching continuously for that duration, which is safer than a blind sleep across Linux/macOS/Windows redraw timing.",
-                "oneOf": [
+                "allOf": [
                   {
-                    "required": [
-                      "empty"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "equals"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "not_equals"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "permutation_of"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "subset_of"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "json"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "yaml"
-                    ]
-                  },
-                  {
-                    "comment": "The text matchers contains/not_contains/matches/not_matches may be combined (all must hold).",
-                    "anyOf": [
-                      {
-                        "required": [
-                          "contains"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "not_contains"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "matches"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "not_matches"
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "comment": "A wait on images or attrs alone, with no text matcher, is a complete claim.",
-                    "anyOf": [
-                      {
-                        "required": [
-                          "images"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "attrs"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "geometry"
-                        ]
-                      }
-                    ],
-                    "not": {
-                      "anyOf": [
-                        {
-                          "required": [
-                            "empty"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "equals"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "not_equals"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "permutation_of"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "subset_of"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "json"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "yaml"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "contains"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "not_contains"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "matches"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "not_matches"
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "required": [
-                      "json_lines"
-                    ]
+                    "$ref": "#/$defs/expectScreen"
                   }
-                ],
-                "properties": {
-                  "timeout": {
-                    "type": "string",
-                    "description": "Optional Go duration bounding only this wait; the enclosing pty timeout still caps the whole session."
-                  },
-                  "stable_for": {
-                    "type": "string",
-                    "description": "Optional Go duration the rendered screen must keep matching continuously before the wait passes."
-                  },
-                  "line": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "1-based line selector: applies the matcher to that single rendered row instead of the whole screen."
-                  },
-                  "count": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Exact number of times the `contains` substring or `matches` regexp next to it occurs on the rendered screen (#396). Occurrences are non-overlapping."
-                  },
-                  "min_count": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Lower bound on how many times the `contains` substring or `matches` regexp occurs on the rendered screen (#396)."
-                  },
-                  "max_count": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Upper bound on how many times the `contains` substring or `matches` regexp occurs on the rendered screen (#396)."
-                  },
-                  "empty": {
-                    "type": "boolean",
-                    "description": "Asserts the rendered screen is empty (`true`) or non-empty (`false`). A screen carrying only whitespace counts as empty, which is what makes the check usable at all: a terminal pads every unwritten cell with spaces, so a blank screen is never zero bytes."
-                  },
-                  "contains": {
-                    "$ref": "#/$defs/stringOrList",
-                    "description": "Requires every listed substring (a scalar counts as a one-element list) to be present on the rendered screen."
-                  },
-                  "not_contains": {
-                    "$ref": "#/$defs/stringOrList",
-                    "description": "Requires every listed substring to be absent from the rendered screen."
-                  },
-                  "matches": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ],
-                    "description": "Requires the rendered screen to match this Go (RE2) regular expression."
-                  },
-                  "not_matches": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ],
-                    "description": "Requires the rendered screen NOT to match this Go (RE2) regular expression."
-                  },
-                  "equals": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ],
-                    "description": "Requires the rendered screen to equal this string exactly (CRLF and one trailing newline are normalized)."
-                  },
-                  "not_equals": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ],
-                    "description": "Requires the rendered screen NOT to equal this string."
-                  },
-                  "permutation_of": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ],
-                    "description": "Waits until the rendered screen has the SAME LINES as this reference, in any order (#658)."
-                  },
-                  "subset_of": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ],
-                    "description": "Waits until every LINE of the rendered screen appears in this reference (#658)."
-                  },
-                  "json": {
-                    "$ref": "#/$defs/jsonChecks",
-                    "description": "Parses the rendered screen as JSON and applies one JSONPath check, or a list of checks that must all hold."
-                  },
-                  "yaml": {
-                    "$ref": "#/$defs/jsonChecks",
-                    "description": "Parses the rendered screen as YAML and applies one JSONPath check, or a list of checks that must all hold."
-                  },
-                  "attrs": {
-                    "type": "array",
-                    "description": "Checks how text is DRAWN, not only what it says (#382): the error line is red, the selected row is reverse-video, `--no-color` really did leave the frame uncolored. Every entry must hold. An entry is position-free by default — it passes when at least one occurrence of its `text` has every one of its cells carrying the demanded styling — so a styling claim does not break each time the layout shifts; pin `row` when the position is the point.",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": [
-                        "text"
-                      ],
-                      "properties": {
-                        "text": {
-                          "type": [
-                            "string",
-                            "number",
-                            "boolean"
-                          ],
-                          "minLength": 1,
-                          "description": "The literal substring whose cells are checked."
-                        },
-                        "row": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "description": "Restricts the search to this 1-based screen row, addressed the same way `line` addresses the text matchers."
-                        },
-                        "fg": {
-                          "type": [
-                            "string",
-                            "number",
-                            "boolean"
-                          ],
-                          "description": "Foreground color: an ANSI name (`red`, `bright-red`), a 256-palette index (`203`), or `default` — the terminal's own color, which is how a `--no-color` contract becomes assertable."
-                        },
-                        "bg": {
-                          "type": [
-                            "string",
-                            "number",
-                            "boolean"
-                          ],
-                          "description": "Background color, same vocabulary as `fg`."
-                        },
-                        "bold": {
-                          "type": "boolean",
-                          "description": "Whether the text is bold. `false` is a real claim (\"must NOT be bold\"), not the absence of one."
-                        },
-                        "italic": {
-                          "type": "boolean",
-                          "description": "Whether the text is italic."
-                        },
-                        "underline": {
-                          "type": "boolean",
-                          "description": "Whether the text is underlined."
-                        },
-                        "reverse": {
-                          "type": "boolean",
-                          "description": "Whether the text is reverse-video, which is how most TUIs draw the selected row."
-                        },
-                        "blink": {
-                          "type": "boolean",
-                          "description": "Whether the text blinks."
-                        }
-                      }
-                    }
-                  },
-                  "images": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "minProperties": 1,
-                    "description": "Checks the images on screen now, drawn through the kitty graphics protocol and recorded only by a pty step with `graphics: kitty`. An image counts from when it is transmitted until a delete command takes it off by id, number, id range or all (a hidden one is back after `a=p`). Deletes by screen position, z-index or animation frame are not followed and leave the set as it is. Every set field must hold. `similar_to` belongs to the post-step assert: a mid-session wait has no spec directory to resolve a baseline against.",
-                    "properties": {
-                      "count": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Exact number of images on screen."
-                      },
-                      "min_count": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Minimum number of images on screen, inclusive."
-                      },
-                      "max_count": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Maximum number of images on screen, inclusive. `max_count: 0` asserts that no image is drawn. Not combinable with count."
-                      },
-                      "contains": {
-                        "type": "array",
-                        "minItems": 1,
-                        "description": "Images that must be among those on screen. An entry holds when at least one of them meets every constraint it sets; matching is by content, not position, because a program that loads images concurrently draws them in no fixed order.",
-                        "items": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "minProperties": 1,
-                          "properties": {
-                            "width": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Exact pixel width."
-                            },
-                            "height": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Exact pixel height."
-                            },
-                            "min_width": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Lower bound on the pixel width."
-                            },
-                            "max_width": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Upper bound on the pixel width."
-                            },
-                            "min_height": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Lower bound on the pixel height."
-                            },
-                            "max_height": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Upper bound on the pixel height."
-                            },
-                            "alpha": {
-                              "type": "boolean",
-                              "description": "Whether the image carries transparency (any non-opaque pixel)."
-                            },
-                            "similar_to": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "description": "Compare decoded pixels with a baseline beside the spec, falling back to the scenario workdir."
-                            },
-                            "max_diff": {
-                              "type": "number",
-                              "minimum": 0,
-                              "maximum": 1,
-                              "description": "Maximum pixel difference allowed by similar_to."
-                            }
-                          }
-                        }
-                      },
-                      "within": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "properties": {
-                          "row": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "col": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "rows": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "cols": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "contains": {
-                            "type": [
-                              "string",
-                              "number",
-                              "boolean"
-                            ]
-                          }
-                        }
-                      },
-                      "window": {
-                        "type": [
-                          "string",
-                          "number",
-                          "boolean"
-                        ],
-                        "description": "How long to observe new distinct frames for min_frames, max_frames, min_fps, and max_fps."
-                      },
-                      "min_frames": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "description": "Fewest distinct frames that must arrive in `window`, inclusive."
-                      },
-                      "max_frames": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 999999,
-                        "description": "Most distinct frames that may arrive in `window`, inclusive. `max_frames: 0` asserts that the image holds still."
-                      },
-                      "min_fps": {
-                        "type": "number",
-                        "exclusiveMinimum": 0,
-                        "description": "Lowest rate of distinct frames over `window`, in frames per second."
-                      },
-                      "max_fps": {
-                        "type": "number",
-                        "minimum": 0,
-                        "description": "Highest rate of distinct frames over `window`, in frames per second: at most floor(max_fps × window) frames."
-                      },
-                      "where": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "properties": {
-                          "row": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "col": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "rows": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "cols": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "contains": {
-                            "type": [
-                              "string",
-                              "number",
-                              "boolean"
-                            ]
-                          }
-                        }
-                      },
-                      "visible": {
-                        "type": "boolean",
-                        "description": "Use current placements for count, contains, where and within. Defaults to the v0.28 transmitted-image record; regions always uses current placements."
-                      },
-                      "regions": {
-                        "type": "array",
-                        "description": "Every row matching after starts a block ending before the next after or before row. Both boundary rows are excluded; no starts or a missing last boundary fails.",
-                        "items": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "after": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "minLength": 1
-                            },
-                            "before": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "minLength": 1
-                            },
-                            "min_count": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "Fewest pictures each block must hold, inclusive."
-                            },
-                            "max_count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Most pictures each block may hold, inclusive, so a block that draws its picture twice fails."
-                            }
-                          },
-                          "required": [
-                            "after",
-                            "before",
-                            "min_count"
-                          ]
-                        }
-                      }
-                    }
-                  },
-                  "json_lines": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                      "path": {
-                        "type": [
-                          "string",
-                          "number",
-                          "boolean"
-                        ]
-                      },
-                      "unique": {
-                        "type": "boolean"
-                      },
-                      "ordered": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "properties": {
-                          "direction": {
-                            "enum": [
-                              "ascending",
-                              "descending"
-                            ]
-                          },
-                          "type": {
-                            "enum": [
-                              "number",
-                              "string",
-                              "time"
-                            ]
-                          },
-                          "path": {
-                            "type": [
-                              "string",
-                              "number",
-                              "boolean"
-                            ],
-                            "description": "Optional sort key JSONPath, defaulting to the outer identity path."
-                          }
-                        },
-                        "required": [
-                          "direction",
-                          "type"
-                        ]
-                      },
-                      "set": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "properties": {
-                          "relation": {
-                            "enum": [
-                              "equals",
-                              "contains",
-                              "subset_of"
-                            ]
-                          },
-                          "values": {
-                            "type": "array"
-                          },
-                          "file": {
-                            "type": [
-                              "string",
-                              "number",
-                              "boolean"
-                            ]
-                          },
-                          "from": {
-                            "type": [
-                              "string",
-                              "number",
-                              "boolean"
-                            ]
-                          },
-                          "json_lines": {
-                            "type": "array",
-                            "minItems": 1,
-                            "items": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ]
-                            },
-                            "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-                          },
-                          "path": {
-                            "type": [
-                              "string",
-                              "number",
-                              "boolean"
-                            ],
-                            "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
-                          }
-                        },
-                        "required": [
-                          "relation"
-                        ],
-                        "oneOf": [
-                          {
-                            "required": [
-                              "values"
-                            ]
-                          },
-                          {
-                            "required": [
-                              "file"
-                            ]
-                          },
-                          {
-                            "required": [
-                              "from"
-                            ]
-                          },
-                          {
-                            "required": [
-                              "json_lines"
-                            ]
-                          }
-                        ],
-                        "allOf": [
-                          {
-                            "if": {
-                              "required": [
-                                "path"
-                              ]
-                            },
-                            "then": {
-                              "required": [
-                                "json_lines"
-                              ]
-                            }
-                          }
-                        ]
-                      },
-                      "from": {
-                        "type": "array",
-                        "minItems": 1,
-                        "items": {
-                          "type": [
-                            "string",
-                            "number",
-                            "boolean"
-                          ]
-                        },
-                        "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-                      }
-                    }
-                  },
-                  "record": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ]
-                  },
-                  "geometry": {
-                    "type": "array",
-                    "description": "Compare actual screen cell measurements. Columns are 1-based; end_column is exclusive. Matches must cover whole graphemes and be unique unless occurrence is set.",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "properties": {
-                        "left": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "matches": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "minLength": 1
-                            },
-                            "row": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "occurrence": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "measure": {
-                              "enum": [
-                                "column",
-                                "end_column",
-                                "width"
-                              ]
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0
-                            }
-                          },
-                          "oneOf": [
-                            {
-                              "required": [
-                                "value"
-                              ],
-                              "not": {
-                                "anyOf": [
-                                  {
-                                    "required": [
-                                      "matches"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "row"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "occurrence"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "measure"
-                                    ]
-                                  }
-                                ]
-                              }
-                            },
-                            {
-                              "required": [
-                                "matches",
-                                "measure"
-                              ],
-                              "not": {
-                                "required": [
-                                  "value"
-                                ]
-                              }
-                            }
-                          ]
-                        },
-                        "op": {
-                          "enum": [
-                            "eq",
-                            "lt",
-                            "lte",
-                            "gt",
-                            "gte"
-                          ]
-                        },
-                        "right": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "matches": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "minLength": 1
-                            },
-                            "row": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "occurrence": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "measure": {
-                              "enum": [
-                                "column",
-                                "end_column",
-                                "width"
-                              ]
-                            },
-                            "value": {
-                              "type": "integer",
-                              "minimum": 0
-                            }
-                          },
-                          "oneOf": [
-                            {
-                              "required": [
-                                "value"
-                              ],
-                              "not": {
-                                "anyOf": [
-                                  {
-                                    "required": [
-                                      "matches"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "row"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "occurrence"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "measure"
-                                    ]
-                                  }
-                                ]
-                              }
-                            },
-                            {
-                              "required": [
-                                "matches",
-                                "measure"
-                              ],
-                              "not": {
-                                "required": [
-                                  "value"
-                                ]
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "left",
-                        "op",
-                        "right"
-                      ],
-                      "anyOf": [
-                        {
-                          "properties": {
-                            "left": {
-                              "required": [
-                                "matches"
-                              ]
-                            }
-                          }
-                        },
-                        {
-                          "properties": {
-                            "right": {
-                              "required": [
-                                "matches"
-                              ]
-                            }
-                          }
-                        }
-                      ]
-                    }
-                  }
-                }
+                ]
               },
               "repeat": {
                 "type": "object",
@@ -3177,880 +2308,11 @@
                           "description": "Writes to the terminal: a string verbatim (\"\" sends EOF/^D; `${name}` expansion applies), `{key: <name>}` for a named key — `enter`, `tab`, `shift-tab`, `esc`, arrows, `insert`, `f1`-`f12`, `ctrl-a`..`ctrl-z`, `alt-a`..`alt-z`, modified arrows such as `ctrl-left` and `shift-up`, `ctrl-space`/`ctrl-@`, `ctrl-[`, `ctrl-\\`, `ctrl-]`, `ctrl-^`, `ctrl-_`, `ctrl-hyphen`/`ctrl-minus` — or `{paste: <text>}` to deliver the text as a bracketed paste."
                         },
                         "expect_screen": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "description": "Waits until the CURRENT rendered terminal screen matches, using the same text/JSON/YAML matcher surface as `screen:` except `snapshot:`. `stable_for` requires the screen to keep matching continuously for that duration, which is safer than a blind sleep across Linux/macOS/Windows redraw timing.",
-                          "oneOf": [
+                          "allOf": [
                             {
-                              "required": [
-                                "empty"
-                              ]
-                            },
-                            {
-                              "required": [
-                                "equals"
-                              ]
-                            },
-                            {
-                              "required": [
-                                "not_equals"
-                              ]
-                            },
-                            {
-                              "required": [
-                                "permutation_of"
-                              ]
-                            },
-                            {
-                              "required": [
-                                "subset_of"
-                              ]
-                            },
-                            {
-                              "required": [
-                                "json"
-                              ]
-                            },
-                            {
-                              "required": [
-                                "yaml"
-                              ]
-                            },
-                            {
-                              "comment": "The text matchers contains/not_contains/matches/not_matches may be combined (all must hold).",
-                              "anyOf": [
-                                {
-                                  "required": [
-                                    "contains"
-                                  ]
-                                },
-                                {
-                                  "required": [
-                                    "not_contains"
-                                  ]
-                                },
-                                {
-                                  "required": [
-                                    "matches"
-                                  ]
-                                },
-                                {
-                                  "required": [
-                                    "not_matches"
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "comment": "A wait on images or attrs alone, with no text matcher, is a complete claim.",
-                              "anyOf": [
-                                {
-                                  "required": [
-                                    "images"
-                                  ]
-                                },
-                                {
-                                  "required": [
-                                    "attrs"
-                                  ]
-                                },
-                                {
-                                  "required": [
-                                    "geometry"
-                                  ]
-                                }
-                              ],
-                              "not": {
-                                "anyOf": [
-                                  {
-                                    "required": [
-                                      "empty"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "equals"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "not_equals"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "permutation_of"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "subset_of"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "json"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "yaml"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "contains"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "not_contains"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "matches"
-                                    ]
-                                  },
-                                  {
-                                    "required": [
-                                      "not_matches"
-                                    ]
-                                  }
-                                ]
-                              }
-                            },
-                            {
-                              "required": [
-                                "json_lines"
-                              ]
+                              "$ref": "#/$defs/expectScreen"
                             }
-                          ],
-                          "properties": {
-                            "timeout": {
-                              "type": "string",
-                              "description": "Optional Go duration bounding only this wait; the enclosing pty timeout still caps the whole session."
-                            },
-                            "stable_for": {
-                              "type": "string",
-                              "description": "Optional Go duration the rendered screen must keep matching continuously before the wait passes."
-                            },
-                            "line": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "1-based line selector: applies the matcher to that single rendered row instead of the whole screen."
-                            },
-                            "count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Exact number of times the `contains` substring or `matches` regexp next to it occurs on the rendered screen (#396). Occurrences are non-overlapping."
-                            },
-                            "min_count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Lower bound on how many times the `contains` substring or `matches` regexp occurs on the rendered screen (#396)."
-                            },
-                            "max_count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "description": "Upper bound on how many times the `contains` substring or `matches` regexp occurs on the rendered screen (#396)."
-                            },
-                            "empty": {
-                              "type": "boolean",
-                              "description": "Asserts the rendered screen is empty (`true`) or non-empty (`false`). A screen carrying only whitespace counts as empty, which is what makes the check usable at all: a terminal pads every unwritten cell with spaces, so a blank screen is never zero bytes."
-                            },
-                            "contains": {
-                              "$ref": "#/$defs/stringOrList",
-                              "description": "Requires every listed substring (a scalar counts as a one-element list) to be present on the rendered screen."
-                            },
-                            "not_contains": {
-                              "$ref": "#/$defs/stringOrList",
-                              "description": "Requires every listed substring to be absent from the rendered screen."
-                            },
-                            "matches": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "description": "Requires the rendered screen to match this Go (RE2) regular expression."
-                            },
-                            "not_matches": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "description": "Requires the rendered screen NOT to match this Go (RE2) regular expression."
-                            },
-                            "equals": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "description": "Requires the rendered screen to equal this string exactly (CRLF and one trailing newline are normalized)."
-                            },
-                            "not_equals": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "description": "Requires the rendered screen NOT to equal this string."
-                            },
-                            "permutation_of": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "description": "Waits until the rendered screen has the SAME LINES as this reference, in any order (#658)."
-                            },
-                            "subset_of": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ],
-                              "description": "Waits until every LINE of the rendered screen appears in this reference (#658)."
-                            },
-                            "json": {
-                              "$ref": "#/$defs/jsonChecks",
-                              "description": "Parses the rendered screen as JSON and applies one JSONPath check, or a list of checks that must all hold."
-                            },
-                            "yaml": {
-                              "$ref": "#/$defs/jsonChecks",
-                              "description": "Parses the rendered screen as YAML and applies one JSONPath check, or a list of checks that must all hold."
-                            },
-                            "attrs": {
-                              "type": "array",
-                              "description": "Checks how text is DRAWN, not only what it says (#382): the error line is red, the selected row is reverse-video, `--no-color` really did leave the frame uncolored. Every entry must hold. An entry is position-free by default — it passes when at least one occurrence of its `text` has every one of its cells carrying the demanded styling — so a styling claim does not break each time the layout shifts; pin `row` when the position is the point.",
-                              "items": {
-                                "type": "object",
-                                "additionalProperties": false,
-                                "required": [
-                                  "text"
-                                ],
-                                "properties": {
-                                  "text": {
-                                    "type": [
-                                      "string",
-                                      "number",
-                                      "boolean"
-                                    ],
-                                    "minLength": 1,
-                                    "description": "The literal substring whose cells are checked."
-                                  },
-                                  "row": {
-                                    "type": "integer",
-                                    "minimum": 1,
-                                    "description": "Restricts the search to this 1-based screen row, addressed the same way `line` addresses the text matchers."
-                                  },
-                                  "fg": {
-                                    "type": [
-                                      "string",
-                                      "number",
-                                      "boolean"
-                                    ],
-                                    "description": "Foreground color: an ANSI name (`red`, `bright-red`), a 256-palette index (`203`), or `default` — the terminal's own color, which is how a `--no-color` contract becomes assertable."
-                                  },
-                                  "bg": {
-                                    "type": [
-                                      "string",
-                                      "number",
-                                      "boolean"
-                                    ],
-                                    "description": "Background color, same vocabulary as `fg`."
-                                  },
-                                  "bold": {
-                                    "type": "boolean",
-                                    "description": "Whether the text is bold. `false` is a real claim (\"must NOT be bold\"), not the absence of one."
-                                  },
-                                  "italic": {
-                                    "type": "boolean",
-                                    "description": "Whether the text is italic."
-                                  },
-                                  "underline": {
-                                    "type": "boolean",
-                                    "description": "Whether the text is underlined."
-                                  },
-                                  "reverse": {
-                                    "type": "boolean",
-                                    "description": "Whether the text is reverse-video, which is how most TUIs draw the selected row."
-                                  },
-                                  "blink": {
-                                    "type": "boolean",
-                                    "description": "Whether the text blinks."
-                                  }
-                                }
-                              }
-                            },
-                            "images": {
-                              "type": "object",
-                              "additionalProperties": false,
-                              "minProperties": 1,
-                              "description": "Checks the images on screen now, drawn through the kitty graphics protocol and recorded only by a pty step with `graphics: kitty`. An image counts from when it is transmitted until a delete command takes it off by id, number, id range or all (a hidden one is back after `a=p`). Deletes by screen position, z-index or animation frame are not followed and leave the set as it is. Every set field must hold. `similar_to` belongs to the post-step assert: a mid-session wait has no spec directory to resolve a baseline against.",
-                              "properties": {
-                                "count": {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "description": "Exact number of images on screen."
-                                },
-                                "min_count": {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "description": "Minimum number of images on screen, inclusive."
-                                },
-                                "max_count": {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "description": "Maximum number of images on screen, inclusive. `max_count: 0` asserts that no image is drawn. Not combinable with count."
-                                },
-                                "contains": {
-                                  "type": "array",
-                                  "minItems": 1,
-                                  "description": "Images that must be among those on screen. An entry holds when at least one of them meets every constraint it sets; matching is by content, not position, because a program that loads images concurrently draws them in no fixed order.",
-                                  "items": {
-                                    "type": "object",
-                                    "additionalProperties": false,
-                                    "minProperties": 1,
-                                    "properties": {
-                                      "width": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "Exact pixel width."
-                                      },
-                                      "height": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "Exact pixel height."
-                                      },
-                                      "min_width": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "Lower bound on the pixel width."
-                                      },
-                                      "max_width": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "Upper bound on the pixel width."
-                                      },
-                                      "min_height": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "Lower bound on the pixel height."
-                                      },
-                                      "max_height": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "Upper bound on the pixel height."
-                                      },
-                                      "alpha": {
-                                        "type": "boolean",
-                                        "description": "Whether the image carries transparency (any non-opaque pixel)."
-                                      },
-                                      "similar_to": {
-                                        "type": [
-                                          "string",
-                                          "number",
-                                          "boolean"
-                                        ],
-                                        "description": "Compare decoded pixels with a baseline beside the spec, falling back to the scenario workdir."
-                                      },
-                                      "max_diff": {
-                                        "type": "number",
-                                        "minimum": 0,
-                                        "maximum": 1,
-                                        "description": "Maximum pixel difference allowed by similar_to."
-                                      }
-                                    }
-                                  }
-                                },
-                                "within": {
-                                  "type": "object",
-                                  "additionalProperties": false,
-                                  "properties": {
-                                    "row": {
-                                      "type": "integer",
-                                      "minimum": 1
-                                    },
-                                    "col": {
-                                      "type": "integer",
-                                      "minimum": 1
-                                    },
-                                    "rows": {
-                                      "type": "integer",
-                                      "minimum": 1
-                                    },
-                                    "cols": {
-                                      "type": "integer",
-                                      "minimum": 1
-                                    },
-                                    "contains": {
-                                      "type": [
-                                        "string",
-                                        "number",
-                                        "boolean"
-                                      ]
-                                    }
-                                  }
-                                },
-                                "window": {
-                                  "type": [
-                                    "string",
-                                    "number",
-                                    "boolean"
-                                  ],
-                                  "description": "How long to observe new distinct frames for min_frames, max_frames, min_fps, and max_fps."
-                                },
-                                "min_frames": {
-                                  "type": "integer",
-                                  "minimum": 1,
-                                  "description": "Fewest distinct frames that must arrive in `window`, inclusive."
-                                },
-                                "max_frames": {
-                                  "type": "integer",
-                                  "minimum": 0,
-                                  "maximum": 999999,
-                                  "description": "Most distinct frames that may arrive in `window`, inclusive. `max_frames: 0` asserts that the image holds still."
-                                },
-                                "min_fps": {
-                                  "type": "number",
-                                  "exclusiveMinimum": 0,
-                                  "description": "Lowest rate of distinct frames over `window`, in frames per second."
-                                },
-                                "max_fps": {
-                                  "type": "number",
-                                  "minimum": 0,
-                                  "description": "Highest rate of distinct frames over `window`, in frames per second: at most floor(max_fps × window) frames."
-                                },
-                                "where": {
-                                  "type": "object",
-                                  "additionalProperties": false,
-                                  "properties": {
-                                    "row": {
-                                      "type": "integer",
-                                      "minimum": 1
-                                    },
-                                    "col": {
-                                      "type": "integer",
-                                      "minimum": 1
-                                    },
-                                    "rows": {
-                                      "type": "integer",
-                                      "minimum": 1
-                                    },
-                                    "cols": {
-                                      "type": "integer",
-                                      "minimum": 1
-                                    },
-                                    "contains": {
-                                      "type": [
-                                        "string",
-                                        "number",
-                                        "boolean"
-                                      ]
-                                    }
-                                  }
-                                },
-                                "visible": {
-                                  "type": "boolean",
-                                  "description": "Use current placements for count, contains, where and within. Defaults to the v0.28 transmitted-image record; regions always uses current placements."
-                                },
-                                "regions": {
-                                  "type": "array",
-                                  "description": "Every row matching after starts a block ending before the next after or before row. Both boundary rows are excluded; no starts or a missing last boundary fails.",
-                                  "items": {
-                                    "type": "object",
-                                    "additionalProperties": false,
-                                    "properties": {
-                                      "after": {
-                                        "type": [
-                                          "string",
-                                          "number",
-                                          "boolean"
-                                        ],
-                                        "minLength": 1
-                                      },
-                                      "before": {
-                                        "type": [
-                                          "string",
-                                          "number",
-                                          "boolean"
-                                        ],
-                                        "minLength": 1
-                                      },
-                                      "min_count": {
-                                        "type": "integer",
-                                        "minimum": 1,
-                                        "description": "Fewest pictures each block must hold, inclusive."
-                                      },
-                                      "max_count": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "description": "Most pictures each block may hold, inclusive, so a block that draws its picture twice fails."
-                                      }
-                                    },
-                                    "required": [
-                                      "after",
-                                      "before",
-                                      "min_count"
-                                    ]
-                                  }
-                                }
-                              }
-                            },
-                            "json_lines": {
-                              "type": "object",
-                              "additionalProperties": false,
-                              "properties": {
-                                "path": {
-                                  "type": [
-                                    "string",
-                                    "number",
-                                    "boolean"
-                                  ]
-                                },
-                                "unique": {
-                                  "type": "boolean"
-                                },
-                                "ordered": {
-                                  "type": "object",
-                                  "additionalProperties": false,
-                                  "properties": {
-                                    "direction": {
-                                      "enum": [
-                                        "ascending",
-                                        "descending"
-                                      ]
-                                    },
-                                    "type": {
-                                      "enum": [
-                                        "number",
-                                        "string",
-                                        "time"
-                                      ]
-                                    },
-                                    "path": {
-                                      "type": [
-                                        "string",
-                                        "number",
-                                        "boolean"
-                                      ],
-                                      "description": "Optional sort key JSONPath, defaulting to the outer identity path."
-                                    }
-                                  },
-                                  "required": [
-                                    "direction",
-                                    "type"
-                                  ]
-                                },
-                                "set": {
-                                  "type": "object",
-                                  "additionalProperties": false,
-                                  "properties": {
-                                    "relation": {
-                                      "enum": [
-                                        "equals",
-                                        "contains",
-                                        "subset_of"
-                                      ]
-                                    },
-                                    "values": {
-                                      "type": "array"
-                                    },
-                                    "file": {
-                                      "type": [
-                                        "string",
-                                        "number",
-                                        "boolean"
-                                      ]
-                                    },
-                                    "from": {
-                                      "type": [
-                                        "string",
-                                        "number",
-                                        "boolean"
-                                      ]
-                                    },
-                                    "json_lines": {
-                                      "type": "array",
-                                      "minItems": 1,
-                                      "items": {
-                                        "type": [
-                                          "string",
-                                          "number",
-                                          "boolean"
-                                        ]
-                                      },
-                                      "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-                                    },
-                                    "path": {
-                                      "type": [
-                                        "string",
-                                        "number",
-                                        "boolean"
-                                      ],
-                                      "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
-                                    }
-                                  },
-                                  "required": [
-                                    "relation"
-                                  ],
-                                  "oneOf": [
-                                    {
-                                      "required": [
-                                        "values"
-                                      ]
-                                    },
-                                    {
-                                      "required": [
-                                        "file"
-                                      ]
-                                    },
-                                    {
-                                      "required": [
-                                        "from"
-                                      ]
-                                    },
-                                    {
-                                      "required": [
-                                        "json_lines"
-                                      ]
-                                    }
-                                  ],
-                                  "allOf": [
-                                    {
-                                      "if": {
-                                        "required": [
-                                          "path"
-                                        ]
-                                      },
-                                      "then": {
-                                        "required": [
-                                          "json_lines"
-                                        ]
-                                      }
-                                    }
-                                  ]
-                                },
-                                "from": {
-                                  "type": "array",
-                                  "minItems": 1,
-                                  "items": {
-                                    "type": [
-                                      "string",
-                                      "number",
-                                      "boolean"
-                                    ]
-                                  },
-                                  "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-                                }
-                              }
-                            },
-                            "record": {
-                              "type": [
-                                "string",
-                                "number",
-                                "boolean"
-                              ]
-                            },
-                            "geometry": {
-                              "type": "array",
-                              "description": "Compare actual screen cell measurements. Columns are 1-based; end_column is exclusive. Matches must cover whole graphemes and be unique unless occurrence is set.",
-                              "items": {
-                                "type": "object",
-                                "additionalProperties": false,
-                                "properties": {
-                                  "left": {
-                                    "type": "object",
-                                    "additionalProperties": false,
-                                    "properties": {
-                                      "matches": {
-                                        "type": [
-                                          "string",
-                                          "number",
-                                          "boolean"
-                                        ],
-                                        "minLength": 1
-                                      },
-                                      "row": {
-                                        "type": "integer",
-                                        "minimum": 1
-                                      },
-                                      "occurrence": {
-                                        "type": "integer",
-                                        "minimum": 1
-                                      },
-                                      "measure": {
-                                        "enum": [
-                                          "column",
-                                          "end_column",
-                                          "width"
-                                        ]
-                                      },
-                                      "value": {
-                                        "type": "integer",
-                                        "minimum": 0
-                                      }
-                                    },
-                                    "oneOf": [
-                                      {
-                                        "required": [
-                                          "value"
-                                        ],
-                                        "not": {
-                                          "anyOf": [
-                                            {
-                                              "required": [
-                                                "matches"
-                                              ]
-                                            },
-                                            {
-                                              "required": [
-                                                "row"
-                                              ]
-                                            },
-                                            {
-                                              "required": [
-                                                "occurrence"
-                                              ]
-                                            },
-                                            {
-                                              "required": [
-                                                "measure"
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      },
-                                      {
-                                        "required": [
-                                          "matches",
-                                          "measure"
-                                        ],
-                                        "not": {
-                                          "required": [
-                                            "value"
-                                          ]
-                                        }
-                                      }
-                                    ]
-                                  },
-                                  "op": {
-                                    "enum": [
-                                      "eq",
-                                      "lt",
-                                      "lte",
-                                      "gt",
-                                      "gte"
-                                    ]
-                                  },
-                                  "right": {
-                                    "type": "object",
-                                    "additionalProperties": false,
-                                    "properties": {
-                                      "matches": {
-                                        "type": [
-                                          "string",
-                                          "number",
-                                          "boolean"
-                                        ],
-                                        "minLength": 1
-                                      },
-                                      "row": {
-                                        "type": "integer",
-                                        "minimum": 1
-                                      },
-                                      "occurrence": {
-                                        "type": "integer",
-                                        "minimum": 1
-                                      },
-                                      "measure": {
-                                        "enum": [
-                                          "column",
-                                          "end_column",
-                                          "width"
-                                        ]
-                                      },
-                                      "value": {
-                                        "type": "integer",
-                                        "minimum": 0
-                                      }
-                                    },
-                                    "oneOf": [
-                                      {
-                                        "required": [
-                                          "value"
-                                        ],
-                                        "not": {
-                                          "anyOf": [
-                                            {
-                                              "required": [
-                                                "matches"
-                                              ]
-                                            },
-                                            {
-                                              "required": [
-                                                "row"
-                                              ]
-                                            },
-                                            {
-                                              "required": [
-                                                "occurrence"
-                                              ]
-                                            },
-                                            {
-                                              "required": [
-                                                "measure"
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      },
-                                      {
-                                        "required": [
-                                          "matches",
-                                          "measure"
-                                        ],
-                                        "not": {
-                                          "required": [
-                                            "value"
-                                          ]
-                                        }
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "left",
-                                  "op",
-                                  "right"
-                                ],
-                                "anyOf": [
-                                  {
-                                    "properties": {
-                                      "left": {
-                                        "required": [
-                                          "matches"
-                                        ]
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "properties": {
-                                      "right": {
-                                        "required": [
-                                          "matches"
-                                        ]
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          }
+                          ]
                         }
                       },
                       "oneOf": [
@@ -4982,7 +3244,6 @@
     },
     "stream": {
       "type": "object",
-      "additionalProperties": false,
       "oneOf": [
         {
           "required": [
@@ -5060,80 +3321,12 @@
           ]
         }
       ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/streamMatchers"
+        }
+      ],
       "properties": {
-        "line": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "1-based line selector: applies the matcher to that single line instead of the whole stream. Not itself a matcher; does not compose with json/snapshot."
-        },
-        "empty": {
-          "type": "boolean",
-          "description": "Asserts the stream is empty (`true`) or non-empty (`false`). A stream carrying only whitespace counts as empty, so a stray newline does not fail `empty: true`; `empty: false` therefore asserts the stream carried something legible, not that it carried bytes."
-        },
-        "contains": {
-          "$ref": "#/$defs/stringOrList",
-          "description": "Requires every listed substring (a scalar counts as a one-element list) to be present."
-        },
-        "not_contains": {
-          "$ref": "#/$defs/stringOrList",
-          "description": "Requires every listed substring to be absent."
-        },
-        "matches": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires the stream to match this Go (RE2) regular expression."
-        },
-        "not_matches": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires the stream NOT to match this Go (RE2) regular expression."
-        },
-        "equals": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires the stream to equal this string exactly (CRLF and one trailing newline are normalized)."
-        },
-        "not_equals": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires the stream NOT to equal this string."
-        },
-        "permutation_of": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires the stream to have the SAME LINES as this reference, in any order (#658) — the relation to state when the content is the contract and the order is not. Lines are compared as a multiset, so a line printed twice needs two in the reference. The reference is usually a `${name}` a store captured from an earlier run."
-        },
-        "subset_of": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires every LINE of the stream to appear in this reference (#658) — the relation a filtering flag satisfies against the unfiltered run. Lines are compared as a multiset, so output that duplicated a line the reference has once is not a subset. The reference may have lines the stream does not."
-        },
-        "json": {
-          "$ref": "#/$defs/jsonChecks",
-          "description": "Parses the stream as JSON and applies one JSONPath check, or a list of checks that must all hold."
-        },
-        "yaml": {
-          "$ref": "#/$defs/jsonChecks",
-          "description": "Parses the stream as YAML and applies one JSONPath check, or a list of checks that must all hold."
-        },
         "snapshot": {
           "type": [
             "string",
@@ -5141,253 +3334,28 @@
             "boolean"
           ],
           "description": "Compares the stream against a committed golden file (spec-relative path). Volatile details (ANSI, temp paths, UUIDs, timestamps, ports, CRLF) are normalized; refresh with `atago snapshot update`."
-        },
-        "count": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Exact number of times the `contains` substring or `matches` regexp next to it occurs (#396). Occurrences are non-overlapping. Needs exactly one countable matcher; not combinable with equals/not_equals/empty/json/yaml/snapshot."
-        },
-        "min_count": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Lower bound on how many times the `contains` substring or `matches` regexp occurs (#396)."
-        },
-        "max_count": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Upper bound on how many times the `contains` substring or `matches` regexp occurs (#396). `max_count: 0` reads as \"never\"."
         },
         "trim": {
           "type": "boolean",
           "description": "Store-only (#158): capture the whole stream. trim: true strips surrounding whitespace; trim: false keeps bytes verbatim."
-        },
-        "json_lines": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "path": {
-              "type": [
-                "string",
-                "number",
-                "boolean"
-              ]
-            },
-            "unique": {
-              "type": "boolean"
-            },
-            "ordered": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "direction": {
-                  "enum": [
-                    "ascending",
-                    "descending"
-                  ]
-                },
-                "type": {
-                  "enum": [
-                    "number",
-                    "string",
-                    "time"
-                  ]
-                },
-                "path": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ],
-                  "description": "Optional sort key JSONPath, defaulting to the outer identity path."
-                }
-              },
-              "required": [
-                "direction",
-                "type"
-              ]
-            },
-            "set": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "relation": {
-                  "enum": [
-                    "equals",
-                    "contains",
-                    "subset_of"
-                  ]
-                },
-                "values": {
-                  "type": "array"
-                },
-                "file": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ]
-                },
-                "from": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ]
-                },
-                "json_lines": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ]
-                  },
-                  "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-                },
-                "path": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ],
-                  "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
-                }
-              },
-              "required": [
-                "relation"
-              ],
-              "oneOf": [
-                {
-                  "required": [
-                    "values"
-                  ]
-                },
-                {
-                  "required": [
-                    "file"
-                  ]
-                },
-                {
-                  "required": [
-                    "from"
-                  ]
-                },
-                {
-                  "required": [
-                    "json_lines"
-                  ]
-                }
-              ],
-              "allOf": [
-                {
-                  "if": {
-                    "required": [
-                      "path"
-                    ]
-                  },
-                  "then": {
-                    "required": [
-                      "json_lines"
-                    ]
-                  }
-                }
-              ]
-            },
-            "from": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean"
-                ]
-              },
-              "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-            }
-          }
         }
-      }
+      },
+      "unevaluatedProperties": false
     },
     "screenAssert": {
       "type": "object",
-      "additionalProperties": false,
       "description": "The rendered terminal screen of the preceding pty step (#27): the transcript replayed through a terminal emulator, asserted as plain text (`line.n` = screen row) and, with `attrs`, as colors and styling (#382). A screen assert may carry text matchers, attribute entries, or both — both must hold.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/streamMatchers"
+        }
+      ],
       "properties": {
-        "line": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "1-based line selector: applies the matcher to that single line instead of the whole stream. Not itself a matcher; does not compose with json/snapshot."
-        },
-        "empty": {
-          "type": "boolean",
-          "description": "Asserts the stream is empty (`true`) or non-empty (`false`). A stream carrying only whitespace counts as empty, so a stray newline does not fail `empty: true`; `empty: false` therefore asserts the stream carried something legible, not that it carried bytes."
-        },
-        "contains": {
-          "$ref": "#/$defs/stringOrList",
-          "description": "Requires every listed substring (a scalar counts as a one-element list) to be present."
-        },
-        "not_contains": {
-          "$ref": "#/$defs/stringOrList",
-          "description": "Requires every listed substring to be absent."
-        },
-        "matches": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires the stream to match this Go (RE2) regular expression."
-        },
-        "not_matches": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires the stream NOT to match this Go (RE2) regular expression."
-        },
-        "equals": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires the stream to equal this string exactly (CRLF and one trailing newline are normalized)."
-        },
-        "not_equals": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
-          "description": "Requires the stream NOT to equal this string."
-        },
         "permutation_of": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
           "description": "Requires the rendered screen to have the SAME LINES as this reference, in any order (#658), compared as a multiset."
         },
         "subset_of": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
           "description": "Requires every LINE of the rendered screen to appear in this reference (#658), compared as a multiset."
-        },
-        "json": {
-          "$ref": "#/$defs/jsonChecks",
-          "description": "Parses the stream as JSON and applies one JSONPath check, or a list of checks that must all hold."
-        },
-        "yaml": {
-          "$ref": "#/$defs/jsonChecks",
-          "description": "Parses the stream as YAML and applies one JSONPath check, or a list of checks that must all hold."
         },
         "snapshot": {
           "type": [
@@ -5396,21 +3364,6 @@
             "boolean"
           ],
           "description": "Compares the stream against a committed golden file (spec-relative path). Volatile details (ANSI, temp paths, UUIDs, timestamps, ports, CRLF) are normalized; refresh with `atago snapshot update`."
-        },
-        "count": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Exact number of times the `contains` substring or `matches` regexp next to it occurs (#396). Occurrences are non-overlapping. Needs exactly one countable matcher; not combinable with equals/not_equals/empty/json/yaml/snapshot."
-        },
-        "min_count": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Lower bound on how many times the `contains` substring or `matches` regexp occurs (#396)."
-        },
-        "max_count": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Upper bound on how many times the `contains` substring or `matches` regexp occurs (#396). `max_count: 0` reads as \"never\"."
         },
         "trim": {
           "type": "boolean",
@@ -5695,154 +3648,6 @@
             }
           }
         },
-        "json_lines": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "path": {
-              "type": [
-                "string",
-                "number",
-                "boolean"
-              ]
-            },
-            "unique": {
-              "type": "boolean"
-            },
-            "ordered": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "direction": {
-                  "enum": [
-                    "ascending",
-                    "descending"
-                  ]
-                },
-                "type": {
-                  "enum": [
-                    "number",
-                    "string",
-                    "time"
-                  ]
-                },
-                "path": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ],
-                  "description": "Optional sort key JSONPath, defaulting to the outer identity path."
-                }
-              },
-              "required": [
-                "direction",
-                "type"
-              ]
-            },
-            "set": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "relation": {
-                  "enum": [
-                    "equals",
-                    "contains",
-                    "subset_of"
-                  ]
-                },
-                "values": {
-                  "type": "array"
-                },
-                "file": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ]
-                },
-                "from": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ]
-                },
-                "json_lines": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ]
-                  },
-                  "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-                },
-                "path": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ],
-                  "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
-                }
-              },
-              "required": [
-                "relation"
-              ],
-              "oneOf": [
-                {
-                  "required": [
-                    "values"
-                  ]
-                },
-                {
-                  "required": [
-                    "file"
-                  ]
-                },
-                {
-                  "required": [
-                    "from"
-                  ]
-                },
-                {
-                  "required": [
-                    "json_lines"
-                  ]
-                }
-              ],
-              "allOf": [
-                {
-                  "if": {
-                    "required": [
-                      "path"
-                    ]
-                  },
-                  "then": {
-                    "required": [
-                      "json_lines"
-                    ]
-                  }
-                }
-              ]
-            },
-            "from": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean"
-                ]
-              },
-              "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-            }
-          }
-        },
         "geometry": {
           "type": "array",
           "description": "Compare actual screen cell measurements. Columns are 1-based; end_column is exclusive. Matches must cover whole graphemes and be unique unless occurrence is set.",
@@ -6037,7 +3842,8 @@
             ]
           }
         }
-      }
+      },
+      "unevaluatedProperties": false
     },
     "file": {
       "description": "A file assertion. The content matchers are the stream matchers, applied to the file as written (no CRLF or trailing-newline normalization for equals/not_equals/contains/not_contains/matches/not_matches): the text matchers contains/not_contains/matches/not_matches combine, and every other content matcher (equals, not_equals, empty, permutation_of, subset_of, json, yaml, json_lines, snapshot, equals_file) stands alone (the loader rejects a second one, ATG2104). `exists` and `executable` combine with a content matcher, and the size bounds compose with everything (`{exists: true, size: 0}`, `{executable: true, contains: \"#!/bin/sh\"}`, `{min_size: 1, max_size: 4096}`).",
@@ -6045,7 +3851,6 @@
       "required": [
         "path"
       ],
-      "additionalProperties": false,
       "anyOf": [
         {
           "required": [
@@ -6148,6 +3953,11 @@
           ]
         }
       ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/streamMatchers"
+        }
+      ],
       "properties": {
         "path": {
           "type": [
@@ -6159,23 +3969,15 @@
           "description": "The file under test, resolved against the scenario workdir when relative (confined to it)."
         },
         "line": {
-          "type": "integer",
-          "minimum": 1,
           "description": "1-based line selector: applies the content matchers to that single line of the file instead of the whole file. Not itself a matcher; does not compose with json/yaml/snapshot/json_lines/equals_file."
         },
         "count": {
-          "type": "integer",
-          "minimum": 0,
           "description": "Exact number of times the `contains` substring or `matches` regexp next to it occurs in the file (#396). Occurrences are non-overlapping."
         },
         "min_count": {
-          "type": "integer",
-          "minimum": 0,
           "description": "Lower bound on how many times the `contains` substring or `matches` regexp occurs in the file (#396)."
         },
         "max_count": {
-          "type": "integer",
-          "minimum": 0,
           "description": "Upper bound on how many times the `contains` substring or `matches` regexp occurs in the file (#396)."
         },
         "size": {
@@ -6198,31 +4000,18 @@
           "description": "Asserts the file exists (`true`) or is absent (`false`). A directory at that path is not a file: it fails either way and points at the `dir:` assertion."
         },
         "contains": {
-          "$ref": "#/$defs/stringOrList",
           "description": "Requires every listed substring to be present in the file content."
         },
         "not_contains": {
-          "$ref": "#/$defs/stringOrList",
           "description": "Requires every listed substring to be absent from the file content."
         },
         "matches": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
           "description": "Requires the file content (as written) to match this Go (RE2) regular expression. Combines with contains/not_contains/not_matches."
         },
         "not_matches": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
           "description": "Requires the file content (as written) NOT to match this Go (RE2) regular expression."
         },
         "empty": {
-          "type": "boolean",
           "description": "Asserts the file content is empty (`true`) or non-empty (`false`); as on a stream, whitespace-only content counts as empty. Use `size: 0` for exactly zero bytes."
         },
         "executable": {
@@ -6230,35 +4019,15 @@
           "description": "Asserts whether the file has an executable bit set (POSIX). A directory fails: every directory carries the execute bit, which means \"can be entered\", not \"is a program\"."
         },
         "equals": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
           "description": "Byte-exact content match against an inline literal (no CRLF/newline normalization)."
         },
         "not_equals": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
           "description": "Requires the file content NOT to equal this literal byte-exactly (no CRLF/newline normalization)."
         },
         "permutation_of": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
           "description": "Requires the file to have the SAME LINES as this reference, in any order, compared as a multiset exactly as on a stream (#658)."
         },
         "subset_of": {
-          "type": [
-            "string",
-            "number",
-            "boolean"
-          ],
           "description": "Requires every LINE of the file to appear in this reference, compared as a multiset exactly as on a stream (#658)."
         },
         "equals_file": {
@@ -6271,11 +4040,9 @@
           "description": "Byte-exact content match against another workdir-confined file (round-trip/idempotence; no CRLF/newline normalization)."
         },
         "json": {
-          "$ref": "#/$defs/jsonChecks",
           "description": "Parses the file as JSON and applies one JSONPath check, or a list of checks that must all hold."
         },
         "yaml": {
-          "$ref": "#/$defs/jsonChecks",
           "description": "Parses the file as YAML and applies one JSONPath check, or a list of checks that must all hold."
         },
         "snapshot": {
@@ -6289,156 +4056,9 @@
         "text": {
           "type": "boolean",
           "description": "Store-only (#158): capture the whole file content verbatim instead of extracting a value via a json path."
-        },
-        "json_lines": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "path": {
-              "type": [
-                "string",
-                "number",
-                "boolean"
-              ]
-            },
-            "unique": {
-              "type": "boolean"
-            },
-            "ordered": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "direction": {
-                  "enum": [
-                    "ascending",
-                    "descending"
-                  ]
-                },
-                "type": {
-                  "enum": [
-                    "number",
-                    "string",
-                    "time"
-                  ]
-                },
-                "path": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ],
-                  "description": "Optional sort key JSONPath, defaulting to the outer identity path."
-                }
-              },
-              "required": [
-                "direction",
-                "type"
-              ]
-            },
-            "set": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "relation": {
-                  "enum": [
-                    "equals",
-                    "contains",
-                    "subset_of"
-                  ]
-                },
-                "values": {
-                  "type": "array"
-                },
-                "file": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ]
-                },
-                "from": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ]
-                },
-                "json_lines": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
-                    ]
-                  },
-                  "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-                },
-                "path": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ],
-                  "description": "Reference JSON Lines path, defaulting to the outer path; requires json_lines."
-                }
-              },
-              "required": [
-                "relation"
-              ],
-              "oneOf": [
-                {
-                  "required": [
-                    "values"
-                  ]
-                },
-                {
-                  "required": [
-                    "file"
-                  ]
-                },
-                {
-                  "required": [
-                    "from"
-                  ]
-                },
-                {
-                  "required": [
-                    "json_lines"
-                  ]
-                }
-              ],
-              "allOf": [
-                {
-                  "if": {
-                    "required": [
-                      "path"
-                    ]
-                  },
-                  "then": {
-                    "required": [
-                      "json_lines"
-                    ]
-                  }
-                }
-              ]
-            },
-            "from": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean"
-                ]
-              },
-              "description": "Captured JSON Lines streams, concatenated in the listed order; each final newline is a terminator."
-            }
-          }
         }
-      }
+      },
+      "unevaluatedProperties": false
     },
     "image": {
       "type": "object",
@@ -6825,7 +4445,6 @@
       "required": [
         "path"
       ],
-      "additionalProperties": false,
       "anyOf": [
         {
           "required": [
@@ -6891,6 +4510,11 @@
           "required": [
             "json_lines"
           ]
+        }
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/jsonLinesMatcher"
         }
       ],
       "properties": {
@@ -6981,7 +4605,111 @@
         "text": {
           "type": "boolean",
           "description": "Store-only (#158): capture the whole file content verbatim instead of extracting a value via a json path."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "streamMatchers": {
+      "$comment": "mixin: its keys belong to every definition that lists it under allOf; it is not a section of its own.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/jsonLinesMatcher"
+        }
+      ],
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line selector: applies the matcher to that single line instead of the whole stream. Not itself a matcher; does not compose with json/snapshot."
         },
+        "empty": {
+          "type": "boolean",
+          "description": "Asserts the stream is empty (`true`) or non-empty (`false`). A stream carrying only whitespace counts as empty, so a stray newline does not fail `empty: true`; `empty: false` therefore asserts the stream carried something legible, not that it carried bytes."
+        },
+        "contains": {
+          "$ref": "#/$defs/stringOrList",
+          "description": "Requires every listed substring (a scalar counts as a one-element list) to be present."
+        },
+        "not_contains": {
+          "$ref": "#/$defs/stringOrList",
+          "description": "Requires every listed substring to be absent."
+        },
+        "matches": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the stream to match this Go (RE2) regular expression."
+        },
+        "not_matches": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the stream NOT to match this Go (RE2) regular expression."
+        },
+        "equals": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the stream to equal this string exactly (CRLF and one trailing newline are normalized)."
+        },
+        "not_equals": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the stream NOT to equal this string."
+        },
+        "permutation_of": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the stream to have the SAME LINES as this reference, in any order (#658) — the relation to state when the content is the contract and the order is not. Lines are compared as a multiset, so a line printed twice needs two in the reference. The reference is usually a `${name}` a store captured from an earlier run."
+        },
+        "subset_of": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires every LINE of the stream to appear in this reference (#658) — the relation a filtering flag satisfies against the unfiltered run. Lines are compared as a multiset, so output that duplicated a line the reference has once is not a subset. The reference may have lines the stream does not."
+        },
+        "json": {
+          "$ref": "#/$defs/jsonChecks",
+          "description": "Parses the stream as JSON and applies one JSONPath check, or a list of checks that must all hold."
+        },
+        "yaml": {
+          "$ref": "#/$defs/jsonChecks",
+          "description": "Parses the stream as YAML and applies one JSONPath check, or a list of checks that must all hold."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Exact number of times the `contains` substring or `matches` regexp next to it occurs (#396). Occurrences are non-overlapping. Needs exactly one countable matcher; not combinable with equals/not_equals/empty/json/yaml/snapshot."
+        },
+        "min_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Lower bound on how many times the `contains` substring or `matches` regexp occurs (#396)."
+        },
+        "max_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Upper bound on how many times the `contains` substring or `matches` regexp occurs (#396). `max_count: 0` reads as \"never\"."
+        }
+      }
+    },
+    "jsonLinesMatcher": {
+      "$comment": "mixin: its keys belong to every definition that lists it under allOf; it is not a section of its own.",
+      "properties": {
         "json_lines": {
           "type": "object",
           "additionalProperties": false,
@@ -7131,6 +4859,697 @@
           }
         }
       }
+    },
+    "expectScreen": {
+      "$comment": "mixin: its keys belong to every definition that lists it under allOf; it is not a section of its own.",
+      "type": "object",
+      "description": "Waits until the CURRENT rendered terminal screen matches, using the same text/JSON/YAML matcher surface as `screen:` except `snapshot:`. `stable_for` requires the screen to keep matching continuously for that duration, which is safer than a blind sleep across Linux/macOS/Windows redraw timing.",
+      "oneOf": [
+        {
+          "required": [
+            "empty"
+          ]
+        },
+        {
+          "required": [
+            "equals"
+          ]
+        },
+        {
+          "required": [
+            "not_equals"
+          ]
+        },
+        {
+          "required": [
+            "permutation_of"
+          ]
+        },
+        {
+          "required": [
+            "subset_of"
+          ]
+        },
+        {
+          "required": [
+            "json"
+          ]
+        },
+        {
+          "required": [
+            "yaml"
+          ]
+        },
+        {
+          "comment": "The text matchers contains/not_contains/matches/not_matches may be combined (all must hold).",
+          "anyOf": [
+            {
+              "required": [
+                "contains"
+              ]
+            },
+            {
+              "required": [
+                "not_contains"
+              ]
+            },
+            {
+              "required": [
+                "matches"
+              ]
+            },
+            {
+              "required": [
+                "not_matches"
+              ]
+            }
+          ]
+        },
+        {
+          "comment": "A wait on images or attrs alone, with no text matcher, is a complete claim.",
+          "anyOf": [
+            {
+              "required": [
+                "images"
+              ]
+            },
+            {
+              "required": [
+                "attrs"
+              ]
+            },
+            {
+              "required": [
+                "geometry"
+              ]
+            }
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "empty"
+                ]
+              },
+              {
+                "required": [
+                  "equals"
+                ]
+              },
+              {
+                "required": [
+                  "not_equals"
+                ]
+              },
+              {
+                "required": [
+                  "permutation_of"
+                ]
+              },
+              {
+                "required": [
+                  "subset_of"
+                ]
+              },
+              {
+                "required": [
+                  "json"
+                ]
+              },
+              {
+                "required": [
+                  "yaml"
+                ]
+              },
+              {
+                "required": [
+                  "contains"
+                ]
+              },
+              {
+                "required": [
+                  "not_contains"
+                ]
+              },
+              {
+                "required": [
+                  "matches"
+                ]
+              },
+              {
+                "required": [
+                  "not_matches"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "json_lines"
+          ]
+        }
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/streamMatchers"
+        }
+      ],
+      "properties": {
+        "timeout": {
+          "type": "string",
+          "description": "Optional Go duration bounding only this wait; the enclosing pty timeout still caps the whole session."
+        },
+        "stable_for": {
+          "type": "string",
+          "description": "Optional Go duration the rendered screen must keep matching continuously before the wait passes."
+        },
+        "line": {
+          "description": "1-based line selector: applies the matcher to that single rendered row instead of the whole screen."
+        },
+        "count": {
+          "description": "Exact number of times the `contains` substring or `matches` regexp next to it occurs on the rendered screen (#396). Occurrences are non-overlapping."
+        },
+        "min_count": {
+          "description": "Lower bound on how many times the `contains` substring or `matches` regexp occurs on the rendered screen (#396)."
+        },
+        "max_count": {
+          "description": "Upper bound on how many times the `contains` substring or `matches` regexp occurs on the rendered screen (#396)."
+        },
+        "empty": {
+          "description": "Asserts the rendered screen is empty (`true`) or non-empty (`false`). A screen carrying only whitespace counts as empty, which is what makes the check usable at all: a terminal pads every unwritten cell with spaces, so a blank screen is never zero bytes."
+        },
+        "contains": {
+          "description": "Requires every listed substring (a scalar counts as a one-element list) to be present on the rendered screen."
+        },
+        "not_contains": {
+          "description": "Requires every listed substring to be absent from the rendered screen."
+        },
+        "matches": {
+          "description": "Requires the rendered screen to match this Go (RE2) regular expression."
+        },
+        "not_matches": {
+          "description": "Requires the rendered screen NOT to match this Go (RE2) regular expression."
+        },
+        "equals": {
+          "description": "Requires the rendered screen to equal this string exactly (CRLF and one trailing newline are normalized)."
+        },
+        "not_equals": {
+          "description": "Requires the rendered screen NOT to equal this string."
+        },
+        "permutation_of": {
+          "description": "Waits until the rendered screen has the SAME LINES as this reference, in any order (#658)."
+        },
+        "subset_of": {
+          "description": "Waits until every LINE of the rendered screen appears in this reference (#658)."
+        },
+        "json": {
+          "description": "Parses the rendered screen as JSON and applies one JSONPath check, or a list of checks that must all hold."
+        },
+        "yaml": {
+          "description": "Parses the rendered screen as YAML and applies one JSONPath check, or a list of checks that must all hold."
+        },
+        "attrs": {
+          "type": "array",
+          "description": "Checks how text is DRAWN, not only what it says (#382): the error line is red, the selected row is reverse-video, `--no-color` really did leave the frame uncolored. Every entry must hold. An entry is position-free by default — it passes when at least one occurrence of its `text` has every one of its cells carrying the demanded styling — so a styling claim does not break each time the layout shifts; pin `row` when the position is the point.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "minLength": 1,
+                "description": "The literal substring whose cells are checked."
+              },
+              "row": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Restricts the search to this 1-based screen row, addressed the same way `line` addresses the text matchers."
+              },
+              "fg": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "Foreground color: an ANSI name (`red`, `bright-red`), a 256-palette index (`203`), or `default` — the terminal's own color, which is how a `--no-color` contract becomes assertable."
+              },
+              "bg": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "Background color, same vocabulary as `fg`."
+              },
+              "bold": {
+                "type": "boolean",
+                "description": "Whether the text is bold. `false` is a real claim (\"must NOT be bold\"), not the absence of one."
+              },
+              "italic": {
+                "type": "boolean",
+                "description": "Whether the text is italic."
+              },
+              "underline": {
+                "type": "boolean",
+                "description": "Whether the text is underlined."
+              },
+              "reverse": {
+                "type": "boolean",
+                "description": "Whether the text is reverse-video, which is how most TUIs draw the selected row."
+              },
+              "blink": {
+                "type": "boolean",
+                "description": "Whether the text blinks."
+              }
+            }
+          }
+        },
+        "images": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Checks the images on screen now, drawn through the kitty graphics protocol and recorded only by a pty step with `graphics: kitty`. An image counts from when it is transmitted until a delete command takes it off by id, number, id range or all (a hidden one is back after `a=p`). Deletes by screen position, z-index or animation frame are not followed and leave the set as it is. Every set field must hold. `similar_to` belongs to the post-step assert: a mid-session wait has no spec directory to resolve a baseline against.",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Exact number of images on screen."
+            },
+            "min_count": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Minimum number of images on screen, inclusive."
+            },
+            "max_count": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Maximum number of images on screen, inclusive. `max_count: 0` asserts that no image is drawn. Not combinable with count."
+            },
+            "contains": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Images that must be among those on screen. An entry holds when at least one of them meets every constraint it sets; matching is by content, not position, because a program that loads images concurrently draws them in no fixed order.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "width": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Exact pixel width."
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Exact pixel height."
+                  },
+                  "min_width": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Lower bound on the pixel width."
+                  },
+                  "max_width": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Upper bound on the pixel width."
+                  },
+                  "min_height": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Lower bound on the pixel height."
+                  },
+                  "max_height": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Upper bound on the pixel height."
+                  },
+                  "alpha": {
+                    "type": "boolean",
+                    "description": "Whether the image carries transparency (any non-opaque pixel)."
+                  },
+                  "similar_to": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "description": "Compare decoded pixels with a baseline beside the spec, falling back to the scenario workdir."
+                  },
+                  "max_diff": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Maximum pixel difference allowed by similar_to."
+                  }
+                }
+              }
+            },
+            "within": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "col": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "rows": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "cols": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "contains": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            },
+            "window": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "How long to observe new distinct frames for min_frames, max_frames, min_fps, and max_fps."
+            },
+            "min_frames": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Fewest distinct frames that must arrive in `window`, inclusive."
+            },
+            "max_frames": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999999,
+              "description": "Most distinct frames that may arrive in `window`, inclusive. `max_frames: 0` asserts that the image holds still."
+            },
+            "min_fps": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Lowest rate of distinct frames over `window`, in frames per second."
+            },
+            "max_fps": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Highest rate of distinct frames over `window`, in frames per second: at most floor(max_fps × window) frames."
+            },
+            "where": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "col": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "rows": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "cols": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "contains": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "Use current placements for count, contains, where and within. Defaults to the v0.28 transmitted-image record; regions always uses current placements."
+            },
+            "regions": {
+              "type": "array",
+              "description": "Every row matching after starts a block ending before the next after or before row. Both boundary rows are excluded; no starts or a missing last boundary fails.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "after": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "minLength": 1
+                  },
+                  "before": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "minLength": 1
+                  },
+                  "min_count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Fewest pictures each block must hold, inclusive."
+                  },
+                  "max_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Most pictures each block may hold, inclusive, so a block that draws its picture twice fails."
+                  }
+                },
+                "required": [
+                  "after",
+                  "before",
+                  "min_count"
+                ]
+              }
+            }
+          }
+        },
+        "record": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "geometry": {
+          "type": "array",
+          "description": "Compare actual screen cell measurements. Columns are 1-based; end_column is exclusive. Matches must cover whole graphemes and be unique unless occurrence is set.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "left": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "matches": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "minLength": 1
+                  },
+                  "row": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "occurrence": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "measure": {
+                    "enum": [
+                      "column",
+                      "end_column",
+                      "width"
+                    ]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "value"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "matches"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "row"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "occurrence"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "measure"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "required": [
+                      "matches",
+                      "measure"
+                    ],
+                    "not": {
+                      "required": [
+                        "value"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "op": {
+                "enum": [
+                  "eq",
+                  "lt",
+                  "lte",
+                  "gt",
+                  "gte"
+                ]
+              },
+              "right": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "matches": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "minLength": 1
+                  },
+                  "row": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "occurrence": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "measure": {
+                    "enum": [
+                      "column",
+                      "end_column",
+                      "width"
+                    ]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "value"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "matches"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "row"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "occurrence"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "measure"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "required": [
+                      "matches",
+                      "measure"
+                    ],
+                    "not": {
+                      "required": [
+                        "value"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "required": [
+              "left",
+              "op",
+              "right"
+            ],
+            "anyOf": [
+              {
+                "properties": {
+                  "left": {
+                    "required": [
+                      "matches"
+                    ]
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "right": {
+                    "required": [
+                      "matches"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "unevaluatedProperties": false
     }
   }
 }

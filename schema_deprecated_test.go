@@ -20,7 +20,7 @@ func deprecationProblems(schema map[string]any, keys []spec.DeprecatedKey) []str
 	defs, _ := schema["$defs"].(map[string]any)
 	for _, d := range keys {
 		def, _ := defs[d.Def].(map[string]any)
-		props, _ := def["properties"].(map[string]any)
+		props := schemaProperties(def, defs)
 		prop, ok := props[d.Old].(map[string]any)
 		if !ok {
 			out = append(out, fmt.Sprintf("$defs/%s has no property %q; a deprecated key stays in the schema until it is removed", d.Def, d.Old))
