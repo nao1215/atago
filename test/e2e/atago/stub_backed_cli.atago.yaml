@@ -1,0 +1,131 @@
+version: "1"
+
+suite:
+  name: atago self-hosting / a CLI suite against a stub backend
+
+# A whole suite of the shape a CLI project keeps for years: a backend stub
+# started once in suite.setup with its cwd relative to ${specdir}, tagged
+# scenarios split across two runs that share one --artifacts-dir, a fake tool
+# on a PATH built from ${workdir} and ${env:PATH}, a fixture script with an
+# explicit mode, several assertion kinds on one command, and a pty scenario
+# that sends a named key. Each feature has its own spec elsewhere; this file
+# checks that they still load and pass together, so a change that breaks an
+# existing suite's combination is caught here rather than by the suite's owner.
+#
+# The program under test is a POSIX sh script, so every scenario skips on
+# Windows.
+scenarios:
+  - name: a combined CLI suite lists, runs by tag, and passes
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          file: backend/README
+          content: the stub backend runs from this directory
+      - fixture:
+          file: suite.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: stub-backed cli
+              env:
+                APP_MODE: test
+              setup:
+                - service:
+                    name: backend
+                    shell: true
+                    cwd: "$${specdir}/backend"
+                    command: 'echo "backend cwd=$(pwd)"; exec sleep 60'
+                    ready:
+                      log: 'backend cwd=.*/backend'
+                      timeout: 5s
+            defaults:
+              run:
+                sandbox_home: true
+            scenarios:
+              - name: add prints a confirmation with a non-ASCII mark
+                tags: [cli]
+                env:
+                  PATH: "$${workdir}/bin:$${env:PATH}"
+                steps:
+                  - fixture:
+                      file: bin/mytool
+                      mode: "0755"
+                      content: |
+                        #!/bin/sh
+                        case "$1" in
+                          add) echo "✓ Added $2 ($APP_MODE)" ;;
+                          list) printf '{"items":[{"name":"API_KEY"},{"name":"TOKEN"}],"count":2}\n' ;;
+                          init) mkdir -p .cfg && echo "recipient age1" > .cfg/keys && : > .cfg/ignore && : > .cfg/rules ;;
+                          quiet) : ;;
+                          *) echo "unknown command: $1" >&2; exit 2 ;;
+                        esac
+                  - run: {shell: true, command: mytool add API_KEY, timeout: 10s}
+                  - assert:
+                      exit_code: 0
+                      stdout: {equals: "✓ Added API_KEY (test)"}
+                      stderr: {empty: true}
+                  - run: {shell: true, command: mytool list}
+                  - assert:
+                      stdout:
+                        json:
+                          - {path: "$.items[1].name", equals: TOKEN}
+                          - {path: "$.items", length: 2}
+                          - {path: "$.count", equals: 2}
+                  - run: {shell: true, command: mytool quiet}
+                  - assert:
+                      stdout: {empty: true}
+                  - run: {shell: true, command: mytool bogus}
+                  - assert:
+                      exit_code: 2
+                      stderr:
+                        contains: [unknown command, bogus]
+                      stdout:
+                        not_contains: unknown
+                  - fixture: {file: sub/.keep, content: ""}
+                  - run: {command: ../bin/mytool init, cwd: sub}
+                  - assert:
+                      file: {path: sub/.cfg/keys, contains: recipient}
+                  - assert:
+                      file: {path: sub/.cfg/keys, not_contains: secret}
+                  - assert:
+                      dir: {path: sub/.cfg, contains: [keys, ignore, rules], count: 3}
+              - name: the picker takes a typed digit and a space
+                tags: [tui]
+                steps:
+                  - pty:
+                      command: cat -v
+                      rows: 24
+                      cols: 80
+                      timeout: 10s
+                      session:
+                        - send: "2"
+                        - send: {key: space}
+                        - send: "x"
+                        - send: {key: enter}
+                        - expect: "2 x"
+                        - expect_screen:
+                            contains: "2 x"
+                            stable_for: 100ms
+                        - send: {key: ctrl-d}
+                  - assert:
+                      exit_code: 0
+                      stdout:
+                        contains: "2 x"
+      - run: {command: "${atago} list suite.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains:
+              - add prints a confirmation with a non-ASCII mark
+              - the picker takes a typed digit and a space
+      - run: {command: "${atago} run --ci --report gha --artifacts-dir arts --skip-tag tui suite.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: "1 passed"
+      - run: {command: "${atago} run --ci --report gha --artifacts-dir arts --tag tui --parallel 1 suite.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: "1 passed"

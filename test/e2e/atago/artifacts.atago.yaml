@@ -183,3 +183,38 @@ scenarios:
       - assert:
           stdout:
             equals: "2"
+
+  - name: two runs into one artifacts dir keep each other's files
+    skip:
+      os: windows   # the file listing below is POSIX shell
+    steps:
+      # A suite split by tag into two invocations commonly points both at the
+      # same --artifacts-dir and uploads it once. The second run adds its own
+      # files and leaves the first run's in place: nothing is cleared at start.
+      - fixture:
+          file: split.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: split}
+            scenarios:
+              - name: first half
+                tags: [one]
+                steps:
+                  - run: {command: echo FIRST-ACTUAL}
+                  - assert: {stdout: {equals: FIRST-EXPECTED}}
+              - name: second half
+                tags: [two]
+                steps:
+                  - run: {command: echo SECOND-ACTUAL}
+                  - assert: {stdout: {equals: SECOND-EXPECTED}}
+      - run: {command: "${atago} run --tag one --artifacts-dir shared split.atago.yaml"}
+      - assert: {exit_code: 1}
+      - run: {command: "${atago} run --tag two --artifacts-dir shared split.atago.yaml"}
+      - assert: {exit_code: 1}
+      - run:
+          shell: true
+          command: "cat shared/*/first-half-*/step-01-stdout.actual.txt shared/*/second-half-*/step-01-stdout.actual.txt"
+      - assert:
+          exit_code: 0
+          stdout:
+            equals: "FIRST-ACTUAL\nSECOND-ACTUAL"

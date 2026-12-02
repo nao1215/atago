@@ -335,3 +335,81 @@ scenarios:
           exit_code: 0
           stderr:
             not_contains: "building"
+
+  - name: a build runs in its cwd relative to the manifest, from a folded command
+    skip:
+      os: windows   # the stand-in build command is POSIX
+    steps:
+      # The manifest sits two levels below the sources, as test/e2e does in a
+      # repository, so the build has to run from cwd: ../.. for the relative
+      # source path to resolve. The command is a YAML folded scalar (>-),
+      # which reaches the shell as one line.
+      - fixture:
+          file: repo/src/mytool
+          mode: "0755"
+          content: |
+            #!/bin/sh
+            echo "mytool built from the repository root"
+      - fixture:
+          file: repo/test/e2e/atago.project.yaml
+          content: |
+            subject:
+              name: mytool
+              artifact: bin/mytool
+              build:
+                shell: true
+                cwd: ../..
+                timeout: 30s
+                command: >-
+                  test -f src/mytool &&
+                  cp src/mytool $${artifact} &&
+                  chmod +x $${artifact}
+      - fixture:
+          file: repo/test/e2e/spec.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: calls the binary by name
+                steps:
+                  - run: {command: mytool}
+                  - assert:
+                      exit_code: 0
+                      stdout: {equals: "mytool built from the repository root"}
+      - run: {command: "${atago} run repo/test/e2e"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: "1 passed"
+
+  - name: a build that outlives its timeout stops the run before any scenario
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          file: atago.project.yaml
+          content: |
+            subject:
+              name: mytool
+              artifact: bin/mytool
+              build:
+                shell: true
+                timeout: 1s
+                command: "sleep 30"
+      - fixture:
+          file: spec.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: never runs
+                steps:
+                  - run: {command: echo SCENARIO-RAN}
+      - run: {command: "${atago} run spec.atago.yaml", timeout: 20s}
+      - assert:
+          exit_code: {not: 0}
+          stdout:
+            not_contains: SCENARIO-RAN
+          stderr:
+            contains: "building mytool timed out after 1s"
+          duration: {lt: 15s}

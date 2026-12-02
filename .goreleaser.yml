@@ -21,6 +21,10 @@ builds:
     goarch:
       - amd64
       - arm64
+# The archive, checksum and signature names below are fixed by
+# TestReleaseAssetNames_AreAnExternalContract: installers outside this
+# repository build download URLs from them and verify checksums.txt with its
+# cosign bundle.
 archives:
   - name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     formats: [tar.gz]
