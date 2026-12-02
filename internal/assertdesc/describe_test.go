@@ -2,6 +2,7 @@ package assertdesc
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/nao1215/atago/internal/spec"
@@ -424,5 +425,38 @@ func TestDescribeScreen_Images(t *testing.T) {
 				t.Errorf("DescribeScreen() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+// TestDescribe_FileEqualsNamesTheV1Boundary pins that explain and the manifest
+// say a file `equals`/`not_equals` is byte-exact only until v1.0.0, while the
+// `_bytes` forms and a stream `equals` say nothing about it.
+func TestDescribe_FileEqualsNamesTheV1Boundary(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		a    *spec.Assert
+		want string
+	}{
+		{"file equals", &spec.Assert{File: &spec.FileAssert{Path: "a", Equals: strptr("x")}},
+			`file "a" equals exact bytes` + FileEqualsMeaningMoves},
+		{"file not_equals", &spec.Assert{File: &spec.FileAssert{Path: "a", NotEquals: strptr("x")}},
+			`file "a" does not equal exact bytes` + FileEqualsMeaningMoves},
+		{"file equals_bytes", &spec.Assert{File: &spec.FileAssert{Path: "a", EqualsBytes: strptr("x")}},
+			`file "a" equals exact bytes`},
+		{"file not_equals_bytes", &spec.Assert{File: &spec.FileAssert{Path: "a", NotEqualsBytes: strptr("x")}},
+			`file "a" does not equal exact bytes`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := Describe(tt.a)
+			if len(got) != 1 || got[0] != tt.want {
+				t.Errorf("Describe() = %q, want [%q]", got, tt.want)
+			}
+		})
+	}
+	if got := DescribeStreamPlain(&spec.StreamAssert{Equals: strptr("x")}); strings.Contains(got, "v1.0.0") {
+		t.Errorf("a stream equals named the file boundary: %q", got)
 	}
 }

@@ -193,6 +193,11 @@ type FileStyle struct {
 	Snapshot   func(string) string
 	Checked    func(string) string
 	ExactBytes string
+	// MeaningMoves, when set, is appended to the phrase for `equals` and
+	// `not_equals` on a file: they compare bytes until v1.0.0 and normalize
+	// from then on (spec.DeprecatedMeanings), while the `_bytes` forms stay
+	// byte-exact. Empty leaves the two phrased like their `_bytes` forms.
+	MeaningMoves string
 	// Stream phrases the content matchers a file shares with a stream; its
 	// equals phrasing is replaced by ExactBytes, since a file compares bytes.
 	Stream StreamStyle
@@ -243,10 +248,10 @@ func describeFileMatcher(f *spec.FileAssert, style FileStyle) string {
 		st.List = style.List
 		st.JSON = style.JSON
 		st.Snapshot = style.Snapshot
-		st.Equals = style.ExactBytes
 		st.EqualsBytes = style.ExactBytes
-		st.NotEquals = "does not equal " + strings.TrimPrefix(style.ExactBytes, "equals ")
-		st.NotEqualsBytes = st.NotEquals
+		st.NotEqualsBytes = "does not equal " + strings.TrimPrefix(style.ExactBytes, "equals ")
+		st.Equals = st.EqualsBytes + style.MeaningMoves
+		st.NotEquals = st.NotEqualsBytes + style.MeaningMoves
 		parts = append(parts, DescribeStream(f.Stream(), st))
 	}
 	if len(parts) == 0 {

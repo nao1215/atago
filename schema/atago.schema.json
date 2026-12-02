@@ -3897,7 +3897,7 @@
       "unevaluatedProperties": false
     },
     "file": {
-      "description": "A file assertion. The content matchers are the stream matchers, applied to the file as written (no CRLF or trailing-newline normalization for equals/not_equals/contains/not_contains/matches/not_matches): the text matchers contains/not_contains/matches/not_matches combine, and every other content matcher (equals, not_equals, empty, permutation_of, subset_of, json, yaml, json_lines, snapshot, equals_file) stands alone (the loader rejects a second one, ATG2104). `exists` and `executable` combine with a content matcher, and the size bounds compose with everything (`{exists: true, size: 0}`, `{executable: true, contains: \"#!/bin/sh\"}`, `{min_size: 1, max_size: 4096}`).",
+      "description": "A file assertion. The content matchers are the stream matchers, applied to the file as written (no CRLF or trailing-newline normalization for contains/not_contains/matches/not_matches; equals/not_equals still compare the bytes exactly until v1.0.0 and warn (ATG2109), and from v1.0.0 compare as on stdout, so write equals_bytes/not_equals_bytes for a byte-exact check): the text matchers contains/not_contains/matches/not_matches combine, and every other content matcher (equals, not_equals, empty, permutation_of, subset_of, json, yaml, json_lines, snapshot, equals_file) stands alone (the loader rejects a second one, ATG2104). `exists` and `executable` combine with a content matcher, and the size bounds compose with everything (`{exists: true, size: 0}`, `{executable: true, contains: \"#!/bin/sh\"}`, `{min_size: 1, max_size: 4096}`).",
       "type": "object",
       "required": [
         "path"
@@ -4098,14 +4098,14 @@
           "description": "Deprecated in meaning: on a file, `equals` still compares the bytes exactly (no CRLF/newline normalization), and atago warns (ATG2109). From v1.0.0 it compares as `equals` on stdout does, with CRLF read as LF and one trailing newline ignored. Write `equals_bytes` to keep the byte-exact comparison."
         },
         "equals_bytes": {
-          "description": "Byte-exact content match against an inline literal (no CRLF/newline normalization)."
+          "description": "Byte-exact content match against an inline literal (no CRLF/newline normalization), now and after v1.0.0."
         },
         "not_equals": {
           "deprecated": true,
           "description": "Deprecated in meaning: on a file, `not_equals` still compares the bytes exactly, and atago warns (ATG2109). From v1.0.0 it compares as `not_equals` on stdout does, with CRLF read as LF and one trailing newline ignored, so content that differs only in line endings counts as equal and the check fails where it passed before. Write `not_equals_bytes` to keep the byte comparison."
         },
         "not_equals_bytes": {
-          "description": "Requires the file to differ from this literal in at least one byte (no CRLF/newline normalization)."
+          "description": "Requires the file to differ from this literal in at least one byte (no CRLF/newline normalization), now and after v1.0.0."
         },
         "permutation_of": {
           "description": "Requires the file to have the SAME LINES as this reference, in any order, compared as a multiset exactly as on a stream (#658)."
@@ -4739,7 +4739,7 @@
             "number",
             "boolean"
           ],
-          "description": "Requires the target to equal this string, with CRLF read as LF and one trailing newline ignored on both sides. Use `equals_bytes` to compare the bytes as captured."
+          "description": "Requires the target to equal this string, with CRLF read as LF and one trailing newline ignored on both sides. Use `equals_bytes` to compare the bytes as captured. On a `file:`, `equals` still compares the bytes exactly until v1.0.0 (ATG2109)."
         },
         "equals_bytes": {
           "type": [
@@ -4755,7 +4755,7 @@
             "number",
             "boolean"
           ],
-          "description": "Requires the stream NOT to equal this string."
+          "description": "Requires the target to differ from this string, with CRLF read as LF and one trailing newline ignored on both sides. Use `not_equals_bytes` to compare the bytes as captured. On a `file:`, `not_equals` still compares the bytes exactly until v1.0.0 (ATG2109)."
         },
         "not_equals_bytes": {
           "type": [

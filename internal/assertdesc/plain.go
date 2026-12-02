@@ -174,6 +174,10 @@ var plainStreamStyle = StreamStyle{
 	NoMatcher:      "(no matcher)",
 }
 
+// FileEqualsMeaningMoves follows "equals exact bytes" for `equals` and
+// `not_equals` on a file, whose meaning moves at v1.0.0 (ATG2109).
+const FileEqualsMeaningMoves = " (until v1.0.0; from v1.0.0 CRLF is read as LF and one trailing newline is ignored, as on stdout)"
+
 var plainFileStyle = FileStyle{
 	Path:       func(s string) string { return fmt.Sprintf("%q", s) },
 	List:       spec.StringList.Quoted,
@@ -181,7 +185,10 @@ var plainFileStyle = FileStyle{
 	Snapshot:   func(s string) string { return s },
 	Checked:    func(path string) string { return path },
 	ExactBytes: "equals exact bytes",
-	Stream:     plainStreamStyle,
+	// Shared by explain and the manifest: a reader of either sees that a file
+	// equals is byte-exact only until v1.0.0 (ATG2109).
+	MeaningMoves: FileEqualsMeaningMoves,
+	Stream:       plainStreamStyle,
 }
 
 var plainHeaderStyle = HeaderStyle{
