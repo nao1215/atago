@@ -110,7 +110,7 @@ func validateExitCode(add addFunc, where string, e *spec.ExitCode) {
 // text matchers (contains/not_contains/matches/not_matches) may be combined —
 // they all have to hold — which is the common "output has X but not Y" shape.
 var streamExclusiveMatchers = map[string]bool{
-	"empty": true, "equals": true, "not_equals": true,
+	"empty": true, "equals": true, "equals_bytes": true, "not_equals": true,
 	"permutation_of": true, "subset_of": true,
 	"json_lines": true, "json": true, "yaml": true, "snapshot": true,
 }
@@ -119,7 +119,7 @@ var streamExclusiveMatchers = map[string]bool{
 // order the diagnostic reads them out. TestStreamAssert_EveryMatcherIsNamedInTheDiagnostic
 // walks the struct against it, so a matcher added later cannot fall out of the
 // message that tells an author what they may write.
-const streamMatcherList = "empty/contains/not_contains/matches/not_matches/equals/not_equals/permutation_of/subset_of/json_lines/json/yaml/snapshot"
+const streamMatcherList = "empty/contains/not_contains/matches/not_matches/equals/equals_bytes/not_equals/permutation_of/subset_of/json_lines/json/yaml/snapshot"
 
 func validateStream(add addFunc, where string, s *spec.StreamAssert) {
 	// trim is a store-only selector (#158), not an assertion matcher.

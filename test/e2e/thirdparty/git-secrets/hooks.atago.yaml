@@ -50,7 +50,7 @@ scenarios:
           # the rules live in the config rather than in the hook.
           file:
             path: .git/hooks/pre-commit
-            equals: |
+            equals_bytes: |
               #!/usr/bin/env bash
               git secrets --pre_commit_hook -- "$@"
       - assert:

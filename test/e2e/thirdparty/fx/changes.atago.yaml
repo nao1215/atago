@@ -48,7 +48,7 @@ scenarios:
       - assert:
           file:
             path: config.json
-            equals: |
+            equals_bytes: |
               {
                 "a": 1,
                 "b": 2
@@ -147,7 +147,7 @@ scenarios:
       - assert:
           file:
             path: real.json
-            equals: '{"b":2,"a":1}'
+            equals_bytes: '{"b":2,"a":1}'
 
   - name: a .fxrc.js in the working directory adds a function reducers can call
     only:

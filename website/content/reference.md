@@ -88,6 +88,27 @@ The warning goes to standard error once for each place the key is written, as `f
 | --- | --- | --- |
 | `fixture.file` → `path` | `path` | v0.31.0 |
 
+A key can also keep its name and change what it does at v1.0.0. Until then it works as it always did and warns the same way (ATG2109), naming the key that keeps today's meaning:
+
+| Key | Today | From v1.0.0 | To keep today's meaning | Warns since |
+| --- | --- | --- | --- | --- |
+| `file.equals` → `equals_bytes` | compares the bytes exactly | compares with CRLF read as LF and one trailing newline ignored, as `equals` on `stdout` does | `equals_bytes` | v0.31.0 |
+
+After the change, `equals` means the same on every target (`stdout`, `stderr`, `body`, `file`, ...), and `equals_bytes` is the byte-exact comparison on every target. `equals_file`, which compares two files, stays byte-exact.
+
+### Matchers that say little
+
+`rows` (a `query` result) and `message` (a `grpc` response) always hold one JSON document on one line, `[]` or `{}` when nothing came back. A few stream matchers have nothing to check there, and writing one prints a warning (ATG2110) the same way a deprecated key does; the assertion still runs as written.
+
+| Matcher on `rows` or `message` | Why it says little | Write instead |
+| --- | --- | --- |
+| `line` | the document is one line | `json: [{path: ...}]` |
+| `empty` | never empty, so `empty: true` cannot pass and `empty: false` always does | `json: [{path: $, length: 0}]` |
+| `permutation_of`, `subset_of` | they compare lines, and there is one, so they act as `equals` | `json`, or `equals` |
+| `json_lines` | one document, not JSON Lines | `json` |
+
+`value` is not checked: a `cdp` `text` action captures plain text, where every matcher has something to say.
+
 {{< spec-reference >}}
 
 ## Directory manifest

@@ -48,7 +48,7 @@ scenarios:
       - assert:
           file:
             path: client.conf
-            equals: "server=127.0.0.1:5555"
+            equals_bytes: "server=127.0.0.1:5555"
 
   - name: log readiness waits for a line on the service output
     services:

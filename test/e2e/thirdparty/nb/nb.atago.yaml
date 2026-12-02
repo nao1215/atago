@@ -131,7 +131,7 @@ scenarios:
       - assert:
           file:
             path: .atago-home/.nb/home/note1.md
-            equals: "the first note\n\n"
+            equals_bytes: "the first note\n\n"
       - run:
           command: git -C .atago-home/.nb/home log --oneline
       - assert:

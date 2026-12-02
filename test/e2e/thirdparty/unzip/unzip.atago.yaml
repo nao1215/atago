@@ -296,14 +296,14 @@ scenarios:
           exit_code: 1
           file:
             path: out/src/a.txt
-            equals: "already here\n"
+            equals_bytes: "already here\n"
       # -n makes the same decision explicitly, and succeeds.
       - run: {command: unzip -qn ar.zip -d out}
       - assert:
           exit_code: 0
           file:
             path: out/src/a.txt
-            equals: "already here\n"
+            equals_bytes: "already here\n"
       # -o replaces the file with the archived bytes.
       - run: {command: unzip -qo ar.zip -d out}
       - assert:
@@ -338,11 +338,11 @@ scenarios:
           exit_code: 0
           file:
             path: out/src/a.txt
-            equals: "rewritten\n"
+            equals_bytes: "rewritten\n"
       - assert:
           file:
             path: out/src/b.txt
-            equals: "second\n"
+            equals_bytes: "second\n"
 
   - name: deleting an entry removes it from the extracted tree
     skip: {os: windows}

@@ -3288,6 +3288,11 @@
         },
         {
           "required": [
+            "equals_bytes"
+          ]
+        },
+        {
+          "required": [
             "not_equals"
           ]
         },
@@ -3925,6 +3930,11 @@
         },
         {
           "required": [
+            "equals_bytes"
+          ]
+        },
+        {
+          "required": [
             "equals_file"
           ]
         },
@@ -4074,6 +4084,10 @@
           "description": "Asserts the file's permission bits exactly, as an octal mode (\"0644\", or four digits with setuid/setgid/sticky). POSIX only: Windows keeps no permission bits, so the check fails there; skip the step on Windows. Combines with the content matchers, like `executable`, which stays the portable way to ask whether a file runs."
         },
         "equals": {
+          "deprecated": true,
+          "description": "Deprecated in meaning: on a file, `equals` still compares the bytes exactly (no CRLF/newline normalization), and atago warns (ATG2109). From v1.0.0 it compares as `equals` on stdout does, with CRLF read as LF and one trailing newline ignored. Write `equals_bytes` to keep the byte-exact comparison."
+        },
+        "equals_bytes": {
           "description": "Byte-exact content match against an inline literal (no CRLF/newline normalization)."
         },
         "not_equals": {
@@ -4711,7 +4725,15 @@
             "number",
             "boolean"
           ],
-          "description": "Requires the stream to equal this string exactly (CRLF and one trailing newline are normalized)."
+          "description": "Requires the target to equal this string, with CRLF read as LF and one trailing newline ignored on both sides. Use `equals_bytes` to compare the bytes as captured."
+        },
+        "equals_bytes": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the target to equal this string byte for byte: no CRLF folding, no trailing-newline allowance. `equals` is the normalized comparison."
         },
         "not_equals": {
           "type": [
@@ -4932,6 +4954,11 @@
         },
         {
           "required": [
+            "equals_bytes"
+          ]
+        },
+        {
+          "required": [
             "not_equals"
           ]
         },
@@ -5009,6 +5036,11 @@
               {
                 "required": [
                   "equals"
+                ]
+              },
+              {
+                "required": [
+                  "equals_bytes"
                 ]
               },
               {

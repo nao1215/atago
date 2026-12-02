@@ -318,8 +318,11 @@ type StreamAssert struct {
 	NotContains StringList       `yaml:"not_contains,omitempty"`
 	Matches     *string          `yaml:"matches,omitempty"`
 	NotMatches  *string          `yaml:"not_matches,omitempty"`
-	Equals      *string          `yaml:"equals,omitempty"`
-	NotEquals   *string          `yaml:"not_equals,omitempty"`
+	// Equals compares with CRLF read as LF and one trailing newline ignored on
+	// both sides; EqualsBytes compares the bytes as captured.
+	Equals      *string `yaml:"equals,omitempty"`
+	EqualsBytes *string `yaml:"equals_bytes,omitempty"`
+	NotEquals   *string `yaml:"not_equals,omitempty"`
 	// PermutationOf and SubsetOf are the line relations (#658): they compare the
 	// stream's LINES against a reference as multisets rather than its bytes
 	// against a text. `equals` is the only relation a spec could state before,
@@ -437,12 +440,16 @@ type FileAssert struct {
 	NotMatches  *string    `yaml:"not_matches,omitempty"`
 	// Executable asserts the POSIX execute bit. A directory fails: every
 	// directory has that bit, and it means "can be entered", not "is a program".
-	Executable    *bool      `yaml:"executable,omitempty"`
+	Executable *bool `yaml:"executable,omitempty"`
 	// Mode asserts the file's permission bits exactly, as an octal string
 	// ("0644", or four digits with setuid/setgid/sticky). POSIX only: Windows
 	// keeps no permission bits, so there the check fails and says so.
 	Mode *string `yaml:"mode,omitempty"`
+	// Equals on a file still compares the bytes exactly, which the loader
+	// warns about (ATG2109): at v1.0.0 it normalizes as on a stream, and
+	// EqualsBytes is the byte-exact comparison that stays.
 	Equals        *string    `yaml:"equals,omitempty"`
+	EqualsBytes   *string    `yaml:"equals_bytes,omitempty"`
 	NotEquals     *string    `yaml:"not_equals,omitempty"`
 	PermutationOf *string    `yaml:"permutation_of,omitempty"`
 	SubsetOf      *string    `yaml:"subset_of,omitempty"`
@@ -488,7 +495,7 @@ func (f *FileAssert) Stream() *StreamAssert {
 		JSONLines: f.JSONLines, Line: f.Line, Empty: f.Empty,
 		Contains: f.Contains, NotContains: f.NotContains,
 		Matches: f.Matches, NotMatches: f.NotMatches,
-		Equals: f.Equals, NotEquals: f.NotEquals,
+		Equals: f.Equals, EqualsBytes: f.EqualsBytes, NotEquals: f.NotEquals,
 		PermutationOf: f.PermutationOf, SubsetOf: f.SubsetOf,
 		JSON: f.JSON, YAML: f.YAML, Snapshot: f.Snapshot,
 		Count: f.Count, MinCount: f.MinCount, MaxCount: f.MaxCount,

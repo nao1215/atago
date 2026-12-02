@@ -292,6 +292,50 @@ scenarios:
               - {path: "$.warnings[0].code", equals: ATG2109}
               - {path: "$.suites[0].status", equals: passed}
 
+  - name: ATG2109 also marks equals on a file, whose meaning moves at v1.0.0
+    steps:
+      # The inner spec writes equals on a file, which still compares the bytes
+      # exactly. It passes and warns; equals_bytes keeps that comparison.
+      - fixture:
+          path: old.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: x}
+            scenarios:
+              - name: a
+                steps:
+                  - fixture: {path: out.txt, content: "a\r\n"}
+                  - assert: {file: {path: out.txt, equals: "a\r\n"}}
+                  - assert: {file: {path: out.txt, equals_bytes: "a\r\n"}}
+      - run: {command: "${atago} run --ci old.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stderr:
+            contains: 'old.atago.yaml:7:40: warning: ATG2109: "equals" on file compares the bytes exactly; write "equals_bytes" to keep that comparison'
+            count: 1
+
+  - name: ATG2110 is a matcher that says little about a JSON-only target
+    steps:
+      # rows is the query result as one line of JSON, "[]" with no rows, so
+      # empty: false always holds. The run passes and warns.
+      - fixture:
+          path: weak.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: x}
+            runners:
+              db: {type: db, dsn: "sqlite:${workdir}/app.db"}
+            scenarios:
+              - name: a
+                steps:
+                  - query: {runner: db, sql: "SELECT 1 AS n WHERE 1 = 0"}
+                  - assert: {rows: {empty: false}}
+      - run: {command: "${atago} run --ci weak.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stderr:
+            contains: 'weak.atago.yaml:9:25: warning: ATG2110: rows is never empty (nothing returned reads as [])'
+
   # --- ATG22xx: something required is missing -------------------------------
 
   - name: ATG2201 is a required key that is absent

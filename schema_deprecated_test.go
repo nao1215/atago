@@ -107,4 +107,40 @@ func TestDocs_DeprecationPolicyIsPublished(t *testing.T) {
 			t.Errorf("website/content/reference.md does not list the deprecated key as %s", row)
 		}
 	}
+	for _, m := range spec.DeprecatedMeanings() {
+		row := fmt.Sprintf("`%s.%s` → `%s`", m.Def, m.Key, m.Use)
+		if !strings.Contains(ref, row) {
+			t.Errorf("website/content/reference.md does not list the key whose meaning moves as %s", row)
+		}
+	}
+}
+
+// TestSchema_DeprecatedMeaningsAreMarked holds the schema to the keys whose
+// meaning moves at v1.0.0: the key is marked deprecated, and its description
+// names the key that keeps today's meaning.
+func TestSchema_DeprecatedMeaningsAreMarked(t *testing.T) {
+	t.Parallel()
+	data, err := os.ReadFile("schema/atago.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema map[string]any
+	if err := json.Unmarshal(data, &schema); err != nil {
+		t.Fatal(err)
+	}
+	defs, _ := schema["$defs"].(map[string]any)
+	for _, m := range spec.DeprecatedMeanings() {
+		def, _ := defs[m.Def].(map[string]any)
+		props := schemaProperties(def, defs)
+		prop, _ := props[m.Key].(map[string]any)
+		if dep, _ := prop["deprecated"].(bool); !dep {
+			t.Errorf("$defs/%s/properties/%s is not marked \"deprecated\": true", m.Def, m.Key)
+		}
+		if desc, _ := prop["description"].(string); !strings.Contains(desc, "`"+m.Use+"`") || !strings.Contains(desc, "v1.0.0") {
+			t.Errorf("$defs/%s/properties/%s's description has to name `%s` and say what changes at v1.0.0", m.Def, m.Key, m.Use)
+		}
+		if _, ok := props[m.Use]; !ok {
+			t.Errorf("$defs/%s has no property %q", m.Def, m.Use)
+		}
+	}
 }

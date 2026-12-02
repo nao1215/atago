@@ -232,7 +232,7 @@ scenarios:
       - assert:
           file:
             path: repo/a.txt
-            equals: "committed\n"
+            equals_bytes: "committed\n"
       - run:
           command: git -C repo status --porcelain
       - assert:
@@ -285,7 +285,7 @@ scenarios:
           exit_code: 0
           file:
             path: repo/a.txt
-            equals: "line1\n"
+            equals_bytes: "line1\n"
       - run:
           command: git -C repo apply ../change.patch
       - assert:
@@ -373,7 +373,7 @@ scenarios:
       - assert:
           file:
             path: copy/a.txt
-            equals: "shared\n"
+            equals_bytes: "shared\n"
 
   - name: committing with nothing staged fails and creates no commit
     steps:

@@ -62,7 +62,7 @@ scenarios:
       - assert:
           file:
             path: copy/secret.txt
-            equals: |
+            equals_bytes: |
               token = shared-with-the-team
 
   - name: the wrong password is caught rather than silently producing garbage
@@ -139,7 +139,7 @@ scenarios:
           # And the promise the prompt made: the file is still readable.
           file:
             path: secret.txt
-            equals: |
+            equals_bytes: |
               token = kept-after-uninstall
       - run:
           command: git show HEAD:secret.txt

@@ -128,7 +128,7 @@ scenarios:
               - name: file drifts
                 steps:
                   - fixture: {path: out.txt, content: "written-bytes"}
-                  - assert: {file: {path: out.txt, equals: "wanted-bytes"}}
+                  - assert: {file: {path: out.txt, equals_bytes: "wanted-bytes"}}
       - run: {command: "${atago} run --artifacts-dir farts filefail.atago.yaml"}
       - assert: {exit_code: 1}
       - run:

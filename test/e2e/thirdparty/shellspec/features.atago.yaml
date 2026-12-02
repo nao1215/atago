@@ -70,7 +70,7 @@ scenarios:
           # each example, and the examples run in the order they are written.
           file:
             path: hooks.log
-            equals: |
+            equals_bytes: |
               before_all
               before_each
               body_first

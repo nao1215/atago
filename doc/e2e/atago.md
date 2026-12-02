@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-98 suites · 780 scenarios
+98 suites · 783 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -164,7 +164,7 @@
   - [file not_contains passes when the substring is absent](#scenario-file-not_contains-passes-when-the-substring-is-absent)
   - [not_contains fails when the substring is present](#scenario-not_contains-fails-when-the-substring-is-present)
   - [a shell metacharacter without shell is a load-time error](#scenario-a-shell-metacharacter-without-shell-is-a-load-time-error)
-- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 86 scenarios
+- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 88 scenarios
   - [ATG2001 is a spec file that cannot be read](#scenario-atg2001-is-a-spec-file-that-cannot-be-read)
   - [ATG2002 is a spec file with no YAML document in it](#scenario-atg2002-is-a-spec-file-with-no-yaml-document-in-it)
   - [ATG2003 is a document that is not valid YAML](#scenario-atg2003-is-a-document-that-is-not-valid-yaml)
@@ -183,6 +183,8 @@
   - [ATG2107 is an assertion with no step to describe](#scenario-atg2107-is-an-assertion-with-no-step-to-describe)
   - [ATG2108 is a key whose companion key is not set](#scenario-atg2108-is-a-key-whose-companion-key-is-not-set)
   - [ATG2109 is a deprecated key, which warns and changes nothing](#scenario-atg2109-is-a-deprecated-key-which-warns-and-changes-nothing)
+  - [ATG2109 also marks equals on a file, whose meaning moves at v1.0.0](#scenario-atg2109-also-marks-equals-on-a-file-whose-meaning-moves-at-v100)
+  - [ATG2110 is a matcher that says little about a JSON-only target](#scenario-atg2110-is-a-matcher-that-says-little-about-a-json-only-target)
   - [ATG2201 is a required key that is absent](#scenario-atg2201-is-a-required-key-that-is-absent)
   - [ATG2202 is a list that must hold an entry and holds none](#scenario-atg2202-is-a-list-that-must-hold-an-entry-and-holds-none)
   - [ATG2203 is a group that needs at least one member and got none](#scenario-atg2203-is-a-group-that-needs-at-least-one-member-and-got-none)
@@ -789,8 +791,9 @@
 - [atago self-hosting / store whole-content trim and text selectors (#158)](#atago-self-hosting--store-whole-content-trim-and-text-selectors-158) — 2 scenarios
   - [trim captures an opaque token and round-trips it as an argument](#scenario-trim-captures-an-opaque-token-and-round-trips-it-as-an-argument)
   - [text captures a whole multi-line file verbatim](#scenario-text-captures-a-whole-multi-line-file-verbatim)
-- [atago self-hosting / stream matcher boundary values](#atago-self-hosting--stream-matcher-boundary-values) — 19 scenarios
+- [atago self-hosting / stream matcher boundary values](#atago-self-hosting--stream-matcher-boundary-values) — 20 scenarios
   - [equals a multibyte and emoji line](#scenario-equals-a-multibyte-and-emoji-line)
+  - [equals ignores CRLF and a trailing newline, equals_bytes does not](#scenario-equals-ignores-crlf-and-a-trailing-newline-equals_bytes-does-not)
   - [contains a multibyte substring inside a longer line](#scenario-contains-a-multibyte-substring-inside-a-longer-line)
   - [a regex matches across multibyte runes](#scenario-a-regex-matches-across-multibyte-runes)
   - [line selection returns a multibyte line intact](#scenario-line-selection-returns-a-multibyte-line-intact)
@@ -1063,7 +1066,7 @@ scenarios:
   - name: file drifts
     steps:
       - fixture: {path: out.txt, content: "written-bytes"}
-      - assert: {file: {path: out.txt, equals: "wanted-bytes"}}
+      - assert: {file: {path: out.txt, equals_bytes: "wanted-bytes"}}
 ```
 #### When
 ```shell
@@ -3444,7 +3447,7 @@ scenarios:
   - name: the tool left a pipe where a file was expected
     steps:
       - run: {shell: true, command: "mkfifo out.txt"}
-      - assert: {file: {path: out.txt, equals: "data"}}
+      - assert: {file: {path: out.txt, equals_bytes: "data"}}
 ```
 #### When
 ```shell
@@ -4677,6 +4680,55 @@ ${atago} run --report json old.atago.yaml
 - after `${atago} run --report json old.atago.yaml`:
   - exit code is `0`
   - stdout at `$.warnings[0].code` equals `ATG2109`; at `$.suites[0].status` equals `passed`
+
+### Scenario: ATG2109 also marks equals on a file, whose meaning moves at v1.0.0
+#### Given
+- Fixture file `old.atago.yaml` is created.
+
+#### Inputs
+_Fixture `old.atago.yaml`:_
+```text
+version: "1"
+suite: {name: x}
+scenarios:
+  - name: a
+    steps:
+      - fixture: {path: out.txt, content: "a\r\n"}
+      - assert: {file: {path: out.txt, equals: "a\r\n"}}
+      - assert: {file: {path: out.txt, equals_bytes: "a\r\n"}}
+```
+#### When
+```shell
+${atago} run --ci old.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr contains `old.atago.yaml:7:40: warning: ATG2109: "equals" on file compares the bytes exactly; write "equals_bytes" to keep that comparison` exactly 1 time
+
+### Scenario: ATG2110 is a matcher that says little about a JSON-only target
+#### Given
+- Fixture file `weak.atago.yaml` is created.
+
+#### Inputs
+_Fixture `weak.atago.yaml`:_
+```text
+version: "1"
+suite: {name: x}
+runners:
+  db: {type: db, dsn: "sqlite:${workdir}/app.db"}
+scenarios:
+  - name: a
+    steps:
+      - query: {runner: db, sql: "SELECT 1 AS n WHERE 1 = 0"}
+      - assert: {rows: {empty: false}}
+```
+#### When
+```shell
+${atago} run --ci weak.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr contains `weak.atago.yaml:9:25: warning: ATG2110: rows is never empty (nothing returned reads as [])`
 
 ### Scenario: ATG2201 is a required key that is absent
 #### Given
@@ -7606,7 +7658,7 @@ scenarios:
       - assert:
           file:
             path: a.txt
-            equals: "shared\n"
+            equals_bytes: "shared\n"
 ```
 #### When
 ```shell
@@ -7844,7 +7896,7 @@ scenarios:
       - assert:
           file:
             path: out.txt
-            equals: "alpha\n"
+            equals_bytes: "alpha\n"
             empty: false
 ```
 #### When
@@ -15567,7 +15619,7 @@ scenarios:
   - name: a fixture keeps the digits it was written with
     steps:
       - fixture: {path: version.txt, content: 1.10}
-      - assert: {file: {path: version.txt, equals: "1.10"}}
+      - assert: {file: {path: version.txt, equals_bytes: "1.10"}}
   - name: a boolean-looking command still names the program
     steps:
       - run: {command: true}
@@ -17915,6 +17967,45 @@ printf 'テスト🎌\n'
 #### Then
 - stdout equals an exact value
 
+### Scenario: equals ignores CRLF and a trailing newline, equals_bytes does not
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+scenarios:
+  - name: bytes differ
+    steps:
+      - run: {shell: true, command: "printf 'a\\r\\n'"}
+      - assert: {stdout: {equals_bytes: "a\n"}}
+```
+#### When
+```shell
+printf 'a\r\nb\r\n'
+${atago} run inner.atago.yaml
+```
+#### Then
+- after `printf 'a\r\nb\r\n'`:
+  - stdout equals an exact value
+  - stdout equals exact bytes
+- after `${atago} run inner.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `did not equal the expected bytes exactly`
+
+#### Expected output
+_expected stdout:_
+```text
+a
+b
+```
+_expected stdout:_
+```text
+a
+b
+```
 ### Scenario: contains a multibyte substring inside a longer line
 #### When
 ```shell

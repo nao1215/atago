@@ -94,6 +94,7 @@ type StreamStyle struct {
 	List          func(spec.StringList) string
 	Regex         func(string) string
 	Equals        string
+	EqualsBytes   string
 	NotEquals     string
 	PermutationOf string
 	SubsetOf      string
@@ -144,6 +145,9 @@ func DescribeStream(s *spec.StreamAssert, style StreamStyle) string {
 	}
 	if s.Equals != nil {
 		parts = append(parts, style.Equals)
+	}
+	if s.EqualsBytes != nil {
+		parts = append(parts, style.EqualsBytes)
 	}
 	if s.NotEquals != nil {
 		parts = append(parts, style.NotEquals)
@@ -236,6 +240,7 @@ func describeFileMatcher(f *spec.FileAssert, style FileStyle) string {
 		st.JSON = style.JSON
 		st.Snapshot = style.Snapshot
 		st.Equals = style.ExactBytes
+		st.EqualsBytes = style.ExactBytes
 		st.NotEquals = "does not equal " + strings.TrimPrefix(style.ExactBytes, "equals ")
 		parts = append(parts, DescribeStream(f.Stream(), st))
 	}

@@ -157,12 +157,12 @@ scenarios:
       - assert:
           file:
             path: "gathered/1-prints and passes.log"
-            equals: |
+            equals_bytes: |
               passing output
       - assert:
           file:
             path: "gathered/2-prints and fails.log"
-            equals: |
+            equals_bytes: |
               failing output
 
   - name: gathering into a directory that already has files is refused

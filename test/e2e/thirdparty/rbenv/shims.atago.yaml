@@ -251,7 +251,7 @@ scenarios:
           # reason a plugin can be useful there.
           file:
             path: root/hook.log
-            equals: |
+            equals_bytes: |
               hook saw 3.2.0
 
   - name: shell integration is printed on request and refused without it

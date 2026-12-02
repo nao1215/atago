@@ -98,6 +98,6 @@ The examples live at https://github.com/nao1215/atago/tree/main/examples.
 Traps:
 
 - `matches`, `not_matches`, and a pty `expect:` are Go regular expressions. Escape `[`, `(`, `.`, and `?` when you mean them literally. Write them in single quotes so YAML keeps the backslashes.
-- A `file:` assert takes the `stdout:` matchers plus `exists`, `executable`, `equals_file`, and the size bounds. `contains`, `not_contains`, `matches`, and `not_matches` combine, and `exists` and `executable` combine with them. Any other content matcher (`equals`, `json`, `snapshot`, ...) stands alone (`ATG2104`). A file is compared as written: `equals` and the text matchers do not normalize CRLF or a trailing newline.
+- A `file:` assert takes the `stdout:` matchers plus `exists`, `executable`, `equals_file`, and the size bounds. `contains`, `not_contains`, `matches`, and `not_matches` combine, and `exists` and `executable` combine with them. Any other content matcher (`equals`, `json`, `snapshot`, ...) stands alone (`ATG2104`). The text matchers read a file as written, CRLF and a trailing newline included. For a whole-file comparison write `equals_bytes` (byte for byte); `equals` on a file is byte-exact today but warns (ATG2109), because from v1.0.0 it ignores CRLF and one trailing newline as on `stdout:`. `equals_bytes` also works on `stdout:` and the other streams when the bytes themselves are the contract.
 - `empty: false` asserts the stream is not empty.
 - A list under `contains` is one matcher: every element must be present.

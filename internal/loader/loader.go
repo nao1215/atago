@@ -6,10 +6,12 @@ package loader
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/nao1215/atago/internal/diag"
@@ -190,6 +192,10 @@ func deprecatedUses(path string, doc *yaml.Node) []spec.DeprecatedUse {
 	for _, k := range yaml.RenamedKeys(doc) {
 		out = append(out, spec.DeprecatedUse{Code: diag.DeprecatedKey, File: path, Line: k.Line, Col: k.Col, Old: k.Value, New: k.RenamedTo})
 	}
+	out = append(out, keyWarnings(path, doc)...)
+	slices.SortStableFunc(out, func(a, b spec.DeprecatedUse) int {
+		return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Col, b.Col))
+	})
 	return out
 }
 

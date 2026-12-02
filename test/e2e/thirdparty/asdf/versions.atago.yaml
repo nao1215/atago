@@ -74,7 +74,7 @@ scenarios:
       - assert:
           file:
             path: .atago-home/.tool-versions
-            equals: |
+            equals_bytes: |
               mytool 1.0.0
       - run:
           command: asdf local mytool 2.0.0

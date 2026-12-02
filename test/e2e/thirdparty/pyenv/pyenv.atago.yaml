@@ -55,7 +55,7 @@ scenarios:
       - assert:
           file:
             path: .python-version
-            equals: |
+            equals_bytes: |
               3.12.4
               3.11.9
       - run:

@@ -108,6 +108,10 @@ func writeSuite(md *mdDoc, src Source, outputDir string) {
 		if filepath.IsAbs(file) {
 			file = filepath.Base(file)
 		}
+		if d.Note != "" {
+			md.PlainTextf("Warning %s (line %d of `%s`): %s.", d.Code, d.Line, filepath.ToSlash(file), d.Note)
+			continue
+		}
 		md.PlainTextf("Deprecated key: `%s` (line %d of `%s`) is deprecated; use `%s`.", d.Old, d.Line, filepath.ToSlash(file), d.New)
 	}
 

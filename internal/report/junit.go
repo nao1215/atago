@@ -175,16 +175,7 @@ func buildJUnit(results []*engine.SuiteResult, allowXPass bool, loadFailures []L
 		}
 		// Warnings ride in the same slot, for the same reason: they never
 		// change a count, and junit has no element of its own for them.
-		for _, wn := range Warnings([]*engine.SuiteResult{res}) {
-			if warned[wn.Text()] {
-				continue
-			}
-			warned[wn.Text()] = true
-			if ts.SystemErr != "" {
-				ts.SystemErr += "\n"
-			}
-			ts.SystemErr += wn.Text()
-		}
+		ts.SystemErr = appendWarnings(ts.SystemErr, res, warned)
 		if res.SecurityViolation {
 			ts.Testcases = append(ts.Testcases, junitTestcase{
 				Name: "security policy", Error: &junitMessage{Message: "security policy violated"},
@@ -319,4 +310,20 @@ func stepsDetailText(steps []engine.StepResult) string {
 		}
 	}
 	return strings.TrimRight(b.String(), "\n")
+}
+
+// appendWarnings adds the suite's warnings to its system-err text, skipping
+// any an earlier suite already carried (warned is shared across suites).
+func appendWarnings(text string, res *engine.SuiteResult, warned map[string]bool) string {
+	for _, wn := range Warnings([]*engine.SuiteResult{res}) {
+		if warned[wn.Text()] {
+			continue
+		}
+		warned[wn.Text()] = true
+		if text != "" {
+			text += "\n"
+		}
+		text += wn.Text()
+	}
+	return text
 }

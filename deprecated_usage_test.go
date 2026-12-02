@@ -22,7 +22,7 @@ func TestShippedSpecs_WriteNoDeprecatedKey(t *testing.T) {
 		s, err := loader.Load(p)
 		if err == nil {
 			for _, d := range s.Deprecations {
-				t.Errorf("%s:%d:%d writes the deprecated %q; use %q", d.File, d.Line, d.Col, d.Old, d.New)
+				t.Errorf("%s:%d:%d: %s: %s", d.File, d.Line, d.Col, d.Code, d.Message())
 			}
 		}
 		if p == deprecationCatalogue {
@@ -39,7 +39,7 @@ func TestShippedSpecs_WriteNoDeprecatedKey(t *testing.T) {
 				return
 			}
 			for _, d := range inner.Deprecations {
-				t.Errorf("%s: an inner spec writes the deprecated %q at its line %d; use %q", p, d.Old, d.Line, d.New)
+				t.Errorf("%s: an inner spec warns at its line %d: %s: %s", p, d.Line, d.Code, d.Message())
 			}
 		})
 	}

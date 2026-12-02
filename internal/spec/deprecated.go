@@ -104,7 +104,47 @@ func DeprecatedKeys() []DeprecatedKey {
 	return out
 }
 
-// DeprecatedUse is one place a spec writes a deprecated key.
+// DeprecatedMeaning is a key that keeps its name and changes what it does at
+// v1.0.0. Until then it works as it always did, and each use warns (ATG2109)
+// and names the key that keeps today's meaning, so a spec can move before the
+// meaning does.
+type DeprecatedMeaning struct {
+	// Def is the JSON Schema definition the key is a property of, and Parent
+	// the YAML key the definition is written under (`file:` for $defs/file).
+	Def, Parent string
+	// Key is the key whose meaning moves; Use is the key that keeps the
+	// meaning Key has today.
+	Key, Use string
+	// Now is what Key does today and Later what it does from v1.0.0, each
+	// written to finish "compares".
+	Now, Later string
+	// Since is the atago version that started the warning.
+	Since string
+}
+
+// deprecatedMeanings is every key whose meaning moves at v1.0.0.
+var deprecatedMeanings = []DeprecatedMeaning{
+	// equals on stdout/stderr/body ignores CRLF and one trailing newline; on a
+	// file it compared bytes. One key, one meaning: equals normalizes
+	// everywhere and equals_bytes is the byte-exact comparison everywhere.
+	{
+		Def: "file", Parent: "file", Key: "equals", Use: "equals_bytes",
+		Now:   "the bytes exactly",
+		Later: "with CRLF read as LF and one trailing newline ignored, as on stdout",
+		Since: "v0.31.0",
+	},
+}
+
+// DeprecatedMeanings returns every key whose meaning moves at v1.0.0.
+func DeprecatedMeanings() []DeprecatedMeaning { return slices.Clone(deprecatedMeanings) }
+
+// Message is the warning for a use of the key, without the position and code.
+func (m DeprecatedMeaning) Message() string {
+	return fmt.Sprintf("%q on %s compares %s; write %q to keep that comparison (from v1.0.0, %q compares %s)", m.Key, m.Parent, m.Now, m.Use, m.Key, m.Later)
+}
+
+// DeprecatedUse is one place a spec writes a deprecated key, or another
+// warning the loader found at a position in the spec.
 type DeprecatedUse struct {
 	// Code is the warning's diagnostic, set by the loader that found the use.
 	Code diag.Code
@@ -115,10 +155,16 @@ type DeprecatedUse struct {
 	Line, Col int
 	// Old is the spelling written; New is the key that replaces it.
 	Old, New string
+	// Note, when set, is the whole warning: a use that is not a plain rename
+	// (a key whose meaning moves, a matcher that cannot say much).
+	Note string
 }
 
 // Message is the warning for this use, without the file position and the
 // diagnostic code the caller adds.
 func (u DeprecatedUse) Message() string {
+	if u.Note != "" {
+		return u.Note
+	}
 	return fmt.Sprintf("%q is deprecated; use %q instead (the old key keeps working until at least v1.0.0)", u.Old, u.New)
 }

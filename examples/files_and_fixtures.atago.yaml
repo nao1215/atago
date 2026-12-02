@@ -52,7 +52,7 @@ scenarios:
           file:
             path: demo.yaml
             line: 1
-            equals: "# generated"
+            equals_bytes: "# generated"
       - assert:
           file:
             path: demo.yaml
@@ -89,7 +89,7 @@ scenarios:
       - assert:
           file:
             path: out.hex
-            equals: "DEADBEEF"
+            equals_bytes: "DEADBEEF"
 
   - name: dir asserts on a directory tree
     steps:

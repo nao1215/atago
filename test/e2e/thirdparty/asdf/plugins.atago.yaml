@@ -191,7 +191,7 @@ scenarios:
           # what makes a second attempt cheap.
           file:
             path: .atago-home/.asdf/downloads/mytool/9.9.9/payload
-            equals: |
+            equals_bytes: |
               downloaded 9.9.9
 
   - name: removing the plugin takes its versions with it

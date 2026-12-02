@@ -237,7 +237,7 @@ scenarios:
       - assert:
           file:
             path: .atago-home/.cache/kubectx
-            equals: user1@cluster1
+            equals_bytes: user1@cluster1
       - run:
           command: kubectx -
       - assert:

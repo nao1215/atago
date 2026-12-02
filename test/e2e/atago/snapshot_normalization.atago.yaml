@@ -49,7 +49,7 @@ scenarios:
       - assert:
           file:
             path: quoted_path.snap
-            equals: "{\"cwd\":\"<workdir>\"}\n"
+            equals_bytes: "{\"cwd\":\"<workdir>\"}\n"
       - run: {command: "${atago} run quoted_path.atago.yaml"}
       - assert: {exit_code: 0}
 

@@ -32,7 +32,7 @@ scenarios:
       - assert:
           file:
             path: token.txt
-            equals: "opaque-value-42"
+            equals_bytes: "opaque-value-42"
 
   - name: equals_file fails the inner spec when the two files differ by one byte
     steps:
@@ -234,7 +234,7 @@ scenarios:
                   - assert:
                       file:
                         path: a.txt
-                        equals: "shared\n"
+                        equals_bytes: "shared\n"
       - run:
           command: ${atago} run crlf.atago.yaml
       - assert:
@@ -322,7 +322,7 @@ scenarios:
       - assert:
           file:
             path: got.bin
-            equals: "${expected}"
+            equals_bytes: "${expected}"
 
   - name: a variable in equals_file is reported as a variable the scenario uses
     steps:

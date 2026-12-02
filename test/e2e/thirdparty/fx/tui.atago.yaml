@@ -107,7 +107,7 @@ scenarios:
           exit_code: 0
           file:
             path: picked.txt
-            equals: ""
+            equals_bytes: ""
 
   - name: P prints the value under the cursor to stdout
     only:
@@ -139,7 +139,7 @@ scenarios:
           exit_code: 0
           file:
             path: picked.txt
-            equals: "atago\n"
+            equals_bytes: "atago\n"
 
   - name: collapse-all folds the containers and expand-all brings them back
     only:

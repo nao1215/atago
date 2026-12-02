@@ -201,7 +201,7 @@ scenarios:
       - assert:
           file:
             path: report/results.tap
-            equals: |
+            equals_bytes: |
               1..1
               ok 1 - mixed passes
       - assert:

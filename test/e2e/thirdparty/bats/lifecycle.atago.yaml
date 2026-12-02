@@ -56,7 +56,7 @@ scenarios:
           # per-test pair wraps each test, and nothing repeats or is skipped.
           file:
             path: order.log
-            equals: |
+            equals_bytes: |
               setup_file
               setup
               first
@@ -90,7 +90,7 @@ scenarios:
           # teardown usable for releasing what setup half-acquired.
           file:
             path: order.log
-            equals: |
+            equals_bytes: |
               setup
               teardown
 
@@ -109,7 +109,7 @@ scenarios:
       - assert:
           file:
             path: order.log
-            equals: |
+            equals_bytes: |
               teardown after test_fails
 
   - name: the run helper captures the status, the output, and the lines
@@ -261,7 +261,7 @@ scenarios:
           # generated function name rather than the quoted description.
           file:
             path: identity.log
-            equals: |
+            equals_bytes: |
               1 test_first identity.bats
               2 test_second
 

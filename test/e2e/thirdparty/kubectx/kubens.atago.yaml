@@ -229,7 +229,7 @@ scenarios:
       - assert:
           file:
             path: .atago-home/.cache/kubens/user1@cluster1
-            equals: ns1
+            equals_bytes: ns1
       - run:
           command: kubens -
       - assert:

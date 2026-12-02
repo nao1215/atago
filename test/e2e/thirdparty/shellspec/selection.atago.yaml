@@ -386,7 +386,7 @@ scenarios:
           # The ledger names the example by id and by what happened to it.
           file:
             path: .shellspec-quick.log
-            equals: |
+            equals_bytes: |
               spec/quick_spec.sh:@1-2:failed
       - run:
           command: shellspec --quick --format tap
@@ -433,7 +433,7 @@ scenarios:
       - assert:
           file:
             path: .shellspec-quick.log
-            equals: ""
+            equals_bytes: ""
       - run:
           command: shellspec --quick --format tap
       - assert:

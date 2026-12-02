@@ -286,7 +286,7 @@ scenarios:
               - name: the tool left a pipe where a file was expected
                 steps:
                   - run: {shell: true, command: "mkfifo out.txt"}
-                  - assert: {file: {path: out.txt, equals: "data"}}
+                  - assert: {file: {path: out.txt, equals_bytes: "data"}}
       - run:
           command: ${atago} run piped.atago.yaml
       - assert:

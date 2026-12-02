@@ -31,7 +31,7 @@ scenarios:
           path: blank.txt
           content: "  \n"
       - assert:
-          file: {path: out.txt, line: 2, equals: beta}
+          file: {path: out.txt, line: 2, equals_bytes: beta}
       - assert:
           file: {path: out.txt, line: 1, matches: '^alp'}
       # not_equals is byte-exact: the literal without the trailing newline is
@@ -113,7 +113,7 @@ scenarios:
                   - assert:
                       file:
                         path: out.txt
-                        equals: "alpha\n"
+                        equals_bytes: "alpha\n"
                         empty: false
       - run:
           command: ${atago} run inner.atago.yaml
@@ -135,7 +135,7 @@ scenarios:
             mode: "0750"
             executable: true
             line: 1
-            equals: "#!/bin/sh"
+            equals_bytes: "#!/bin/sh"
 
   - name: a different mode fails and names both
     skip: {os: windows}

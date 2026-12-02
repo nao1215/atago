@@ -47,10 +47,25 @@ func Explain(w io.Writer, s *spec.Spec, path string) error {
 	fmt.Fprintf(&b, "Network policy: %s\n", networkPolicy(s))
 	// A deprecated key still works, so nothing else in the summary shows it:
 	// name each one with its replacement, where the reader is already looking.
-	if len(s.Deprecations) > 0 {
+	var renamed, noted []spec.DeprecatedUse
+	for _, d := range s.Deprecations {
+		if d.Note != "" {
+			noted = append(noted, d)
+		} else {
+			renamed = append(renamed, d)
+		}
+	}
+	if len(renamed) > 0 {
 		b.WriteString("Deprecated keys (still accepted; rename them):\n")
-		for _, d := range s.Deprecations {
+		for _, d := range renamed {
 			fmt.Fprintf(&b, "  - %s:%d:%d: %s -> %s\n", filepath.ToSlash(d.File), d.Line, d.Col, d.Old, d.New)
+		}
+	}
+	// The other warnings run as written too; each says what to write instead.
+	if len(noted) > 0 {
+		b.WriteString("Warnings (the spec runs as written):\n")
+		for _, d := range noted {
+			fmt.Fprintf(&b, "  - %s:%d:%d: %s: %s\n", filepath.ToSlash(d.File), d.Line, d.Col, d.Code, d.Note)
 		}
 	}
 	explainSuiteBlock(&b, "Suite setup (runs once before any scenario)", s.Suite.Setup, s.Runners)

@@ -33,7 +33,7 @@ scenarios:
               - name: a fixture keeps the digits it was written with
                 steps:
                   - fixture: {path: version.txt, content: 1.10}
-                  - assert: {file: {path: version.txt, equals: "1.10"}}
+                  - assert: {file: {path: version.txt, equals_bytes: "1.10"}}
               - name: a boolean-looking command still names the program
                 steps:
                   - run: {command: true}

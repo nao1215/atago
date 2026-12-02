@@ -81,6 +81,19 @@ func checkStream(name string, s *spec.StreamAssert, data []byte, hasData bool, e
 			ArtifactExpected: []byte(*s.Equals),
 		}
 
+	case s.EqualsBytes != nil:
+		desc := fmt.Sprintf("assert %s equals exact bytes", name)
+		if got == *s.EqualsBytes {
+			return pass(desc)
+		}
+		return &CheckResult{
+			Desc:             desc,
+			Expected:         excerpt(*s.EqualsBytes),
+			Actual:           excerpt(got),
+			Hint:             fmt.Sprintf("%s did not equal the expected bytes exactly (no CRLF/newline normalization)", name),
+			ArtifactExpected: []byte(*s.EqualsBytes),
+		}
+
 	case s.NotEquals != nil:
 		desc := fmt.Sprintf("assert %s does not equal exact text", name)
 		if !equalsNormalized(got, *s.NotEquals) {

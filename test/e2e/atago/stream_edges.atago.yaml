@@ -17,6 +17,31 @@ scenarios:
           stdout:
             equals: "テスト🎌"
 
+  - name: equals ignores CRLF and a trailing newline, equals_bytes does not
+    steps:
+      - run: {shell: true, command: "printf 'a\\r\\nb\\r\\n'"}
+      - assert:
+          stdout:
+            equals: "a\nb"
+      - assert:
+          stdout:
+            equals_bytes: "a\r\nb\r\n"
+      - fixture:
+          path: inner.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            scenarios:
+              - name: bytes differ
+                steps:
+                  - run: {shell: true, command: "printf 'a\\r\\n'"}
+                  - assert: {stdout: {equals_bytes: "a\n"}}
+      - run: {command: "${atago} run inner.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "did not equal the expected bytes exactly"
+
   - name: contains a multibyte substring inside a longer line
     steps:
       - run: {shell: true, command: "printf 'café ☕ の résumé\\n'"}

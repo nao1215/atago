@@ -192,6 +192,6 @@ scenarios:
       - assert:
           file:
             path: AUTHORS
-            equals: |
+            equals_bytes: |
               A Author <author@example.com>
               B Other <other@example.com>

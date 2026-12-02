@@ -190,6 +190,8 @@ func checkFileContent(f *spec.FileAssert, data []byte, env Env) *CheckResult {
 		}
 	case f.Equals != nil:
 		return checkFileEquals(where, *f.Equals, text)
+	case f.EqualsBytes != nil:
+		return checkFileEquals(where, *f.EqualsBytes, text)
 	case f.NotEquals != nil:
 		desc := fmt.Sprintf("assert %s does not equal exact bytes", name)
 		if text != *f.NotEquals {

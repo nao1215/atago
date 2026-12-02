@@ -74,7 +74,7 @@ scenarios:
       - assert:
           file:
             path: dest/escaped.txt
-            equals: "ESCAPED\n"
+            equals_bytes: "ESCAPED\n"
 
   - name: a deeper traversal is stripped down to its basename
     skip: {os: windows}
@@ -110,7 +110,7 @@ scenarios:
       - assert:
           file:
             path: dest/tmp/pwned.txt
-            equals: "PWNED!\n"
+            equals_bytes: "PWNED!\n"
 
   - name: unzip -t reports the hostile archive as intact
     skip: {os: windows}

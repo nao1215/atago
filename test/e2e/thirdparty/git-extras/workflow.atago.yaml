@@ -179,7 +179,7 @@ scenarios:
       - assert:
           file:
             path: .gitignore
-            equals: |
+            equals_bytes: |
               *.log
               build/
       - run:

@@ -162,6 +162,7 @@ var plainStreamStyle = StreamStyle{
 	List:          spec.StringList.Quoted,
 	Regex:         func(s string) string { return fmt.Sprintf("/%s/", s) },
 	Equals:        "equals exact text",
+	EqualsBytes:   "equals exact bytes",
 	NotEquals:     "does not equal exact text",
 	PermutationOf: "has the same lines as the reference, in any order",
 	SubsetOf:      "has only lines the reference also has",

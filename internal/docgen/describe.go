@@ -112,6 +112,7 @@ var docgenStreamStyle = assertdesc.StreamStyle{
 	List:          codeList,
 	Regex:         codeRegex,
 	Equals:        "equals an exact value",
+	EqualsBytes:   "equals exact bytes",
 	NotEquals:     "does not equal an exact value",
 	PermutationOf: "has the same lines as the reference, in any order",
 	SubsetOf:      "has only lines the reference also has",
