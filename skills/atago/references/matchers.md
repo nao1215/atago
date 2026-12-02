@@ -98,6 +98,6 @@ The examples live at https://github.com/nao1215/atago/tree/main/examples.
 Traps:
 
 - `matches`, `not_matches`, and a pty `expect:` are Go regular expressions. Escape `[`, `(`, `.`, and `?` when you mean them literally. Write them in single quotes so YAML keeps the backslashes.
-- A `file:` assert takes one of `exists`, `contains`, `not_contains`, `equals`, `equals_file`, `json`, `snapshot`, or `executable` (`ATG2104`). Use one assert step for each.
+- A `file:` assert takes the `stdout:` matchers plus `exists`, `executable`, `equals_file`, and the size bounds. `contains`, `not_contains`, `matches`, and `not_matches` combine, and `exists` and `executable` combine with them. Any other content matcher (`equals`, `json`, `snapshot`, ...) stands alone (`ATG2104`). A file is compared as written: `equals` and the text matchers do not normalize CRLF or a trailing newline.
 - `empty: false` asserts the stream is not empty.
 - A list under `contains` is one matcher: every element must be present.

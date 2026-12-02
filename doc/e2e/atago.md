@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-97 suites · 766 scenarios
+98 suites · 772 scenarios
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
   - [a single-quoted JSON argument survives tokenization](#scenario-a-single-quoted-json-argument-survives-tokenization)
@@ -313,6 +313,13 @@
   - [an ordinary difference keeps its plain form](#scenario-an-ordinary-difference-keeps-its-plain-form)
   - [the byte-exact matchers expand ${name} like every other matcher](#scenario-the-byte-exact-matchers-expand-name-like-every-other-matcher)
   - [a variable in equals_file is reported as a variable the scenario uses](#scenario-a-variable-in-equals_file-is-reported-as-a-variable-the-scenario-uses)
+- [atago self-hosting / file takes the stream matchers](#atago-self-hosting--file-takes-the-stream-matchers) — 6 scenarios
+  - [the text matchers combine in one file block](#scenario-the-text-matchers-combine-in-one-file-block)
+  - [line, empty, and not_equals read the file as written](#scenario-line-empty-and-not_equals-read-the-file-as-written)
+  - [the line relations and yaml apply to a file](#scenario-the-line-relations-and-yaml-apply-to-a-file)
+  - [matches counts its occurrences in a file](#scenario-matches-counts-its-occurrences-in-a-file)
+  - [a file matcher that does not hold fails the inner run](#scenario-a-file-matcher-that-does-not-hold-fails-the-inner-run)
+  - [two whole-content matchers on one file are refused](#scenario-two-whole-content-matchers-on-one-file-are-refused)
 - [atago self-hosting / fixture from (copy committed testdata)](#atago-self-hosting--fixture-from-copy-committed-testdata) — 2 scenarios
   - [a committed binary blob is copied verbatim into the workdir](#scenario-a-committed-binary-blob-is-copied-verbatim-into-the-workdir)
   - [copying from a missing source errors the scenario](#scenario-copying-from-a-missing-source-errors-the-scenario)
@@ -474,7 +481,7 @@
   - [an empty-matching scrub rule is rejected](#scenario-an-empty-matching-scrub-rule-is-rejected)
   - [matchers of one assert that contradict each other are rejected](#scenario-matchers-of-one-assert-that-contradict-each-other-are-rejected)
   - [a file assertion with no matcher names the size bounds too](#scenario-a-file-assertion-with-no-matcher-names-the-size-bounds-too)
-  - [a file assertion with two content matchers still names only those](#scenario-a-file-assertion-with-two-content-matchers-still-names-only-those)
+  - [a file assertion with two whole-content matchers names them](#scenario-a-file-assertion-with-two-whole-content-matchers-names-them)
   - [a list written where one value belongs names the key and the shape](#scenario-a-list-written-where-one-value-belongs-names-the-key-and-the-shape)
   - [of several unknown keys the first one written is reported](#scenario-of-several-unknown-keys-the-first-one-written-is-reported)
   - [a mapping written where text belongs names the key too](#scenario-a-mapping-written-where-text-belongs-names-the-key-too)
@@ -7676,6 +7683,142 @@ ${atago} manifest vars.atago.yaml
 - exit code is `0`
 - stdout contains `"reference"`
 
+## atago self-hosting / file takes the stream matchers
+Source: `test/e2e/atago/file_matchers.atago.yaml`
+### Scenario: the text matchers combine in one file block
+#### Given
+- Fixture file `out.txt` is created.
+
+#### Inputs
+_Fixture `out.txt`:_
+```text
+alpha
+beta 42
+```
+#### Then
+- file `out.txt` exists, contains `alpha`, does not contain `gamma`, matches `/beta [0-9]+/`, does not match `/^gamma/`
+
+#### Generated artifacts
+- `out.txt`
+
+### Scenario: line, empty, and not_equals read the file as written
+#### Given
+- Fixture file `out.txt` is created.
+- Fixture file `blank.txt` is created.
+
+#### Inputs
+_Fixture `out.txt`:_
+```text
+alpha
+beta
+```
+_Fixture `blank.txt`:_
+```text
+  
+```
+#### Then
+- file `out.txt` line `2` equals exact bytes
+- file `out.txt` line `1` matches `/^alp/`
+- file `out.txt` does not equal exact bytes
+- file `blank.txt` is empty
+- file `out.txt` is not empty
+
+### Scenario: the line relations and yaml apply to a file
+#### Given
+- Fixture file `list.txt` is created.
+- Fixture file `conf.yaml` is created.
+
+#### Inputs
+_Fixture `list.txt`:_
+```text
+b
+a
+c
+```
+_Fixture `conf.yaml`:_
+```text
+name: demo
+replicas: 3
+```
+#### Then
+- file `list.txt` has the same lines as the reference, in any order
+- file `list.txt` has only lines the reference also has
+- file `conf.yaml` YAML at `$.name` equals `demo`; YAML at `$.replicas` is `>= 2`
+
+### Scenario: matches counts its occurrences in a file
+#### Given
+- Fixture file `log.txt` is created.
+
+#### Inputs
+_Fixture `log.txt`:_
+```text
+warn: a
+warn: b
+info: c
+```
+#### Then
+- file `log.txt` matches `/warn: /` exactly 2 times
+
+### Scenario: a file matcher that does not hold fails the inner run
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: matches fails
+    steps:
+      - fixture:
+          file: out.txt
+          content: "alpha\n"
+      - assert:
+          file:
+            path: out.txt
+            contains: alpha
+            matches: '^beta'
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `regexp /^beta/ did not match file "out.txt"`
+
+### Scenario: two whole-content matchers on one file are refused
+#### Given
+- Fixture file `inner.atago.yaml` is created.
+
+#### Inputs
+_Fixture `inner.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: refused
+    steps:
+      - fixture:
+          file: out.txt
+          content: "alpha\n"
+      - assert:
+          file:
+            path: out.txt
+            equals: "alpha\n"
+            empty: false
+```
+#### When
+```shell
+${atago} run inner.atago.yaml
+```
+#### Then
+- exit code is `2`
+- stderr contains `ATG2104`
+
 ## atago self-hosting / fixture from (copy committed testdata)
 Source: `test/e2e/atago/fixture_from.atago.yaml`
 ### Scenario: a committed binary blob is copied verbatim into the workdir
@@ -10660,9 +10803,9 @@ ${atago} run bad.atago.yaml
 ```
 #### Then
 - exit code is `2`
-- stderr contains `must set one of exists/contains/not_contains/executable/equals/equals_file/json/snapshot/size/min_size/max_size`
+- stderr contains `assert.file: must set one of exists/executable/`, `/equals_file/size/min_size/max_size`
 
-### Scenario: a file assertion with two content matchers still names only those
+### Scenario: a file assertion with two whole-content matchers names them
 #### Given
 - Fixture file `bad.atago.yaml` is created.
 
@@ -10675,7 +10818,7 @@ scenarios:
   - name: a
     steps:
       - run: {command: echo}
-      - assert: {file: {path: out.txt, exists: true, snapshot: s.txt}}
+      - assert: {file: {path: out.txt, exists: true, equals: x, snapshot: s.txt}}
 ```
 #### When
 ```shell
@@ -10683,7 +10826,7 @@ ${atago} run bad.atago.yaml
 ```
 #### Then
 - exit code is `2`
-- stderr contains `must set exactly one of exists/contains/not_contains/executable/equals/equals_file/json/snapshot`
+- stderr contains `ATG2104`, `equals/snapshot cannot be combined with another content matcher`
 
 ### Scenario: a list written where one value belongs names the key and the shape
 #### Given

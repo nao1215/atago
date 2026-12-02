@@ -31,6 +31,33 @@ scenarios:
               - Alice
               - Bob
 
+  - name: one file block takes several matchers, all of which must hold
+    steps:
+      - fixture:
+          file: demo.yaml
+          content: |
+            # generated
+            name: demo
+            version: 3
+      # A file takes the stdout matchers. The text matchers combine, exists
+      # combines with them, and line narrows the matchers to one line.
+      - assert:
+          file:
+            path: demo.yaml
+            exists: true
+            contains: "name: demo"
+            not_contains: TODO
+            matches: '(?m)^version: [0-9]+$'
+      - assert:
+          file:
+            path: demo.yaml
+            line: 1
+            equals: "# generated"
+      - assert:
+          file:
+            path: demo.yaml
+            yaml: {path: $.version, equals: 3}
+
   - name: byte-exact content matchers for round-trip and idempotence tests
     steps:
       - fixture:

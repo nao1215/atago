@@ -5965,7 +5965,7 @@
       }
     },
     "file": {
-      "description": "A file assertion: one content matcher and any of the size bounds, which compose (`{exists: true, size: 0}`, `{min_size: 1, max_size: 4096}`). At least one matcher is required here; the loader additionally rejects two content matchers on one assert (ATG2104).",
+      "description": "A file assertion. The content matchers are the stream matchers, applied to the file as written (no CRLF or trailing-newline normalization for equals/not_equals/contains/not_contains/matches/not_matches): the text matchers contains/not_contains/matches/not_matches combine, and every other content matcher (equals, not_equals, empty, permutation_of, subset_of, json, yaml, json_lines, snapshot, equals_file) stands alone (the loader rejects a second one, ATG2104). `exists` and `executable` combine with a content matcher, and the size bounds compose with everything (`{exists: true, size: 0}`, `{executable: true, contains: \"#!/bin/sh\"}`, `{min_size: 1, max_size: 4096}`).",
       "type": "object",
       "required": [
         "path"
@@ -6036,6 +6036,41 @@
           "required": [
             "json_lines"
           ]
+        },
+        {
+          "required": [
+            "matches"
+          ]
+        },
+        {
+          "required": [
+            "not_matches"
+          ]
+        },
+        {
+          "required": [
+            "empty"
+          ]
+        },
+        {
+          "required": [
+            "not_equals"
+          ]
+        },
+        {
+          "required": [
+            "permutation_of"
+          ]
+        },
+        {
+          "required": [
+            "subset_of"
+          ]
+        },
+        {
+          "required": [
+            "yaml"
+          ]
         }
       ],
       "properties": {
@@ -6048,20 +6083,25 @@
           "minLength": 1,
           "description": "The file under test, resolved against the scenario workdir when relative (confined to it)."
         },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based line selector: applies the content matchers to that single line of the file instead of the whole file. Not itself a matcher; does not compose with json/yaml/snapshot/json_lines/equals_file."
+        },
         "count": {
           "type": "integer",
           "minimum": 0,
-          "description": "Exact number of times the `contains` substring next to it occurs in the file (#396). Occurrences are non-overlapping."
+          "description": "Exact number of times the `contains` substring or `matches` regexp next to it occurs in the file (#396). Occurrences are non-overlapping."
         },
         "min_count": {
           "type": "integer",
           "minimum": 0,
-          "description": "Lower bound on how many times the `contains` substring occurs in the file (#396)."
+          "description": "Lower bound on how many times the `contains` substring or `matches` regexp occurs in the file (#396)."
         },
         "max_count": {
           "type": "integer",
           "minimum": 0,
-          "description": "Upper bound on how many times the `contains` substring occurs in the file (#396)."
+          "description": "Upper bound on how many times the `contains` substring or `matches` regexp occurs in the file (#396)."
         },
         "size": {
           "type": "integer",
@@ -6090,6 +6130,26 @@
           "$ref": "#/$defs/stringOrList",
           "description": "Requires every listed substring to be absent from the file content."
         },
+        "matches": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the file content (as written) to match this Go (RE2) regular expression. Combines with contains/not_contains/not_matches."
+        },
+        "not_matches": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the file content (as written) NOT to match this Go (RE2) regular expression."
+        },
+        "empty": {
+          "type": "boolean",
+          "description": "Asserts the file content is empty (`true`) or non-empty (`false`); as on a stream, whitespace-only content counts as empty. Use `size: 0` for exactly zero bytes."
+        },
         "executable": {
           "type": "boolean",
           "description": "Asserts whether the file has an executable bit set (POSIX). A directory fails: every directory carries the execute bit, which means \"can be entered\", not \"is a program\"."
@@ -6101,6 +6161,30 @@
             "boolean"
           ],
           "description": "Byte-exact content match against an inline literal (no CRLF/newline normalization)."
+        },
+        "not_equals": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the file content NOT to equal this literal byte-exactly (no CRLF/newline normalization)."
+        },
+        "permutation_of": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires the file to have the SAME LINES as this reference, in any order, compared as a multiset exactly as on a stream (#658)."
+        },
+        "subset_of": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Requires every LINE of the file to appear in this reference, compared as a multiset exactly as on a stream (#658)."
         },
         "equals_file": {
           "type": [
@@ -6114,6 +6198,10 @@
         "json": {
           "$ref": "#/$defs/jsonChecks",
           "description": "Parses the file as JSON and applies one JSONPath check, or a list of checks that must all hold."
+        },
+        "yaml": {
+          "$ref": "#/$defs/jsonChecks",
+          "description": "Parses the file as YAML and applies one JSONPath check, or a list of checks that must all hold."
         },
         "snapshot": {
           "type": [

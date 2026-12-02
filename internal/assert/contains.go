@@ -34,17 +34,18 @@ func firstPresent(got string, subs spec.StringList) (sub string, idx int, ok boo
 
 // fileContainsDesc renders the file assertion label, mirroring containsDesc but
 // with the file path in the subject.
-func fileContainsDesc(pathLabel string, subs spec.StringList, want bool) string {
+// where is the quoted path, followed by the selected line when there is one.
+func fileContainsDesc(where string, subs spec.StringList, want bool) string {
 	if len(subs) == 1 {
 		if want {
-			return fmt.Sprintf("assert file %q contains %q", pathLabel, subs[0])
+			return fmt.Sprintf("assert file %s contains %q", where, subs[0])
 		}
-		return fmt.Sprintf("assert file %q does not contain %q", pathLabel, subs[0])
+		return fmt.Sprintf("assert file %s does not contain %q", where, subs[0])
 	}
 	if want {
-		return fmt.Sprintf("assert file %q contains all of %s", pathLabel, subs.Quoted())
+		return fmt.Sprintf("assert file %s contains all of %s", where, subs.Quoted())
 	}
-	return fmt.Sprintf("assert file %q contains none of %s", pathLabel, subs.Quoted())
+	return fmt.Sprintf("assert file %s contains none of %s", where, subs.Quoted())
 }
 
 // elementLabel returns "" for a single-element matcher (so the failure text is

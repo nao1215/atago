@@ -404,32 +404,54 @@ func (l *StringList) UnmarshalYAML(node *yaml.Node) error {
 
 // FileAssert checks a generated file.
 //
-// Equals and EqualsFile are byte-exact content matchers for round-trip and
-// idempotence tests (#155): Equals compares the file's bytes to an inline
-// literal, EqualsFile compares two runtime-produced files to each other. Unlike
-// the stdout `equals` matcher, neither normalizes CRLF or a trailing newline —
-// the point is to prove two files are byte-identical (matching the `dir`
-// snapshot hashing semantics), which `cmp` cannot express portably.
+// The content matchers are the stream matchers (line, empty, contains,
+// not_contains, matches, not_matches, equals, not_equals, permutation_of,
+// subset_of, json_lines, json, yaml, snapshot, and the count bounds), applied
+// to the file's bytes; Stream projects them onto a StreamAssert so the loader
+// and the describers share the stream rules. As on a stream, the text matchers
+// (contains/not_contains/matches/not_matches) combine and the others stand
+// alone. exists and executable are attributes rather than content, so they
+// combine with a content matcher; the size bounds compose with everything.
+//
+// A file is compared as written: equals, not_equals, contains, not_contains,
+// matches, and not_matches see the bytes without the CRLF or trailing-newline
+// normalization the stream matchers apply. Equals and EqualsFile are therefore
+// byte-exact content matchers for round-trip and idempotence tests (#155):
+// Equals compares the file's bytes to an inline literal, EqualsFile compares
+// two runtime-produced files to each other — the point is to prove two files
+// are byte-identical (matching the `dir` snapshot hashing semantics), which
+// `cmp` cannot express portably. The line relations (permutation_of,
+// subset_of) split lines exactly as they do on a stream.
 type FileAssert struct {
 	JSONLines *JSONLinesAssert `yaml:"json_lines,omitempty"`
 	Path      string           `yaml:"path"`
 	// Exists asserts a FILE is (or is not) at the path. A directory there fails
 	// either way and points at DirAssert: counting one as a file let a tool that
 	// produced a directory satisfy the assertion meant to catch exactly that.
-	Exists      *bool      `yaml:"exists,omitempty"`
+	Exists *bool `yaml:"exists,omitempty"`
+	// Line narrows the content matchers to one 1-based line of the file, as on
+	// a stream.
+	Line        *int       `yaml:"line,omitempty"`
+	Empty       *bool      `yaml:"empty,omitempty"`
 	Contains    StringList `yaml:"contains,omitempty"`
 	NotContains StringList `yaml:"not_contains,omitempty"`
+	Matches     *string    `yaml:"matches,omitempty"`
+	NotMatches  *string    `yaml:"not_matches,omitempty"`
 	// Executable asserts the POSIX execute bit. A directory fails: every
 	// directory has that bit, and it means "can be entered", not "is a program".
-	Executable *bool      `yaml:"executable,omitempty"`
-	Equals     *string    `yaml:"equals,omitempty"`
-	EqualsFile *string    `yaml:"equals_file,omitempty"`
-	JSON       JSONChecks `yaml:"json,omitempty"`
-	Snapshot   string     `yaml:"snapshot,omitempty"`
+	Executable    *bool      `yaml:"executable,omitempty"`
+	Equals        *string    `yaml:"equals,omitempty"`
+	NotEquals     *string    `yaml:"not_equals,omitempty"`
+	PermutationOf *string    `yaml:"permutation_of,omitempty"`
+	SubsetOf      *string    `yaml:"subset_of,omitempty"`
+	EqualsFile    *string    `yaml:"equals_file,omitempty"`
+	JSON          JSONChecks `yaml:"json,omitempty"`
+	YAML          JSONChecks `yaml:"yaml,omitempty"`
+	Snapshot      string     `yaml:"snapshot,omitempty"`
 
-	// Count, MinCount, and MaxCount bound how many times the `contains` matcher
-	// next to them occurs in the file (#396), with the same meaning they have on
-	// a StreamAssert.
+	// Count, MinCount, and MaxCount bound how many times the `contains` or
+	// `matches` matcher next to them occurs in the file (#396), with the same
+	// meaning they have on a StreamAssert.
 	Count    *int `yaml:"count,omitempty"`
 	MinCount *int `yaml:"min_count,omitempty"`
 	MaxCount *int `yaml:"max_count,omitempty"`
@@ -452,6 +474,26 @@ type FileAssert struct {
 	Text *bool `yaml:"text,omitempty"`
 }
 
+// Stream projects the file's content matchers onto a StreamAssert: the same
+// keys, so the stream rules for which matchers combine, the regexp and count
+// checks, and the matcher phrasing apply to a file without a copy of each.
+// equals_file, exists, executable, and the size bounds are the file's own and
+// are not part of it.
+func (f *FileAssert) Stream() *StreamAssert {
+	if f == nil {
+		return nil
+	}
+	return &StreamAssert{
+		JSONLines: f.JSONLines, Line: f.Line, Empty: f.Empty,
+		Contains: f.Contains, NotContains: f.NotContains,
+		Matches: f.Matches, NotMatches: f.NotMatches,
+		Equals: f.Equals, NotEquals: f.NotEquals,
+		PermutationOf: f.PermutationOf, SubsetOf: f.SubsetOf,
+		JSON: f.JSON, YAML: f.YAML, Snapshot: f.Snapshot,
+		Count: f.Count, MinCount: f.MinCount, MaxCount: f.MaxCount,
+	}
+}
+
 // HasCount reports whether any occurrence-count bound is set (#396).
 func (f *FileAssert) HasCount() bool {
 	return f != nil && (f.Count != nil || f.MinCount != nil || f.MaxCount != nil)
@@ -462,16 +504,19 @@ func (f *FileAssert) HasSize() bool {
 	return f != nil && (f.Size != nil || f.MinSize != nil || f.MaxSize != nil)
 }
 
-// HasContentMatcher reports whether the assert sets one of the mutually
-// exclusive content matchers, as opposed to only the size bounds that compose
-// with them (#397).
+// HasContentMatcher reports whether the assert sets a matcher other than the
+// size bounds that compose with them (#397).
 func (f *FileAssert) HasContentMatcher() bool {
 	if f == nil {
 		return false
 	}
-	return f.Exists != nil || f.Contains != nil || f.NotContains != nil ||
-		f.Executable != nil || f.Equals != nil || f.EqualsFile != nil ||
-		f.JSONLines != nil || len(f.JSON) > 0 || f.Snapshot != ""
+	return f.Exists != nil || f.Executable != nil || f.EqualsFile != nil || f.HasStreamMatcher()
+}
+
+// HasStreamMatcher reports whether the assert sets one of the content
+// matchers it shares with a stream.
+func (f *FileAssert) HasStreamMatcher() bool {
+	return f != nil && len(f.Stream().SetMatchers()) > 0
 }
 
 // JSONAssert matches a value selected by a JSONPath. One matcher.

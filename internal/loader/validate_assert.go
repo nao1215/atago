@@ -285,15 +285,16 @@ func requireOneOf(add addFunc, where, satisfied, exclusive string, n int) {
 	}
 }
 
-// fileContentMatchers are the file assert's mutually exclusive content matchers:
-// each makes its own claim about the bytes, so two of them on one assert is an
-// authoring mistake.
-const fileContentMatchers = "exists/contains/not_contains/executable/equals/equals_file/json/snapshot/json_lines"
+// fileMatchers names every matcher a file assert may set, in the order the
+// diagnostic reads them out: the attributes, the content matchers it shares with
+// a stream, its own equals_file, and the size bounds.
+const fileMatchers = "exists/executable/" + streamMatcherList + "/equals_file/size/min_size/max_size"
 
-// fileSizeMatchers are the file assert's size bounds. They compose with a
-// content matcher and stand alone (#397), so they satisfy the at-least-one rule
-// without joining the exclusive family.
-const fileSizeMatchers = "size/min_size/max_size"
+// fileWholeContent are the content matchers that pin the whole file, so each
+// is used on its own; the stream's whole-stream matchers plus equals_file.
+func fileWholeContent(m string) bool {
+	return streamExclusiveMatchers[m] || m == "equals_file"
+}
 
 func validateFile(add addFunc, where string, f *spec.FileAssert) {
 	if f.Path == "" {
@@ -303,45 +304,39 @@ func validateFile(add addFunc, where string, f *spec.FileAssert) {
 	if f.Text != nil {
 		add(diag.KeyNotHere, "%s: text is only valid in a store source, not an assertion", where)
 	}
-	n := 0
-	if f.Exists != nil {
-		n++
-	}
-	if f.Contains != nil {
-		n++
-		validateStringList(add, where, "contains", f.Contains)
-	}
-	if f.NotContains != nil {
-		n++
-		validateStringList(add, where, "not_contains", f.NotContains)
-	}
-	if f.Executable != nil {
-		n++
-	}
-	if f.Equals != nil {
-		n++
-	}
+	s := f.Stream()
+	content := s.SetMatchers()
 	if f.EqualsFile != nil {
-		n++
+		content = append(content, "equals_file")
 		if *f.EqualsFile == "" {
 			add(diag.EmptyValue, "%s.equals_file must not be empty", where)
 		}
 	}
-	if f.JSONLines != nil {
-		n++
-		validateJSONLines(add, where+".json_lines", f.JSONLines)
+
+	// Something has to be checked. The size family composes with the rest and
+	// can also stand alone (#397): "the failed run left a zero-byte file" is a
+	// complete claim.
+	if len(content) == 0 && f.Exists == nil && f.Executable == nil && !f.HasSize() {
+		add(diag.ChooseExactlyOne, "%s: must set one of %s", where, fileMatchers)
 	}
-	if len(f.JSON) > 0 {
-		n++
-		validateJSONChecks(add, where+".json", f.JSON)
+	// As on a stream, the text matchers combine and a matcher that pins the
+	// whole content stands alone.
+	var whole []string
+	for _, m := range content {
+		if fileWholeContent(m) {
+			whole = append(whole, m)
+		}
 	}
-	if f.Snapshot != "" {
-		n++
+	if len(whole) > 0 && len(content) > 1 {
+		add(diag.ChooseExactlyOne, "%s: %s cannot be combined with another content matcher (only contains/not_contains/matches/not_matches may be combined)", where, strings.Join(whole, "/"))
+	}
+	// An absent file has no content, no mode, and no size to check.
+	if f.Exists != nil && !*f.Exists && (len(content) > 0 || f.Executable != nil) {
+		add(diag.ChooseExactlyOne, "%s: exists: false cannot be combined with another matcher — an absent file has nothing else to check", where)
 	}
 
-	// The size family composes with the content matchers and can also stand
-	// alone (#397): "the failed run left a zero-byte file" is a complete claim.
-	// So it satisfies the at-least-one rule without joining the one-of family.
+	validateFileMatcherValues(add, where, f)
+
 	if f.HasSize() {
 		validateSizeBounds(add, where, f.Size, f.MinSize, f.MaxSize)
 		// A size bound has to stat a regular file; `exists: false` demands there
@@ -353,23 +348,54 @@ func validateFile(add addFunc, where string, f *spec.FileAssert) {
 		if f.Snapshot != "" {
 			add(diag.ExclusiveKeys, "%s: size/min_size/max_size cannot be combined with snapshot — a snapshot already pins every byte", where)
 		}
-		if n > 1 {
-			add(diag.ChooseExactlyOne, "%s: must set exactly one of %s", where, fileContentMatchers)
-		}
-	} else {
-		requireOneOf(add, where, strings.TrimSuffix(fileContentMatchers, "/json_lines")+"/"+fileSizeMatchers+"/json_lines", fileContentMatchers, n)
 	}
 
-	// A count bound counts the single `contains` substring (#396). A file assert
-	// has no `matches`, so contains is the only countable matcher here.
+	// A count bound counts the single `contains` substring or `matches`
+	// pattern (#396), with the stream's rules.
 	if f.HasCount() {
-		validateCountBounds(add, where, f.Count, f.MinCount, f.MaxCount)
-		switch {
-		case f.Contains == nil:
-			add(diag.KeyNeedsAnother, "%s: count/min_count/max_count need a contains matcher to count", where)
-		case len(f.Contains) > 1:
-			add(diag.ExclusiveKeys, "%s: count applies to one substring; contains lists %d (write one assert per substring)", where, len(f.Contains))
-		}
+		validateStreamCount(add, where, s, content)
+	}
+
+	if f.Line != nil {
+		validateFileLine(add, where, f, len(content) > 0)
+	}
+}
+
+// validateFileMatcherValues checks the value each content matcher of a file
+// assertion is given, as validateStream does for a stream.
+func validateFileMatcherValues(add addFunc, where string, f *spec.FileAssert) {
+	validateJSONLines(add, where+".json_lines", f.JSONLines)
+	validateJSONChecks(add, where+".json", f.JSON)
+	validateJSONChecks(add, where+".yaml", f.YAML)
+	if f.Matches != nil {
+		validateRegexp(add, where, "matches", *f.Matches)
+	}
+	if f.NotMatches != nil {
+		validateRegexp(add, where, "not_matches", *f.NotMatches)
+	}
+	validateLineRelation(add, where, "permutation_of", f.PermutationOf)
+	validateLineRelation(add, where, "subset_of", f.SubsetOf)
+	validateStringList(add, where, "contains", f.Contains)
+	validateStringList(add, where, "not_contains", f.NotContains)
+	validateContainsOverlap(add, where, f.Contains, f.NotContains)
+	if f.Matches != nil && f.NotMatches != nil && *f.Matches == *f.NotMatches {
+		add(diag.ExclusiveKeys, "%s: matches and not_matches are the same pattern %q, so no content can satisfy both", where, *f.Matches)
+	}
+}
+
+// validateFileLine checks a file assertion's line selector.
+func validateFileLine(add addFunc, where string, f *spec.FileAssert, hasContent bool) {
+	if *f.Line < 1 {
+		add(diag.OutOfRange, "%s.line must be >= 1 (got %d)", where, *f.Line)
+	}
+	// line narrows the content to one line, so it only composes with the
+	// matchers that read text — json/yaml/snapshot and a whole-file
+	// comparison read the whole document.
+	if f.JSONLines != nil || len(f.JSON) > 0 || len(f.YAML) > 0 || f.Snapshot != "" || f.EqualsFile != nil {
+		add(diag.ExclusiveKeys, "%s.line cannot be combined with json/yaml/snapshot/equals_file (use contains/matches/equals/empty)", where)
+	}
+	if !hasContent {
+		add(diag.KeyNeedsAnother, "%s.line selects a line for a content matcher, but none is set", where)
 	}
 }
 

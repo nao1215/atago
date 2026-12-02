@@ -129,6 +129,7 @@ var docgenFileStyle = assertdesc.FileStyle{
 	Snapshot:   code,
 	Checked:    func(path string) string { return code(path) + " is checked" },
 	ExactBytes: "equals exact bytes",
+	Stream:     docgenStreamStyle,
 }
 
 var docgenHeaderStyle = assertdesc.HeaderStyle{

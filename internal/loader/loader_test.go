@@ -1199,10 +1199,19 @@ func TestBugHunt_Rejections(t *testing.T) {
 
 		// ---- validateFile ----
 		{"file path required", specSteps("assert: {file: {exists: true}}"), "file.path is required"},
-		{"file no matcher", specSteps("assert: {file: {path: out.txt}}"), "must set one of exists/contains/not_contains/executable/equals/equals_file/json/snapshot/size/min_size/max_size"},
-		{"file two matchers", specSteps("assert: {file: {path: out.txt, exists: true, snapshot: s}}"), "must set exactly one of exists/contains/not_contains/executable/equals/equals_file/json/snapshot"},
+		{"file no matcher", specSteps("assert: {file: {path: out.txt}}"), "must set one of exists/executable/empty/contains/not_contains/matches/not_matches/equals/not_equals/permutation_of/subset_of/json_lines/json/yaml/snapshot/equals_file/size/min_size/max_size"},
+		{"file two whole-content matchers", specSteps("assert: {file: {path: out.txt, equals: x, snapshot: s}}"), "cannot be combined with another content matcher"},
+		{"file whole-content matcher with a text matcher", specSteps("assert: {file: {path: out.txt, json: {path: $.a, exists: true}, contains: a}}"), "cannot be combined with another content matcher"},
+		{"file exists false with content", specSteps("assert: {file: {path: out.txt, exists: false, contains: a}}"), "exists: false cannot be combined"},
+		{"file exists false with executable", specSteps("assert: {file: {path: out.txt, exists: false, executable: true}}"), "exists: false cannot be combined"},
+		{"file line without a content matcher", specSteps("assert: {file: {path: out.txt, exists: true, line: 1}}"), "line selects a line for a content matcher"},
+		{"file line with json", specSteps("assert: {file: {path: out.txt, line: 1, json: {path: $.a, exists: true}}}"), "line cannot be combined with json/yaml/snapshot/equals_file"},
+		{"file line zero", specSteps("assert: {file: {path: out.txt, line: 0, contains: a}}"), "line must be >= 1"},
+		{"file bad matches", specSteps("assert: {file: {path: out.txt, matches: \"(\"}}"), "not a valid"},
+		{"file matches equals not_matches", specSteps("assert: {file: {path: out.txt, matches: a, not_matches: a}}"), "same pattern"},
+		{"file empty permutation_of", specSteps("assert: {file: {path: out.txt, permutation_of: \"\"}}"), "compares against no lines"},
 		{"file not_contains empty", specSteps("assert: {file: {path: out.txt, not_contains: []}}"), "not_contains must not be empty"},
-		{"file equals and equals_file exclusive", specSteps("assert: {file: {path: out.txt, equals: x, equals_file: in.txt}}"), "must set exactly one of exists/contains/not_contains/executable/equals/equals_file/json/snapshot"},
+		{"file equals and equals_file exclusive", specSteps("assert: {file: {path: out.txt, equals: x, equals_file: in.txt}}"), "cannot be combined with another content matcher"},
 		{"file equals_file empty", specSteps("assert: {file: {path: out.txt, equals_file: \"\"}}"), "equals_file must not be empty"},
 
 		// ---- occurrence counts (#396) ----
@@ -1213,7 +1222,7 @@ func TestBugHunt_Rejections(t *testing.T) {
 		{"stream count negative", specSteps("assert: {stdout: {contains: a, count: -1}}"), "count must be >= 0"},
 		{"stream count unsatisfiable range", specSteps("assert: {stdout: {contains: a, min_count: 3, max_count: 2}}"), "greater than max_count"},
 		{"stream count with snapshot", specSteps("assert: {stdout: {snapshot: s.txt, count: 1}}"), "cannot be combined with snapshot"},
-		{"file count without contains", specSteps("assert: {file: {path: out.txt, exists: true, count: 1}}"), "need a contains matcher to count"},
+		{"file count without contains", specSteps("assert: {file: {path: out.txt, exists: true, count: 1}}"), "need a contains or matches matcher to count"},
 		{"file count with a contains list", specSteps("assert: {file: {path: out.txt, contains: [a, b], count: 1}}"), "count applies to one substring"},
 
 		// ---- file size bounds (#397) ----
@@ -1222,7 +1231,7 @@ func TestBugHunt_Rejections(t *testing.T) {
 		{"file size unsatisfiable range", specSteps("assert: {file: {path: out.txt, min_size: 9, max_size: 2}}"), "greater than max_size"},
 		{"file size with snapshot", specSteps("assert: {file: {path: out.txt, snapshot: s.txt, size: 3}}"), "cannot be combined with snapshot"},
 		{"file size with exists false", specSteps("assert: {file: {path: out.txt, exists: false, size: 0}}"), "an absent file has no size"},
-		{"file size with two content matchers", specSteps("assert: {file: {path: out.txt, exists: true, contains: a, size: 3}}"), "must set exactly one of exists/contains"},
+		{"file size with two content matchers", specSteps("assert: {file: {path: out.txt, equals: a, contains: a, size: 3}}"), "cannot be combined with another content matcher"},
 		// ---- deterministic (#398) ----
 		{"deterministic runs below two", specSteps("run: {command: echo hi, deterministic: {runs: 1}}"), "must be at least 2"},
 		{"deterministic runs above the cap", specSteps("run: {command: echo hi, deterministic: {runs: 99}}"), "capped at 10"},

@@ -211,6 +211,14 @@ func WalkAssertStrings(a *Assert, visit func(string) string) *Assert {
 		fc.EqualsFile = walkPtr(a.File.EqualsFile, visit)
 		fc.JSONLines = walkJSONLines(a.File.JSONLines, visit)
 		fc.JSON = walkJSONChecks(a.File.JSON, visit)
+		// The matchers a file shares with a stream take references the way
+		// they do on a stream.
+		fc.Matches = walkPtr(a.File.Matches, visit)
+		fc.NotMatches = walkPtr(a.File.NotMatches, visit)
+		fc.NotEquals = walkPtr(a.File.NotEquals, visit)
+		fc.PermutationOf = walkPtr(a.File.PermutationOf, visit)
+		fc.SubsetOf = walkPtr(a.File.SubsetOf, visit)
+		fc.YAML = walkJSONChecks(a.File.YAML, visit)
 		c.File = &fc
 	}
 	c.Header = walkHeaderMatch(a.Header, visit)

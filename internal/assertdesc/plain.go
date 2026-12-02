@@ -179,6 +179,7 @@ var plainFileStyle = FileStyle{
 	Snapshot:   func(s string) string { return s },
 	Checked:    func(path string) string { return path },
 	ExactBytes: "equals exact bytes",
+	Stream:     plainStreamStyle,
 }
 
 var plainHeaderStyle = HeaderStyle{

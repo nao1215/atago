@@ -10,6 +10,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ### New Features
 
 - Rename a spec key without breaking existing specs: a renamed key keeps its old spelling as a deprecated alias that reads into the same field, so results and exit codes stay the same. Each place a spec or directory manifest writes a deprecated key prints `file:line:col: warning: ATG2109: "old" is deprecated; use "new" instead` on stderr, once per place. It is a warning only and never fails a run, including under `--ci`. The JSON report lists it under a new `warnings` array, `gha` adds a `::warning` annotation on the line, `tap` adds a `#` comment, and `junit` adds it to the suite's `system-err`. Writing the old and the new key in one block is refused with ATG2103. No key is deprecated yet. A deprecated key keeps working at least until v1.0.0.
+- Use the `stdout` matchers on a `file:` assertion: `matches`, `not_matches`, `empty`, `line`, `not_equals`, `permutation_of`, `subset_of`, and `yaml` join the matchers files already had, and `count` can bound a `matches`. One `file:` block can now set several matchers, which all have to hold: `contains`, `not_contains`, `matches`, and `not_matches` combine, and `exists` and `executable` combine with a content matcher. Before, a second matcher was refused with ATG2104. A file is still compared as written: `equals`, `not_equals`, and the text matchers do not normalize CRLF or a trailing newline.
 
 ## [0.30.0] - 2026-12-02
 

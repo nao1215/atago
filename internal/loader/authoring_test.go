@@ -476,9 +476,10 @@ scenarios:
 var fileAssertNonMatchers = map[string]string{
 	"path":      "names the file under test",
 	"text":      "store-only selector, refused in an assertion",
-	"count":     "qualifies the contains matcher",
-	"min_count": "qualifies the contains matcher",
-	"max_count": "qualifies the contains matcher",
+	"line":      "narrows the content to one line; every matcher still applies",
+	"count":     "qualifies the contains or matches matcher",
+	"min_count": "qualifies the contains or matches matcher",
+	"max_count": "qualifies the contains or matches matcher",
 }
 
 // TestFileAssert_EveryMatcherIsNamedInTheDiagnostic keeps the no-matcher
@@ -491,7 +492,7 @@ var fileAssertNonMatchers = map[string]string{
 func TestFileAssert_EveryMatcherIsNamedInTheDiagnostic(t *testing.T) {
 	t.Parallel()
 	satisfied := map[string]bool{}
-	for _, k := range strings.Split(fileContentMatchers+"/"+fileSizeMatchers, "/") {
+	for _, k := range strings.Split(fileMatchers, "/") {
 		satisfied[k] = true
 	}
 	typ := reflect.TypeOf(spec.FileAssert{})
@@ -506,13 +507,24 @@ func TestFileAssert_EveryMatcherIsNamedInTheDiagnostic(t *testing.T) {
 		if _, ok := fileAssertNonMatchers[name]; ok {
 			continue
 		}
-		t.Errorf("spec.FileAssert has key %q, which is neither named in the no-matcher diagnostic (%s) nor recorded in fileAssertNonMatchers; an author who writes only that key gets a message that does not mention it", name, fileContentMatchers+"/"+fileSizeMatchers)
+		t.Errorf("spec.FileAssert has key %q, which is neither named in the no-matcher diagnostic (%s) nor recorded in fileAssertNonMatchers; an author who writes only that key gets a message that does not mention it", name, fileMatchers)
 	}
-	// The exclusive list is a subset of what satisfies the rule: a key that
-	// competes with others must also be a way to satisfy it.
-	for _, k := range strings.Split(fileContentMatchers, "/") {
-		if !satisfied[k] {
-			t.Errorf("%q is listed as an exclusive content matcher but not as a way to satisfy the at-least-one rule", k)
+	// Every key the file shares with a stream is a stream key: the two
+	// vocabularies are one, and a matcher added to streams has to reach files.
+	streamKeys := map[string]bool{}
+	st := reflect.TypeOf(spec.StreamAssert{})
+	for i := 0; i < st.NumField(); i++ {
+		name, _, _ := strings.Cut(st.Field(i).Tag.Get("yaml"), ",")
+		streamKeys[name] = true
+	}
+	fileKeys := map[string]bool{}
+	for i := 0; i < typ.NumField(); i++ {
+		name, _, _ := strings.Cut(typ.Field(i).Tag.Get("yaml"), ",")
+		fileKeys[name] = true
+	}
+	for k := range streamKeys {
+		if k != "trim" && !fileKeys[k] {
+			t.Errorf("stream matcher %q has no file counterpart; add it to spec.FileAssert and FileAssert.Stream", k)
 		}
 	}
 }
