@@ -19,7 +19,11 @@ On Arch Linux, install the [`atago-bin`](https://aur.archlinux.org/packages/atag
 yay -S atago-bin   # or: paru -S atago-bin
 ```
 
-On Windows, install it with [Scoop](https://scoop.sh/) from the [nao1215 bucket](https://github.com/nao1215/scoop-bucket):
+On Windows, install it with [Scoop](https://scoop.sh/) from the [nao1215 bucket](https://github.com/nao1215/scoop-bucket). atago 0.17.0 to 0.21.0 had a bucket of the same name in the atago repository; if you added that one, remove it first:
+
+```shell
+scoop bucket rm nao1215
+```
 
 ```shell
 scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
@@ -27,12 +31,6 @@ scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
 
 ```shell
 scoop install atago
-```
-
-atago 0.17.0 to 0.21.0 had a bucket of the same name in the atago repository. If you added that one, remove it before adding the new one:
-
-```shell
-scoop bucket rm nao1215
 ```
 
 atago is in the [aqua](https://aquaproj.github.io/) standard registry. Add it to your `aqua.yaml`, then install it:
