@@ -81,6 +81,14 @@ yay -S atago-bin   # or: paru -S atago-bin
 ```
 
 ```shell
+scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
+```
+
+```shell
+scoop install atago
+```
+
+```shell
 aqua g -i nao1215/atago
 aqua i
 ```
