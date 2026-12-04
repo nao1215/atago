@@ -29,6 +29,12 @@ scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
 scoop install atago
 ```
 
+atago 0.17.0 to 0.21.0 had a bucket of the same name in the atago repository. If you added that one, remove it before adding the new one:
+
+```shell
+scoop bucket rm nao1215
+```
+
 atago is in the [aqua](https://aquaproj.github.io/) standard registry. Add it to your `aqua.yaml`, then install it:
 
 ```shell
