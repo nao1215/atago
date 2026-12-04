@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Install atago with go install, Homebrew, the AUR, prebuilt binaries for Linux/macOS/Windows, or the setup-atago GitHub Action, and verify what you download.
+description: Install atago with go install, Homebrew, the AUR, Scoop, prebuilt binaries for Linux/macOS/Windows, or the setup-atago GitHub Action, and verify what you download.
 ---
 
 ```shell
@@ -17,6 +17,20 @@ On Arch Linux, install the [`atago-bin`](https://aur.archlinux.org/packages/atag
 
 ```shell
 yay -S atago-bin   # or: paru -S atago-bin
+```
+
+On Windows, install it with [Scoop](https://scoop.sh/) from the [nao1215 bucket](https://github.com/nao1215/scoop-bucket). atago 0.17.0 to 0.21.0 had a bucket of the same name in the atago repository; if you added that one, remove it first:
+
+```shell
+scoop bucket rm nao1215
+```
+
+```shell
+scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
+```
+
+```shell
+scoop install atago
 ```
 
 atago is in the [aqua](https://aquaproj.github.io/) standard registry. Add it to your `aqua.yaml`, then install it:
