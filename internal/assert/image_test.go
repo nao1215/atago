@@ -9,11 +9,14 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/image/bmp"
 	"golang.org/x/image/tiff"
 
+	"github.com/nao1215/atago/internal/security/securitytest"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -454,5 +457,75 @@ func TestDetectImageFormat(t *testing.T) {
 	got := Check(&spec.Assert{Image: &spec.ImageAssert{Path: "x.svg", Format: "svg"}}, nil, Env{Workdir: dir})
 	if !got.OK {
 		t.Errorf("svg format-only assert should pass: %s", got.Hint)
+	}
+}
+
+// TestCheckImage_RefusesWhatTheWorkdirCannotVouchFor pins the image target to
+// the confinement every other file key has. The path was joined onto the
+// workdir and read with os.ReadFile, so `../`, an absolute host path and a
+// symlink the program under test planted all loaded a host image, and a named
+// pipe at the path blocked the run forever.
+func TestCheckImage_RefusesWhatTheWorkdirCannotVouchFor(t *testing.T) {
+	t.Parallel()
+	outside := t.TempDir()
+	host := writeImage(t, outside, "host.png", makePNG(t, 4, 4, color.RGBA{1, 2, 3, 255}))
+	dir := filepath.Join(outside, "work")
+	if err := os.Mkdir(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tt := range []struct {
+		name  string
+		path  string
+		plant func(t *testing.T)
+		want  string
+	}{
+		{name: "traversal", path: "../host.png", want: "escapes the scenario workdir"},
+		{name: "absolute host path", path: host, want: "escapes the scenario workdir"},
+		{
+			name:  "leaf symlink out of the workdir",
+			path:  "link.png",
+			plant: func(t *testing.T) { t.Helper(); securitytest.Symlink(t, host, filepath.Join(dir, "link.png")) },
+			want:  "symlink",
+		},
+		{
+			name:  "named pipe",
+			path:  "pipe.png",
+			plant: func(t *testing.T) { t.Helper(); securitytest.Mkfifo(t, filepath.Join(dir, "pipe.png")) },
+			want:  "named pipe",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if tt.plant != nil {
+				tt.plant(t)
+			}
+			got := securitytest.Bounded(t, 5*time.Second, "assert.image", func() *CheckResult {
+				return Check(&spec.Assert{Image: &spec.ImageAssert{Path: tt.path, Format: "png"}}, nil, Env{Workdir: dir, SpecDir: dir})
+			})
+			if got.OK {
+				t.Fatal("the image assertion read a file the workdir cannot vouch for")
+			}
+			if msg := got.Hint + " " + got.Actual; !strings.Contains(msg, tt.want) {
+				t.Errorf("failure %q should say %q", msg, tt.want)
+			}
+		})
+	}
+}
+
+// TestCheckImage_SimilarToWorkdirBaselineNamedPipe covers the workdir fallback
+// of similar_to: the baseline the run produced is read from the workdir, and a
+// named pipe there blocked the read the same way the asserted image did.
+func TestCheckImage_SimilarToWorkdirBaselineNamedPipe(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	writeImage(t, dir, "out.png", makePNG(t, 4, 4, color.RGBA{1, 2, 3, 255}))
+	securitytest.Mkfifo(t, filepath.Join(dir, "baseline.png"))
+	got := securitytest.Bounded(t, 5*time.Second, "assert.image.similar_to on a named pipe", func() *CheckResult {
+		return Check(&spec.Assert{Image: &spec.ImageAssert{Path: "out.png", SimilarTo: "baseline.png"}},
+			nil, Env{Workdir: dir, SpecDir: t.TempDir()})
+	})
+	if got.OK {
+		t.Fatal("a named pipe baseline must fail the comparison")
 	}
 }

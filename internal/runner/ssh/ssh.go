@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -20,6 +19,7 @@ import (
 	"golang.org/x/crypto/ssh/knownhosts"
 
 	"github.com/nao1215/atago/internal/diag"
+	"github.com/nao1215/atago/internal/fsread"
 	"github.com/nao1215/atago/internal/runner"
 )
 
@@ -184,7 +184,7 @@ func (w *lockedBuilder) String() string {
 func authMethods(cfg Config) ([]ssh.AuthMethod, error) {
 	var methods []ssh.AuthMethod
 	if cfg.KeyFile != "" {
-		key, err := os.ReadFile(cfg.KeyFile)
+		key, err := fsread.ReadFile(cfg.KeyFile)
 		if err != nil {
 			return nil, diag.StepFileUnusable.Errorf("reading ssh key %q: %w", cfg.KeyFile, err)
 		}

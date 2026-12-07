@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 	"strings"
 
@@ -31,11 +30,7 @@ func extractValue(sp *spec.Store, current *runner.Result, workdir string) (strin
 		}
 		return extractStream(from.Stdout, current.Stdout)
 	case from.File != nil:
-		path, err := security.ResolveWorkdirPath("store.from.file.path", workdir, from.File.Path)
-		if err != nil {
-			return "", fmt.Errorf("store %q: %w", sp.Name, err)
-		}
-		data, err := os.ReadFile(path) // #nosec G304 -- path is the user-declared store source, confined to the workdir
+		data, _, err := security.ReadWorkdirFile("store.from.file.path", workdir, from.File.Path)
 		if err != nil {
 			return "", fmt.Errorf("store %q: %w", sp.Name, err)
 		}

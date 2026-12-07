@@ -9,7 +9,6 @@ import (
 	"image/color"
 	"image/png"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -24,21 +23,18 @@ import (
 	_ "golang.org/x/image/tiff"
 	_ "golang.org/x/image/webp"
 
+	"github.com/nao1215/atago/internal/fsread"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 )
 
 // checkImage evaluates an image assertion. Every constraint set on
-// the assertion must hold. Relative paths resolve against the scenario workdir;
-// a relative similar_to baseline resolves against the spec file's directory,
-// falling back to the scenario workdir when no committed baseline is there.
+// the assertion must hold. The image is read from the scenario workdir under the
+// same confinement as a file assertion; a relative similar_to baseline resolves
+// against the spec file's directory, falling back to the scenario workdir when
+// no committed baseline is there.
 func checkImage(im *spec.ImageAssert, env Env) *CheckResult {
-	path := im.Path
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(env.Workdir, im.Path)
-	}
-
-	data, err := os.ReadFile(path) // #nosec G304 -- path is the user-declared assertion target
+	data, _, err := security.ReadWorkdirFile("assert.image.path", env.Workdir, im.Path)
 	if err != nil {
 		return &CheckResult{
 			Desc:     fmt.Sprintf("assert image %q", im.Path),
@@ -201,13 +197,18 @@ func checkImageAlpha(im *spec.ImageAssert, img image.Image) *CheckResult {
 // itself produced — the round trip of an encoder, the before and after of an
 // in-place edit — is the other half of what pixel comparison is for, and it was
 // impossible to express because the workdir was never consulted. An absolute
-// path is used verbatim.
+// path is the author's own and is read as given, except one inside the workdir:
+// that file is the run's output and is read under the workdir's confinement.
 func readBaselineImage(baseline string, env Env) ([]byte, error) {
 	if filepath.IsAbs(baseline) {
-		return os.ReadFile(baseline) // #nosec G304 -- path is the user-declared baseline
+		if env.Workdir != "" && security.WithinRoot(env.Workdir, filepath.Clean(baseline)) {
+			data, _, err := security.ReadWorkdirFile("assert.image.similar_to", env.Workdir, baseline)
+			return data, err
+		}
+		return fsread.ReadFile(baseline)
 	}
 	specPath := filepath.Join(env.SpecDir, baseline)
-	data, err := os.ReadFile(specPath) // #nosec G304 -- path is the user-declared baseline
+	data, err := fsread.ReadFile(specPath)
 	// Only a missing committed baseline falls through. A golden that exists but
 	// cannot be read (permissions, a directory in its place) is an error worth
 	// reporting, not a reason to silently compare against a same-named workdir
@@ -217,15 +218,19 @@ func readBaselineImage(baseline string, env Env) ([]byte, error) {
 	}
 	// The workdir fallback is confined to the workdir the same way every other
 	// runtime path is, so a baseline cannot reach outside the scenario.
-	workPath, resolveErr := security.ResolveWorkdirPath("assert.image.similar_to", env.Workdir, baseline)
-	if resolveErr != nil {
-		return nil, resolveErr
+	workData, workPath, workErr := security.ReadWorkdirFile("assert.image.similar_to", env.Workdir, baseline)
+	if workPath == "" {
+		return nil, workErr
 	}
-	workData, workErr := os.ReadFile(workPath) // #nosec G304 -- path is confined to the workdir
 	if workErr != nil {
-		// Report the spec-directory miss: a committed baseline is the common
-		// case, and its path is the one the author most likely mistyped.
-		return nil, err
+		// Report the spec-directory miss when the workdir has no such file
+		// either: a committed baseline is the common case, and its path is the
+		// one the author most likely mistyped. A workdir file that exists but
+		// was refused (a named pipe, a symlink) is reported as itself.
+		if errors.Is(workErr, fs.ErrNotExist) {
+			return nil, err
+		}
+		return nil, workErr
 	}
 	return workData, nil
 }

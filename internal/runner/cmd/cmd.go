@@ -275,11 +275,10 @@ func stdinReader(run *spec.Run, workdir string) (io.Reader, error) {
 	s := run.Stdin
 	switch {
 	case s.File != "":
-		abs, err := security.ResolveWorkdirPath("run.stdin.file", workdir, s.File)
-		if err != nil {
+		data, abs, err := security.ReadWorkdirFile("run.stdin.file", workdir, s.File)
+		if abs == "" {
 			return nil, err
 		}
-		data, err := os.ReadFile(abs) // #nosec G304 -- confined to the scenario workdir above
 		if err != nil {
 			return nil, diag.SandboxSetupFailed.Errorf("run.stdin.file: %w", security.Missing("run.stdin.file", s.File, security.WorkdirBase, abs, err))
 		}

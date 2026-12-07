@@ -17,6 +17,7 @@ import (
 
 	shellwords "github.com/mattn/go-shellwords"
 
+	"github.com/nao1215/atago/internal/security/securitytest"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -331,6 +332,52 @@ func TestRun_StdinFileConfinedToWorkdir(t *testing.T) {
 	}, t.TempDir())
 	if err == nil {
 		t.Fatal("expected a workdir-confinement error, got nil")
+	}
+}
+
+// TestRun_StdinFileNamedPipeFailsFast is the hang regression: the stdin file was
+// read with os.ReadFile before the command started, so a named pipe left at the
+// path blocked the open forever, and run.timeout could not help because the
+// timer only starts with the command.
+func TestRun_StdinFileNamedPipeFailsFast(t *testing.T) {
+	t.Parallel()
+	wd := t.TempDir()
+	securitytest.Mkfifo(t, filepath.Join(wd, "in.txt"))
+	r := New()
+	err := securitytest.Bounded(t, 5*time.Second, "run.stdin.file on a named pipe", func() error {
+		_, err := r.Run(context.Background(), &spec.Run{
+			Command: argvCommand("cat", "findstr x"),
+			Stdin:   spec.Stdin{File: "in.txt"},
+			Timeout: "2s",
+		}, wd)
+		return err
+	})
+	if err == nil || !strings.Contains(err.Error(), "named pipe") {
+		t.Fatalf("Run() error = %v, want a refusal naming the named pipe", err)
+	}
+}
+
+// TestRun_StdinFileLeafSymlinkRefused pins that a symlink planted at the stdin
+// path is not followed: the host file it points at would be streamed into the
+// command under test.
+func TestRun_StdinFileLeafSymlinkRefused(t *testing.T) {
+	t.Parallel()
+	wd := t.TempDir()
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(secret, []byte("HOST-SECRET\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	securitytest.Symlink(t, secret, filepath.Join(wd, "in.txt"))
+	r := New()
+	res, err := r.Run(context.Background(), &spec.Run{
+		Command: argvCommand("cat", "findstr x"),
+		Stdin:   spec.Stdin{File: "in.txt"},
+	}, wd)
+	if err == nil {
+		t.Fatalf("Run() followed the leaf symlink; stdout = %q", res.Stdout)
+	}
+	if !strings.Contains(err.Error(), "symlink") {
+		t.Errorf("error %q should name the refused symlink", err)
 	}
 }
 

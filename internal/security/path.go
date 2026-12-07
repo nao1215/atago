@@ -4,12 +4,13 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 
-	"github.com/nao1215/atago/internal/fskind"
+	"github.com/nao1215/atago/internal/fsread"
 )
 
 // A user-declared path in a spec (a file assertion target, a store source, a
@@ -218,8 +219,8 @@ func WriteWorkdirFile(field, workdir, rel string, data []byte) (string, error) {
 // escape at the moment of the read instead (issue #430). A symlink AT the leaf is
 // still refused outright: os.Root would follow an in-root one, but atago's rule
 // is that a link the program planted where an output was expected is never read
-// through (issue #16). A non-regular leaf (a FIFO whose open would block the
-// unbounded assert phase) is refused by kind.
+// through (issue #16). A non-regular leaf is refused by kind, and the open itself
+// cannot block: see fsread.CheckOpened.
 func ReadFileNoFollow(root, dest string) ([]byte, error) {
 	r, rel, err := openConfined(root, dest)
 	if err != nil {
@@ -227,19 +228,42 @@ func ReadFileNoFollow(root, dest string) ([]byte, error) {
 	}
 	defer func() { _ = r.Close() }()
 	if fi, lerr := r.Lstat(rel); lerr == nil {
-		switch {
-		case fi.Mode()&os.ModeSymlink != 0:
+		if fi.Mode()&os.ModeSymlink != 0 {
 			return nil, fmt.Errorf("refusing to read through the symlink %q (it escapes the scenario root)", dest)
-		case !fi.IsDir() && !fskind.Openable(fi.Mode()):
-			// Opening a named pipe for reading blocks until another process
-			// writes to it, and nothing bounds the assertion phase, so a program
-			// under test that leaves a pipe where a file was expected used to
-			// hang the whole run instead of failing it. A directory is left to
-			// r.ReadFile, whose "is a directory" error already says it.
-			return nil, fmt.Errorf("%q is a %s, not a regular file", dest, fskind.Name(fi.Mode()))
+		}
+		if err := fsread.RequireReadable(dest, fi.Mode()); err != nil {
+			return nil, err
 		}
 	}
-	return r.ReadFile(rel)
+	// Absent or unstattable falls through: the open reports the same condition
+	// with the error callers already match (os.IsNotExist).
+	f, err := r.OpenFile(rel, os.O_RDONLY|fsread.Nonblock, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	if err := fsread.CheckOpened(f, dest); err != nil {
+		return nil, err
+	}
+	return io.ReadAll(f)
+}
+
+// ReadWorkdirFile reads a spec-declared, workdir-relative file: field names the
+// spec key for the containment error, and the returned path is the resolved one
+// for the caller's own messages. It is the one read every spec field that names
+// a file the program under test produced goes through, so all of them refuse
+// the same things — `../`, an absolute path outside the workdir, a directory
+// symlink out of it, a symlink at the leaf, and a named pipe or device — instead
+// of each field deciding for itself. The returned path is empty exactly when
+// the path itself was refused, so a caller can tell a containment error from a
+// failed read of a resolved file.
+func ReadWorkdirFile(field, workdir, p string) ([]byte, string, error) {
+	dest, err := ResolveWorkdirPath(field, workdir, p)
+	if err != nil {
+		return nil, "", err
+	}
+	data, err := ReadFileNoFollow(workdir, dest)
+	return data, dest, err
 }
 
 // StatNoFollow reports dest's metadata within root without following a symlink at

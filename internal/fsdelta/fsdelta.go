@@ -14,6 +14,7 @@ import (
 	"sort"
 
 	"github.com/nao1215/atago/internal/fskind"
+	"github.com/nao1215/atago/internal/fsread"
 )
 
 // Snapshot maps a tracked path (forward-slash, relative to the scanned root) to
@@ -154,7 +155,7 @@ func withMode(content string, d fs.DirEntry) string {
 
 // hashFile returns the hex SHA-256 of a file's content.
 func hashFile(path string) (string, error) {
-	f, err := os.Open(path) // #nosec G304 -- scanning the scenario workdir is the purpose
+	f, err := fsread.Open(path, false)
 	if err != nil {
 		return "", err
 	}

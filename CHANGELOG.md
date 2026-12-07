@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- A named pipe or device at a path that `assert.image` (including a `similar_to` baseline), `assert.pdf`, `store.from.file`, `run.stdin.file`, `http.body_file`, `http.files`, `fixture.from`, a mock route's `body_file`, or an ssh `key_file` names now fails the step at once with `"<path>" is a named pipe, not a regular file`. These keys opened the path directly, so a pipe with no writer hung the whole run, and neither `run.timeout` nor SIGTERM ended it.
+- `store.from.file`, `run.stdin.file`, `services[].ready.file`, `http.body_file`, `http.files`, `assert.pdf`, and `cdp.upload.file` refuse a symlink at the path, as `assert.file` does. They followed it, so a link the program under test planted to a file outside the workdir put that file's content into a variable, a command's stdin, an HTTP request, the browser, or the failure output.
+- `assert.image.path` is confined to the scenario workdir like `assert.file.path`: `../`, an absolute path outside the workdir, and a symlink at the path are refused. It used to read any path on the host. A `similar_to` baseline beside the spec, or at an absolute path outside the workdir, is the author's file and is still read as given.
+
 ## [0.32.1] - 2026-12-02
 
 ### Bug Fixes

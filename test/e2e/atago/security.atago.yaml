@@ -246,6 +246,81 @@ scenarios:
       - assert:
           exit_code: 0
 
+  # The file assertion refuses a symlink the program under test planted at the
+  # leaf, but every other key that reads a file followed it out of the workdir:
+  # the host file landed in a variable, a command's stdin, an HTTP body, or a
+  # failure message. The image target was not confined at all, so `../` and an
+  # absolute host path read too. /etc/hosts stands in for a host secret.
+  - name: no key that reads a file follows a symlink out of the workdir
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: leaf_links.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: inner}
+            runners: {api: {type: http}}
+            scenarios:
+              - name: store
+                steps:
+                  - run: {command: ln -s /etc/hosts out.txt}
+                  - store: {name: v, from: {file: {path: out.txt, text: true}}}
+              - name: stdin
+                steps:
+                  - run: {command: ln -s /etc/hosts in.txt}
+                  - run: {command: cat, stdin: {file: in.txt}}
+              - name: ready file
+                services:
+                  - name: svc
+                    shell: true
+                    command: "ln -s /etc/hosts addr.txt; sleep 30"
+                    ready: {file: addr.txt, store: addr, timeout: 1s}
+                steps:
+                  - run: {command: "true"}
+              - name: http body
+                mock_servers: [{name: m, routes: [{method: PUT, path: /up}]}]
+                steps:
+                  - run: {command: ln -s /etc/hosts body.bin}
+                  - http: {runner: api, method: PUT, path: "${m.url}/up", body_file: body.bin}
+              - name: http files
+                mock_servers: [{name: m, routes: [{method: POST, path: /up}]}]
+                steps:
+                  - run: {command: ln -s /etc/hosts part.bin}
+                  - http: {runner: api, method: POST, path: "${m.url}/up", files: [{field: f, path: part.bin}]}
+              - name: pdf
+                steps:
+                  - run: {command: ln -s /etc/hosts out.pdf}
+                  - assert: {pdf: {path: out.pdf, pages: 1}}
+              - name: image link
+                steps:
+                  - run: {command: ln -s /etc/hosts out.png}
+                  - assert: {image: {path: out.png, format: png}}
+              - name: image traversal
+                steps:
+                  - run: {command: "true"}
+                  - assert: {image: {path: ../../../../../../../../etc/hosts, format: png}}
+              - name: image absolute
+                steps:
+                  - run: {command: "true"}
+                  - assert: {image: {path: /etc/hosts, format: png}}
+      - run:
+          command: ${atago} run leaf_links.atago.yaml
+      - assert:
+          exit_code: 4
+          stdout:
+            contains:
+              - "9 scenarios: 0 passed, 4 failed, 5 errored"
+              - 'out.txt" (it escapes the scenario root)'
+              - 'in.txt" (it escapes the scenario root)'
+              - 'addr.txt" (it escapes the scenario root)'
+              - 'body.bin" (it escapes the scenario root)'
+              - 'part.bin" (it escapes the scenario root)'
+              - 'out.pdf" (it escapes the scenario root)'
+              - 'out.png" (it escapes the scenario root)'
+              - 'assert.image.path "../../../../../../../../etc/hosts" escapes the scenario workdir'
+              - 'assert.image.path "/etc/hosts" escapes the scenario workdir'
+
   - name: a snapshot path may not escape the spec directory
     steps:
       - fixture:

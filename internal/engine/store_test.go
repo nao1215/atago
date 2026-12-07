@@ -6,8 +6,10 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nao1215/atago/internal/runner"
+	"github.com/nao1215/atago/internal/security/securitytest"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -217,3 +219,50 @@ func TestExtractValue_FromFile_TraversalRejected(t *testing.T) {
 		t.Errorf("error %q should explain the containment failure", err)
 	}
 }
+
+// TestExtractValue_FromFile_NamedPipeFailsFast is the hang regression: the store
+// read its source with os.ReadFile, and opening a named pipe for reading blocks
+// until a writer appears. A program under test that left a pipe where the file
+// was expected froze the whole run, and no step timeout covers a store.
+func TestExtractValue_FromFile_NamedPipeFailsFast(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	securitytest.Mkfifo(t, filepath.Join(dir, "out.txt"))
+	sp := &spec.Store{Name: "t", From: &spec.StoreFrom{
+		File: &spec.StoreFile{Path: "out.txt", Text: &textTrue},
+	}}
+	err := securitytest.Bounded(t, 5*time.Second, "store.from.file on a named pipe", func() error {
+		_, err := extractValue(sp, &runner.Result{}, dir)
+		return err
+	})
+	if err == nil || !strings.Contains(err.Error(), "named pipe") {
+		t.Fatalf("extractValue error = %v, want a refusal naming the named pipe", err)
+	}
+}
+
+// TestExtractValue_FromFile_LeafSymlinkRefused pins that a symlink the program
+// under test planted at the source path is not followed out of the workdir: the
+// host file's content would land in a variable and from there in later
+// commands and the report.
+func TestExtractValue_FromFile_LeafSymlinkRefused(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(secret, []byte("HOST-SECRET"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	securitytest.Symlink(t, secret, filepath.Join(dir, "out.txt"))
+	sp := &spec.Store{Name: "t", From: &spec.StoreFrom{
+		File: &spec.StoreFile{Path: "out.txt", Text: &textTrue},
+	}}
+	got, err := extractValue(sp, &runner.Result{}, dir)
+	if err == nil {
+		t.Fatalf("extractValue followed the leaf symlink and stored %q", got)
+	}
+	if !strings.Contains(err.Error(), "symlink") {
+		t.Errorf("error %q should name the refused symlink", err)
+	}
+}
+
+// textTrue is the `text: true` selector, addressable for spec.StoreFile.Text.
+var textTrue = true

@@ -5,7 +5,6 @@ import (
 	"compress/zlib"
 	"fmt"
 	"io"
-	"os"
 	"regexp"
 	"sort"
 	"strconv"
@@ -22,11 +21,10 @@ import (
 // set field is an independent constraint; the first failing one is reported. The
 // PDF path is confined to the scenario workdir.
 func checkPDF(p *spec.PDFAssert, env Env) *CheckResult {
-	path, err := security.ResolveWorkdirPath("assert.pdf.path", env.Workdir, p.Path)
-	if err != nil {
-		return &CheckResult{Desc: fmt.Sprintf("assert pdf %q", p.Path), Hint: err.Error()}
+	data, path, rerr := security.ReadWorkdirFile("assert.pdf.path", env.Workdir, p.Path)
+	if path == "" {
+		return &CheckResult{Desc: fmt.Sprintf("assert pdf %q", p.Path), Hint: rerr.Error()}
 	}
-	data, rerr := os.ReadFile(path) // #nosec G304 -- path is confined to the workdir above
 	if rerr != nil {
 		return &CheckResult{
 			Desc:     fmt.Sprintf("assert pdf %q", p.Path),

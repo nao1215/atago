@@ -210,7 +210,7 @@ type DirAssert struct {
 // attributes. At least one constraint must be set.
 type ImageAssert struct {
 	// Path is the image file under test, resolved against the scenario workdir
-	// when relative (like FileAssert.Path).
+	// when relative and confined to it (like FileAssert.Path).
 	Path string `yaml:"path"`
 	// Format asserts the encoded image format, detected from the file's content:
 	// png, jpeg, gif, webp, bmp, tiff, avif, or svg.

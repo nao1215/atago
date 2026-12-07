@@ -10,7 +10,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -20,6 +19,7 @@ import (
 	"github.com/chromedp/chromedp/kb"
 
 	"github.com/nao1215/atago/internal/diag"
+	"github.com/nao1215/atago/internal/fsread"
 	"github.com/nao1215/atago/internal/runner"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
@@ -294,13 +294,18 @@ func buildTasks(actions []spec.CDPAction, workdir string) ([]chromedp.Action[chr
 		case a.SendKeys != nil:
 			tasks = append(tasks, chromedp.SendKeys(chromedp.CSS(a.SendKeys.Selector), a.SendKeys.Value))
 		case a.Upload != nil:
-			// Set a file on an <input type=file> (#75). The file must exist inside the
-			// scenario workdir, so a spec cannot upload arbitrary host files.
+			// Set a file on an <input type=file> (#75). The file must be a regular
+			// file inside the scenario workdir, and not a symlink, so a spec cannot
+			// upload arbitrary host files: the browser reads the path itself.
 			file, err := security.ResolveWorkdirPath("cdp.upload.file", workdir, a.Upload.File)
 			if err != nil {
 				return nil, nil, nil, err
 			}
-			if _, statErr := os.Stat(file); statErr != nil {
+			fi, statErr := security.StatNoFollow(workdir, file)
+			if statErr == nil {
+				statErr = fsread.RequireReadable(file, fi.Mode())
+			}
+			if statErr != nil {
 				return nil, nil, nil, diag.StepFileUnusable.Errorf("cdp action %d: %w", i, security.Missing("cdp.upload.file", a.Upload.File, security.WorkdirBase, file, statErr))
 			}
 			tasks = append(tasks, chromedp.SetUploadFiles(chromedp.CSS(a.Upload.Selector), []string{file}))

@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/nao1215/atago/internal/security/securitytest"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -515,5 +517,37 @@ func TestParsePDF_LengthWinsOverEndstreamInPayload(t *testing.T) {
 		if !strings.Contains(doc.text, want) {
 			t.Errorf("text = %q, want it to contain %q", doc.text, want)
 		}
+	}
+}
+
+// TestCheckPDF_RefusesNamedPipeAndLeafSymlink pins the PDF target to the file
+// assertion's read rule: a named pipe at the path blocked os.ReadFile forever,
+// and a symlink the program under test planted was followed to a host PDF whose
+// text then appeared in the failure output.
+func TestCheckPDF_RefusesNamedPipeAndLeafSymlink(t *testing.T) {
+	t.Parallel()
+	host := filepath.Join(writePDF(t, minimalPDF), "doc.pdf")
+	for _, tt := range []struct {
+		name  string
+		plant func(t *testing.T, p string)
+		want  string
+	}{
+		{name: "named pipe", plant: securitytest.Mkfifo, want: "named pipe"},
+		{name: "leaf symlink", plant: func(t *testing.T, p string) { t.Helper(); securitytest.Symlink(t, host, p) }, want: "symlink"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			wd := t.TempDir()
+			tt.plant(t, filepath.Join(wd, "doc.pdf"))
+			cr := securitytest.Bounded(t, 5*time.Second, "assert.pdf", func() *CheckResult {
+				return checkPDFOK(t, wd, &spec.PDFAssert{Path: "doc.pdf", Pages: ptrInt(1)})
+			})
+			if cr.OK {
+				t.Fatal("the pdf assertion read a file the workdir cannot vouch for")
+			}
+			if msg := cr.Hint + " " + cr.Actual; !strings.Contains(msg, tt.want) {
+				t.Errorf("failure %q should say %q", msg, tt.want)
+			}
+		})
 	}
 }
