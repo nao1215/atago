@@ -428,7 +428,12 @@ func (x *scenarioRun) runSteps(ctx context.Context, leadingFixtures int) {
 		// A service that crashed or failed while this step ran fails the
 		// scenario here, at the step it happened under, rather than passing
 		// because nothing asked.
-		if ck := serviceExitCheck(x.services); ck != nil {
+		// A suite service is the suite's: the first scenario to notice its
+		// crash carries the failure, once for the whole run.
+		if ck := serviceExitCheck(scenarioServiceKind, x.services); ck != nil {
+			status = worseStatus(status, x.fail(&sr, i, ck))
+		}
+		if ck := serviceExitCheck(suiteServiceKind, x.rc.suiteServices); ck != nil {
 			status = worseStatus(status, x.fail(&sr, i, ck))
 		}
 		if scanChanges && x.current != nil {

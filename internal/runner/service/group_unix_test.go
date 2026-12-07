@@ -158,9 +158,9 @@ func TestExitStatus_ReportsHowTheLeaderEnded(t *testing.T) {
 			if !p.WaitExit(5 * time.Second) {
 				t.Fatal("the service did not exit")
 			}
-			code, desc, ok := p.ExitStatus()
-			if !ok || code != tt.want {
-				t.Errorf("ExitStatus() = %d, %q, %v; want %d, true", code, desc, ok, tt.want)
+			e, ok := p.ExitStatus()
+			if !ok || e.Code != tt.want {
+				t.Errorf("ExitStatus() = %+v, %v; want code %d, true", e, ok, tt.want)
 			}
 		})
 	}

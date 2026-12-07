@@ -207,6 +207,12 @@ func (e *Engine) probeSucceeds(ctx context.Context, command string) bool {
 	if err == nil {
 		defer os.RemoveAll(dir)
 	}
+	// What the probe leaves running in its process group (its job on
+	// Windows) is stopped before the selection moves on, whatever the probe
+	// decided: no scenario exists yet to own it.
+	groups := procgroup.NewRegistry()
+	defer groups.StopAll()
+	ctx = procgroup.WithRegistry(ctx, groups)
 	res, err := e.cmd.Run(ctx, &spec.Run{Command: command, Shell: spec.Bool(true)}, dir)
 	if err != nil {
 		return false

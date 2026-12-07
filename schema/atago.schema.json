@@ -2641,7 +2641,7 @@
             },
             "exit_code": {
               "$ref": "#/$defs/exitCode",
-              "description": "The exit status the service must end with, in the shapes and the 128+signal convention of `assert.exit_code`. Unset, the service must exit 0 or die by the signal the step sent (143 for TERM); any other exit fails the step."
+              "description": "The exit status the service must end with, in the shapes and the 128+signal convention of `assert.exit_code`. Unset, the service must exit 0 or be killed by the signal the step sent (a handler that exits 143 was not killed by TERM); any other exit fails the step."
             }
           }
         }

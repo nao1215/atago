@@ -101,6 +101,9 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 	cmd.Stdout = stdout.writer()
 	cmd.Stderr = stderr.writer()
 
+	// On Windows the command starts suspended, so it is in the scenario's job
+	// before it can start anything.
+	procgroup.Prepare(ctx, cmd)
 	start := time.Now()
 	if err := cmd.Start(); err != nil {
 		// exec.CommandContext checks the context inside Start, so a deadline or a
@@ -120,6 +123,12 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 		// message the combined Run() path produced for this case.
 		return nil, diag.CommandNotStarted.Errorf("failed to execute %q: %w", run.Command, err)
 	}
+	// On Windows, put the command in the scenario's job and resume it.
+	if err := procgroup.Started(ctx, cmd); err != nil {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		return nil, diag.CommandNotStarted.Errorf("failed to execute %q: %w", run.Command, err)
+	}
 	// The child now holds the write ends; drop atago's copies or the read side
 	// never sees EOF at all, and the drains below would never finish.
 	stdout.releaseWriter()
@@ -127,13 +136,12 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 	stdout.drain()
 	stderr.drain()
 
-	runErr := cmd.Wait()
+	// A process the command put in the background is still in its group once
+	// the command exits. procgroup.Wait hands the group to the scenario, which
+	// stops it when the scenario ends: a later step may rely on that helper,
+	// so the step that started it is too early.
+	runErr := procgroup.Wait(ctx, cmd)
 	exitedAt := time.Now()
-	// The leader is reaped, but a process it put in the background is still in
-	// its group. Hand the group to the scenario, which stops it when the
-	// scenario ends: a later step may rely on that helper, so the step that
-	// started it is too early.
-	procgroup.Adopt(ctx, cmd.Process.Pid)
 	elapsed := time.Since(start)
 
 	// Wait no longer implies the output is fully read: os/exec waits for pipes it

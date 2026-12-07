@@ -83,12 +83,20 @@ func runSessionExec(ctx context.Context, e *spec.PTYExec, dir string, env []stri
 	cmd.Stdout = &out
 	cmd.Stderr = &out
 
+	// On Windows the helper starts suspended, so it is in the scenario's job
+	// before it can start anything.
+	procgroup.Prepare(ctx, cmd)
 	start := time.Now()
-	runErr := cmd.Run()
-	if cmd.Process != nil {
+	runErr := cmd.Start()
+	if runErr == nil {
+		if err := procgroup.Started(ctx, cmd); err != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			return diag.CommandNotStarted.Errorf("exec %q could not run: %w", e.Command, err)
+		}
 		// A helper that put something in the background left it in its group;
 		// the scenario stops it when it ends.
-		procgroup.Adopt(ctx, cmd.Process.Pid)
+		runErr = procgroup.Wait(ctx, cmd)
 	}
 	if runErr == nil {
 		return nil

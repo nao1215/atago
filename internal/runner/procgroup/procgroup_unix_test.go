@@ -4,6 +4,7 @@ package procgroup
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,55 +16,176 @@ import (
 	"time"
 )
 
-// startGroup runs a shell command as the leader of a new process group, waits
-// for it to exit, and returns the group id. Whatever the command put in the
-// background is left in the group; cleanup kills the group so a failing test
-// leaves nothing behind.
-func startGroup(t *testing.T, script string) int {
+// startGroup runs a shell command as the leader of a new process group,
+// holds the group before the leader is reaped (as the runners do), waits for
+// the leader to exit, and returns the group. Whatever the command put in the
+// background is left in it; cleanup kills the group and releases it so a
+// failing test leaves nothing behind.
+func startGroup(t *testing.T, script string) *Group {
 	t.Helper()
 	c := exec.CommandContext(t.Context(), "sh", "-c", script)
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := c.Start(); err != nil {
 		t.Fatalf("start: %v", err)
 	}
+	g := Hold(c.Process.Pid)
+	t.Cleanup(func() {
+		_ = g.Signal(syscall.SIGKILL)
+		g.Release()
+	})
+	if err := c.Wait(); err != nil {
+		t.Fatalf("leader: %v", err)
+	}
+	if holdSupported && !g.Held() {
+		t.Fatal("Hold() did not hold the group")
+	}
+	return g
+}
+
+// requireHold skips a test of holding on a platform where atago holds nothing.
+func requireHold(t *testing.T) {
+	t.Helper()
+	if !holdSupported {
+		t.Skip("this platform cannot tell an anchor from the other members")
+	}
+}
+
+// groupExists reports whether any process, a zombie or the anchor included,
+// is still in group pgid, which is what keeps the id from being reused.
+func groupExists(pgid int) bool {
+	return !errors.Is(syscall.Kill(-pgid, 0), syscall.ESRCH)
+}
+
+// runWait runs script as the leader of a new process group through Wait, as
+// the runners do, and returns the group id. Cleanup kills the group, so a
+// failing test leaves nothing behind.
+func runWait(t *testing.T, ctx context.Context, script string) int {
+	t.Helper()
+	c := exec.CommandContext(ctx, "sh", "-c", script)
+	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := c.Start(); err != nil {
+		t.Fatalf("start: %v", err)
+	}
 	pgid := c.Process.Pid
 	t.Cleanup(func() { _ = syscall.Kill(-pgid, syscall.SIGKILL) })
-	if err := c.Wait(); err != nil {
+	if err := Wait(ctx, c); err != nil {
 		t.Fatalf("leader: %v", err)
 	}
 	return pgid
 }
 
-func TestAdopt_RecordsOnlyAGroupWithALiveMember(t *testing.T) {
+func TestWait_HoldsOnlyAGroupWithALiveMember(t *testing.T) {
 	t.Parallel()
-	empty := startGroup(t, "true")
-	left := startGroup(t, "sleep 300 >/dev/null 2>&1 &")
+	requireHold(t)
 	r := NewRegistry()
 	ctx := WithRegistry(context.Background(), r)
-	Adopt(ctx, empty)
-	Adopt(ctx, left)
-	Adopt(ctx, left)
-	if len(r.pgids) != 1 || r.pgids[0] != left {
-		t.Fatalf("registry = %v, want only [%d]", r.pgids, left)
+	empty := runWait(t, ctx, "true")
+	left := runWait(t, ctx, "sleep 300 >/dev/null 2>&1 &")
+	if len(r.groups) != 1 || r.groups[0].PGID() != left {
+		t.Fatalf("registry holds %d groups, want only group %d", len(r.groups), left)
+	}
+	if groupExists(empty) {
+		t.Error("a group with nothing left is still held")
 	}
 	out := r.StopAll()
 	if len(out) != 1 || !out[0].Terminated || out[0].Killed {
 		t.Fatalf("StopAll() = %+v, want one group terminated by SIGTERM", out)
 	}
-	if Alive(left) {
-		t.Fatal("the group is still alive after StopAll")
+	if groupExists(left) {
+		t.Fatal("the group still exists after StopAll")
 	}
 	if again := r.StopAll(); again != nil {
 		t.Errorf("a second StopAll() = %+v, want nothing", again)
 	}
 }
 
-func TestAdopt_WithoutARegistryDoesNothing(t *testing.T) {
+func TestWait_WithoutARegistryHoldsNothing(t *testing.T) {
 	t.Parallel()
-	Adopt(context.Background(), startGroup(t, "sleep 300 >/dev/null 2>&1 &"))
+	pgid := runWait(t, context.Background(), "sleep 300 >/dev/null 2>&1 &")
+	// The background member is still there, unheld and unstopped.
+	if !groupExists(pgid) {
+		t.Fatal("the background member is gone; the test proves nothing")
+	}
 	var r *Registry
 	if out := r.StopAll(); out != nil {
 		t.Errorf("nil registry StopAll() = %+v", out)
+	}
+}
+
+// TestHold_KeepsTheIDAfterTheMembersExit pins what holding is for: once the
+// last member of a held group exits, the id still names the group (the anchor
+// is in it), so nothing else can be given that id and later be signaled as
+// the group. StopAll gives the id back.
+func TestHold_KeepsTheIDAfterTheMembersExit(t *testing.T) {
+	t.Parallel()
+	requireHold(t)
+	r := NewRegistry()
+	pgid := runWait(t, WithRegistry(context.Background(), r), "sleep 0.3 >/dev/null 2>&1 &")
+	if len(r.groups) != 1 {
+		t.Fatalf("registry holds %d groups, want 1", len(r.groups))
+	}
+	if !WaitGone(time.Now().Add(5*time.Second), r.groups[0]) {
+		t.Fatal("the background member did not exit")
+	}
+	if !groupExists(pgid) {
+		t.Fatal("the group's id was given back while the registry held it")
+	}
+	if out := r.StopAll(); out != nil {
+		t.Errorf("StopAll() = %+v, want nothing sent to a group with no live member", out)
+	}
+	if groupExists(pgid) {
+		t.Error("the group's id is still held after StopAll")
+	}
+}
+
+// TestHold_AnchorOutlivesASignalToTheGroup proves a signal a step sends its
+// own group (or atago's SIGTERM) does not end the anchor, which would give the
+// id back while atago still signals it.
+func TestHold_AnchorOutlivesASignalToTheGroup(t *testing.T) {
+	t.Parallel()
+	requireHold(t)
+	g := startGroup(t, "sleep 300 >/dev/null 2>&1 &")
+	for _, sig := range []syscall.Signal{syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM} {
+		if err := g.Signal(sig); err != nil {
+			t.Fatalf("Signal(%v): %v", sig, err)
+		}
+	}
+	if !WaitGone(time.Now().Add(5*time.Second), g) {
+		t.Fatal("the member did not die on SIGHUP")
+	}
+	if !groupExists(g.PGID()) {
+		t.Fatal("the anchor died with the group's members")
+	}
+}
+
+// TestStopLeftovers_StopsTheGroupOfAnUnreapedLeader covers the pty session
+// path: the leader leads a session no anchor can join, so its leftovers are
+// stopped after it exits and before it is reaped.
+func TestStopLeftovers_StopsTheGroupOfAnUnreapedLeader(t *testing.T) {
+	t.Parallel()
+	c := exec.CommandContext(t.Context(), "sh", "-c", "sleep 300 >/dev/null 2>&1 &")
+	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := c.Start(); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	pid := c.Process.Pid
+	t.Cleanup(func() { _ = syscall.Kill(-pid, syscall.SIGKILL) })
+	if !AwaitExit(pid) {
+		_ = c.Wait()
+		t.Skip("this platform cannot wait without reaping")
+	}
+	if err := syscall.Kill(pid, 0); err != nil {
+		t.Fatalf("AwaitExit reaped the leader: %v", err)
+	}
+	r := NewRegistry()
+	StopLeftovers(WithRegistry(context.Background(), r), pid)
+	_ = c.Wait()
+	out := r.StopAll()
+	if len(out) != 1 || !out[0].Terminated || out[0].Killed {
+		t.Fatalf("StopAll() = %+v, want the leftovers recorded as terminated", out)
+	}
+	if groupExists(pid) {
+		t.Error("a member of the session's group survived")
 	}
 }
 
@@ -79,13 +201,14 @@ func stubbornScript(t *testing.T) string {
 
 func TestStop_KillsAMemberThatIgnoresTERM(t *testing.T) {
 	t.Parallel()
-	pgid := startGroup(t, stubbornScript(t))
+	requireHold(t)
+	g := startGroup(t, stubbornScript(t))
 	start := time.Now()
-	out := Stop(200*time.Millisecond, pgid)
+	out := Stop(200*time.Millisecond, g)
 	if len(out) != 1 || !out[0].Terminated || !out[0].Killed || out[0].Survived {
 		t.Fatalf("Stop() = %+v, want SIGTERM then SIGKILL", out)
 	}
-	if Alive(pgid) {
+	if g.Alive() {
 		t.Fatal("the group is still alive after SIGKILL")
 	}
 	if d := time.Since(start); d < 200*time.Millisecond {
@@ -95,6 +218,7 @@ func TestStop_KillsAMemberThatIgnoresTERM(t *testing.T) {
 
 func TestStop_SharesOneGraceAcrossGroups(t *testing.T) {
 	t.Parallel()
+	requireHold(t)
 	a, b := startGroup(t, stubbornScript(t)), startGroup(t, stubbornScript(t))
 	start := time.Now()
 	out := Stop(300*time.Millisecond, a, b)
@@ -148,8 +272,8 @@ func TestAlive_IgnoresAZombie(t *testing.T) {
 	if err := syscall.Kill(-pid, 0); err != nil {
 		t.Fatalf("signal 0 no longer reaches the zombie (%v); the test proves nothing", err)
 	}
-	if Alive(pid) {
-		t.Error("Alive() = true for a group whose only member is a zombie")
+	if groupAlive(pid, 0) {
+		t.Error("groupAlive() = true for a group whose only member is a zombie")
 	}
 }
 

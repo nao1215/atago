@@ -26,8 +26,9 @@ type SignalWait struct {
 	Timeout string `yaml:"timeout,omitempty"`
 	// ExitCode is the exit status the service must end with, in the same
 	// shapes and the same convention as assert.exit_code (128+N for a death by
-	// signal N). Unset, the service must exit 0 or die by the signal the step
-	// sent: a graceful shutdown that exits non-zero or crashes fails the step.
+	// signal N). Unset, the service must exit 0 or be killed by the signal the
+	// step sent (a handler that exits 143 was not killed by TERM): a graceful
+	// shutdown that exits non-zero or crashes fails the step.
 	ExitCode *ExitCode `yaml:"exit_code,omitempty"`
 }
 

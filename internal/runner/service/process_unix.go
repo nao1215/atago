@@ -4,6 +4,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -20,38 +21,49 @@ import (
 // `shell: true` may fork further children that a bare process kill would orphan.
 type processCmd struct {
 	cmd *exec.Cmd
+	// group holds the service's process group from the moment it started
+	// (see procgroup.Hold), so it can be signaled after the leader is reaped
+	// without the id having passed to an unrelated group.
+	group *procgroup.Group
 }
 
 func newProcessCmd(ctx context.Context, name string, args []string) *processCmd {
 	c := exec.CommandContext(ctx, name, args...) // #nosec G204 -- executing user-declared service commands is the purpose of atago
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	p := &processCmd{cmd: c}
 	// On scenario-context cancellation, signal the whole group (not just the
 	// leader) and force-kill if it lingers past WaitDelay.
-	c.Cancel = func() error { return signalGroup(c, syscall.SIGTERM) }
+	c.Cancel = func() error { return p.signal(syscall.SIGTERM) }
 	c.WaitDelay = 5 * time.Second
-	return &processCmd{cmd: c}
+	return p
 }
 
-// started is a no-op on POSIX: the process group is established at spawn time by
-// Setpgid, so there is nothing to wire up after Start (the Windows build assigns
-// a job object here instead).
-func (p *processCmd) started() error { return nil }
-
-func (p *processCmd) terminate() { _ = signalGroup(p.cmd, syscall.SIGTERM) }
-func (p *processCmd) kill()      { _ = signalGroup(p.cmd, syscall.SIGKILL) }
-
-// sweep is a no-op on POSIX: the group signals in terminate and kill already
-// reach every member, including those the leader left behind.
-func (p *processCmd) sweep() {}
-
-// pgid is the service's process group: Setpgid made the leader's pid its id,
-// and the id stays the group's after the leader is reaped, as long as a member
-// remains.
-func (p *processCmd) pgid() int {
-	if p.cmd.Process == nil {
-		return 0
+// started holds the process group Setpgid created, while the leader cannot
+// have been reaped yet. A group that cannot be held is followed through its
+// leader alone.
+func (p *processCmd) started() error {
+	if p.cmd.Process != nil {
+		p.group = procgroup.Hold(p.cmd.Process.Pid)
 	}
-	return p.cmd.Process.Pid
+	return nil
+}
+
+func (p *processCmd) terminate() { _ = p.signal(syscall.SIGTERM) }
+func (p *processCmd) kill()      { _ = p.signal(syscall.SIGKILL) }
+
+// sweep releases the group once the service is stopped: the signals in
+// terminate and kill already reached every member, including those the leader
+// left behind.
+func (p *processCmd) sweep() { p.group.Release() }
+
+// alive reports whether a member of the group other than the leader atago
+// reaps is still running. A group atago does not hold reports false: the
+// leader alone stands for the service then.
+func (p *processCmd) alive() bool { return p.group.Alive() }
+
+// waitGone waits, up to deadline, for the group's members to be gone.
+func (p *processCmd) waitGone(deadline time.Time) bool {
+	return procgroup.WaitGone(deadline, p.group)
 }
 
 // namedSignals maps the signal names a `signal:` step accepts (#23) to their
@@ -73,24 +85,39 @@ func (p *processCmd) signalByName(name string) error {
 	if !ok {
 		return diag.InputNotSupported.Errorf("unknown signal %q (accepted: TERM, INT, HUP, USR1, USR2, KILL)", name)
 	}
-	return signalGroup(p.cmd, sig)
+	return p.signal(sig)
 }
 
-// signalGroup sends sig to the command's process group. It addresses the group
-// by the leader's pid rather than asking the kernel for the leader's group:
-// that question fails once the leader is reaped, which is exactly when a
-// launcher's child still needs the signal.
-func signalGroup(c *exec.Cmd, sig syscall.Signal) error {
-	if c.Process == nil {
+// signal sends sig to the service's process group while atago holds it. When
+// it does not, only the leader is signaled, through its process handle, which
+// refuses once the leader is reaped: the group's id alone could name another
+// group by then.
+func (p *processCmd) signal(sig syscall.Signal) error {
+	if p.group.Held() {
+		return p.group.Signal(sig)
+	}
+	if p.cmd.Process == nil {
 		return nil
 	}
-	return procgroup.Signal(c.Process.Pid, sig)
+	if err := p.cmd.Process.Signal(sig); err != nil && !errors.Is(err, os.ErrProcessDone) {
+		return err
+	}
+	return nil
 }
 
 // signalNumber returns the number of a signal name signalByName accepts.
 func signalNumber(name string) (int, bool) {
 	sig, ok := namedSignals[name]
 	return int(sig), ok
+}
+
+// killSignal returns the number of the signal that killed a reaped process,
+// or 0 when it exited on its own.
+func killSignal(ps *os.ProcessState) int {
+	if ws, ok := ps.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+		return int(ws.Signal())
+	}
+	return 0
 }
 
 // describeExit names how a reaped process ended: its exit code, or the signal

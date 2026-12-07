@@ -141,6 +141,12 @@ func (e *Engine) runSuiteSteps(ctx context.Context, steps []spec.Step, rt *suite
 		start := time.Now()
 		failed := x.exec(ctx, step, i, &sr)
 		sr.Duration = time.Since(start)
+		// A suite service that crashed while this step ran fails the block
+		// here, as a scenario service fails its scenario.
+		if ck := serviceExitCheck(suiteServiceKind, rt.services); ck != nil {
+			sr.Checks = append(sr.Checks, ck)
+			failed = true
+		}
 		if !checkStepRSS(step, &sr) {
 			failed = true
 		}

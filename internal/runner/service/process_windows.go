@@ -116,12 +116,18 @@ func (p *processCmd) sweep() {
 	p.down = true
 }
 
-// pgid reports no process group: Windows has none, so liveness is the
+// alive reports false: Windows has no process groups, so liveness is the
 // leader's alone and the job object stands in for the group at teardown.
-func (p *processCmd) pgid() int { return 0 }
+func (p *processCmd) alive() bool { return false }
+
+// waitGone has no group to wait for; see alive.
+func (p *processCmd) waitGone(time.Time) bool { return true }
 
 // signalNumber reports no signal: signal steps are refused on Windows.
 func signalNumber(string) (int, bool) { return 0, false }
+
+// killSignal returns 0: Windows has no signals to die by.
+func killSignal(*os.ProcessState) int { return 0 }
 
 // describeExit names a reaped process's exit code. Windows has no signals to
 // report.
