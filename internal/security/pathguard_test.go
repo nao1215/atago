@@ -1,6 +1,7 @@
 package security_test
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -29,6 +30,7 @@ var allowedJoins = map[string]string{
 	"internal/runner/cmd:EnsureSandboxHome": "joins a package constant (SandboxHomeDirName), not spec input",
 	"internal/runner/cmd:resolveDir":        "run.cwd is deliberately unconfined -- an absolute cwd is a documented capability, so confining the relative form would only be inconsistent",
 	"internal/fixture:Write":                "fixture.from READS the author's own tree, which is the point of fixtures_dir pointing above the spec directory; absolute sources are documented",
+	"internal/assert:readBaselineImage":     "a similar_to baseline is first looked up beside the spec, the author's own committed golden; the workdir fallback goes through ReadWorkdirFile",
 }
 
 // TestWorkdirJoinsGoThroughTheResolver is the structural half of the confinement
@@ -81,8 +83,8 @@ func TestWorkdirJoinsGoThroughTheResolver(t *testing.T) {
 			if !ok || !isFilepathJoin(call.Fun) || len(call.Args) < 2 {
 				return true
 			}
-			first, ok := call.Args[0].(*ast.Ident)
-			if !ok || !rootArgNames[first.Name] {
+			first, ok := rootArg(call.Args[0])
+			if !ok {
 				return true
 			}
 			key := pkgDir + ":" + fn
@@ -94,7 +96,7 @@ func TestWorkdirJoinsGoThroughTheResolver(t *testing.T) {
 				"Author-written paths must resolve through security.ResolveWorkdirPath or ResolveSpecPath, "+
 				"which reject `../` and an ancestor symlinked out of the tree.\n"+
 				"If this second argument is not author-written, add %q to allowedJoins with the reason.",
-				filepath.ToSlash(pos.Filename), pos.Line, fn, first.Name, key)
+				filepath.ToSlash(pos.Filename), pos.Line, fn, first, key)
 			return true
 		})
 		return nil
@@ -145,7 +147,7 @@ func TestAllowedJoinsAreAllStillReal(t *testing.T) {
 			if !ok || !isFilepathJoin(call.Fun) || len(call.Args) < 2 {
 				return true
 			}
-			if first, ok := call.Args[0].(*ast.Ident); ok && rootArgNames[first.Name] {
+			if _, ok := rootArg(call.Args[0]); ok {
 				seen[pkgDir+":"+fn] = true
 			}
 			return true
@@ -160,6 +162,22 @@ func TestAllowedJoinsAreAllStillReal(t *testing.T) {
 			t.Errorf("allowedJoins lists %q (%s) but no such join exists any more; remove the entry", key, why)
 		}
 	}
+}
+
+// rootArg reports whether expr names a confinement root: a bare `workdir` or
+// `specDir`, or a field spelled the same way, such as env.Workdir. The field
+// form is how assert.image joined its path onto the workdir unchecked, which a
+// bare-identifier match never saw.
+func rootArg(expr ast.Expr) (string, bool) {
+	switch e := expr.(type) {
+	case *ast.Ident:
+		return e.Name, rootArgNames[e.Name]
+	case *ast.SelectorExpr:
+		name := e.Sel.Name
+		lower := strings.ToLower(name[:1]) + name[1:]
+		return name, rootArgNames[lower]
+	}
+	return "", false
 }
 
 // isFilepathJoin reports whether fun is the filepath.Join selector.
@@ -189,4 +207,174 @@ func repoRootDir(t *testing.T) string {
 		}
 		dir = parent
 	}
+}
+
+// directReadFuncs are the os functions that open a file by name. Reading a path a
+// spec names through any of them skips the two rules every such read needs:
+// never block on a named pipe or device (fsread), and, for a file the program
+// under test produced, stay inside the workdir without following a symlink at
+// the leaf (security.ReadWorkdirFile). Each field that called one of these
+// itself — image, pdf, store, stdin, http bodies, ready files — hung on a pipe
+// and read through a planted link while the file assertion refused both.
+var directReadFuncs = map[string]bool{
+	"ReadFile": true,
+	"Open":     true,
+	"OpenFile": true,
+}
+
+// readGatePackages hold the one implementation of the read rules and are the
+// only places allowed to open a file by name.
+var readGatePackages = map[string]bool{
+	"internal/fsread": true,
+}
+
+// allowedDirectReads lists the opens that are not reads of a spec-named path,
+// by "<package dir>:<function>", each with the reason. Like allowedJoins, it has
+// to stay small to mean anything.
+var allowedDirectReads = map[string]string{
+	"internal/runner/ptyrun:openTerminalPair": "opens /dev/ptmx and the /dev/pts device the kernel just allocated; a terminal device is the point",
+	"internal/conpty:installFile":             "compares atago's own OpenConsole cache file, which no spec names",
+}
+
+// TestSpecFileReadsGoThroughTheReadGate is the structural half of the read rule:
+// a call to os.ReadFile, os.Open or os.OpenFile outside internal/fsread is a
+// finding unless allowedDirectReads explains why the path is not one a spec
+// names. A new field that reads a file has to use fsread.ReadFile (the author's
+// own file) or security.ReadWorkdirFile (a file the run produced).
+func TestSpecFileReadsGoThroughTheReadGate(t *testing.T) {
+	t.Parallel()
+	for _, f := range directReadsInRepo(t) {
+		if _, allowed := allowedDirectReads[f.key]; allowed {
+			continue
+		}
+		t.Errorf("%s: %s calls os.%s directly.\n"+
+			"A path a spec names must be read with fsread.ReadFile (the author's own file) or "+
+			"security.ReadWorkdirFile (a file the run produced), which refuse a named pipe without "+
+			"blocking and, for the workdir, a symlink out of it.\n"+
+			"If the path is not one a spec names, add %q to allowedDirectReads with the reason.",
+			f.pos, f.fn, f.call, f.key)
+	}
+}
+
+// TestAllowedDirectReadsAreAllStillReal keeps allowedDirectReads describing the
+// code: an entry whose open was removed must go too.
+func TestAllowedDirectReadsAreAllStillReal(t *testing.T) {
+	t.Parallel()
+	seen := map[string]bool{}
+	for _, f := range directReadsInRepo(t) {
+		seen[f.key] = true
+	}
+	for key, why := range allowedDirectReads {
+		if !seen[key] {
+			t.Errorf("allowedDirectReads lists %q (%s) but no such open exists any more; remove the entry", key, why)
+		}
+	}
+}
+
+// TestDirectReadsFindsAViolation proves the scanner sees the shape it guards:
+// a direct os.ReadFile in a non-gate package is reported with its function, and
+// the same call inside the gate package is not.
+func TestDirectReadsFindsAViolation(t *testing.T) {
+	t.Parallel()
+	const src = `package assert
+
+import "os"
+
+func checkThing(path string) ([]byte, error) { return os.ReadFile(path) }
+func openThing(path string) (*os.File, error) { return os.OpenFile(path, os.O_RDONLY, 0) }
+func statThing(path string) (os.FileInfo, error) { return os.Stat(path) }
+`
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "thing.go", src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := directReads(fset, f, "internal/assert")
+	if len(got) != 2 || got[0].key != "internal/assert:checkThing" || got[0].call != "ReadFile" ||
+		got[1].key != "internal/assert:openThing" || got[1].call != "OpenFile" {
+		t.Errorf("directReads = %+v, want checkThing's os.ReadFile and openThing's os.OpenFile", got)
+	}
+	if inGate := directReads(fset, f, "internal/fsread"); len(inGate) != 0 {
+		t.Errorf("directReads inside the gate package = %+v, want none", inGate)
+	}
+}
+
+// directRead is one call to an os open-by-name function.
+type directRead struct {
+	key  string // "<package dir>:<function>"
+	fn   string
+	call string
+	pos  string
+}
+
+// directReadsInRepo scans every non-test Go file of the module.
+func directReadsInRepo(t *testing.T) []directRead {
+	t.Helper()
+	root := repoRootDir(t)
+	fset := token.NewFileSet()
+	var out []directRead
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			switch d.Name() {
+			case ".git", ".claude", "dist", "node_modules", "public", "testdata", "website", "site":
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		f, perr := parser.ParseFile(fset, path, nil, 0)
+		if perr != nil {
+			return perr
+		}
+		rel, rerr := filepath.Rel(root, filepath.Dir(path))
+		if rerr != nil {
+			return rerr
+		}
+		out = append(out, directReads(fset, f, filepath.ToSlash(rel))...)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk: %v", err)
+	}
+	return out
+}
+
+// directReads reports the os open-by-name calls in f, which lives in pkgDir.
+// The read gate package itself reports none.
+func directReads(fset *token.FileSet, f *ast.File, pkgDir string) []directRead {
+	if readGatePackages[pkgDir] {
+		return nil
+	}
+	var out []directRead
+	var fn string
+	ast.Inspect(f, func(n ast.Node) bool {
+		if decl, ok := n.(*ast.FuncDecl); ok {
+			fn = decl.Name.Name
+		}
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || !directReadFuncs[sel.Sel.Name] {
+			return true
+		}
+		if pkg, ok := sel.X.(*ast.Ident); !ok || pkg.Name != "os" {
+			return true
+		}
+		pos := fset.Position(call.Pos())
+		out = append(out, directRead{
+			key:  pkgDir + ":" + fn,
+			fn:   fn,
+			call: sel.Sel.Name,
+			pos:  fmt.Sprintf("%s:%d", filepath.ToSlash(pos.Filename), pos.Line),
+		})
+		return true
+	})
+	return out
 }
