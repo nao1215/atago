@@ -2,10 +2,13 @@ package engine
 
 import (
 	"context"
+	"fmt"
 	"time"
 
+	"github.com/nao1215/atago/internal/assert"
 	"github.com/nao1215/atago/internal/fixture"
 	mockrunner "github.com/nao1215/atago/internal/runner/mock"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	servicerunner "github.com/nao1215/atago/internal/runner/service"
 	"github.com/nao1215/atago/internal/spec"
 	"github.com/nao1215/atago/internal/store"
@@ -193,6 +196,40 @@ func (x *scenarioRun) startServices(ctx context.Context) bool {
 func (x *scenarioRun) stopServices() {
 	for i := len(x.services) - 1; i >= 0; i-- {
 		x.services[i].Stop()
+	}
+}
+
+// stopProcesses stops what the scenario started and is still running once its
+// steps and teardown are done: the services LIFO, then the process groups run
+// steps and pty sessions left behind. A group that ignored SIGTERM for the
+// whole grace and had to be killed is reported as a teardown failure, which
+// does not change the verdict: the cleanup is not what the scenario tested, but
+// a SIGKILL is worth knowing about, since a process that needs one never ran
+// its own shutdown.
+func (x *scenarioRun) stopProcesses() {
+	for i := len(x.services) - 1; i >= 0; i-- {
+		p := x.services[i]
+		if res := p.Stop(); res.Killed {
+			x.out.Teardown = append(x.out.Teardown, StepResult{Kind: spec.StepService, Index: i, Checks: []*assert.CheckResult{{
+				Target:   string(spec.StepService),
+				Desc:     fmt.Sprintf("service %q stops on SIGTERM", p.Name()),
+				Expected: fmt.Sprintf("its process group to exit within %s of SIGTERM", procgroup.StopGrace),
+				Actual:   "a process of the group was still running, so atago sent SIGKILL",
+				Hint:     fmt.Sprintf("a process of its group was still running %s after SIGTERM, so atago sent SIGKILL. The service, or a process it started, ignores or outlasts SIGTERM, and a process that needs SIGKILL never runs its own shutdown", procgroup.StopGrace),
+			}}})
+		}
+	}
+	for _, o := range x.groups.StopAll() {
+		if !o.Killed {
+			continue
+		}
+		x.out.Teardown = append(x.out.Teardown, StepResult{Kind: spec.StepRun, Checks: []*assert.CheckResult{{
+			Target:   string(spec.StepRun),
+			Desc:     "processes a step left running stop on SIGTERM",
+			Expected: fmt.Sprintf("the process group to exit within %s of SIGTERM", procgroup.StopGrace),
+			Actual:   fmt.Sprintf("a process of group %d was still running, so atago sent SIGKILL", o.PGID),
+			Hint:     fmt.Sprintf("a process of group %d was still running %s after SIGTERM, so atago sent SIGKILL. A run or pty step started it in the background, and it ignores or outlasts SIGTERM; stop it in the step that started it", o.PGID, procgroup.StopGrace),
+		}}})
 	}
 }
 

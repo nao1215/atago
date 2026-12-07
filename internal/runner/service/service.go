@@ -20,6 +20,7 @@ import (
 
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/runner/cmd"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 )
@@ -73,6 +74,29 @@ type Proc struct {
 	// after done is received from, so the channel's close orders the two. It lets
 	// a readiness failure say HOW the process ended instead of only that it did.
 	waitErr error
+
+	stopOnce sync.Once
+	stopped  StopResult
+
+	// mu guards the fields below, which signal steps and the engine's
+	// per-step check touch from the scenario's goroutine while teardown may
+	// run from another.
+	mu sync.Mutex
+	// sent lists the numbers of the signals signal steps delivered, so a death
+	// by one of them is told apart from a crash.
+	sent []int
+	// judged is set once a step has judged the exit status (a signal step's
+	// wait), so it is not judged a second time as an unexpected exit.
+	judged bool
+}
+
+// StopResult records what Stop had to send to the service's process group.
+type StopResult struct {
+	// Terminated is true when a member of the group was still running and got
+	// SIGTERM (a tree kill on Windows).
+	Terminated bool
+	// Killed is true when a member outlived the grace and got SIGKILL.
+	Killed bool
 }
 
 // Name returns the service's declared name.
@@ -142,57 +166,181 @@ func Start(ctx context.Context, svc *spec.Service, workdir string) (*Proc, strin
 	return p, captured, nil
 }
 
+// stopGrace is how long Stop lets the group exit after SIGTERM before it
+// sends SIGKILL.
+const stopGrace = procgroup.StopGrace
+
+// reapWait bounds the wait for the group after SIGKILL: an orphaned member is
+// reaped by init, not by atago, so it can stay visible for a moment.
+const reapWait = 2 * time.Second
+
 // Stop terminates the service's process group: a graceful signal first, then a
-// hard kill if it does not exit within a short grace period. It is safe to call
-// once; subsequent calls are no-ops because the process has already exited.
-func (p *Proc) Stop() {
+// hard kill if anything in the group outlives a short grace period. It follows
+// the group, not only the process atago started: a launcher that exited after
+// starting the real server in the background has left the service running,
+// and the grace applies to that server the same as to a leader. It reports what
+// it had to send. Later calls return the first call's result.
+func (p *Proc) Stop() StopResult {
 	if p == nil || p.c == nil {
-		return
+		return StopResult{}
 	}
-	select {
-	case <-p.done:
-		return // already exited
-	default:
+	p.stopOnce.Do(func() { p.stopped = p.stop() })
+	return p.stopped
+}
+
+func (p *Proc) stop() StopResult {
+	defer p.c.sweep()
+	if !p.running() {
+		return StopResult{}
 	}
+	res := StopResult{Terminated: true}
 	p.c.terminate() // graceful (SIGTERM to the group on unix)
+	if p.awaitExit(time.Now().Add(stopGrace)) {
+		return res
+	}
+	res.Killed = true
+	p.c.kill() // hard (SIGKILL to the group on unix)
+	<-p.done   // bounded: WaitDelay force-closes the output pipes
+	p.awaitExit(time.Now().Add(reapWait))
+	return res
+}
+
+// running reports whether the leader or any other member of its process
+// group is still running.
+func (p *Proc) running() bool {
 	select {
 	case <-p.done:
-	case <-time.After(2 * time.Second):
-		p.c.kill() // hard (SIGKILL to the group on unix)
-		<-p.done
+	default:
+		return true
 	}
+	return procgroup.Alive(p.c.pgid())
+}
+
+// awaitExit waits until running reports false, and reports whether that
+// happened before the deadline. It takes a deadline rather than a context
+// because teardown calls it when the scenario's context may be canceled.
+func (p *Proc) awaitExit(deadline time.Time) bool {
+	timer := time.NewTimer(time.Until(deadline))
+	defer timer.Stop()
+	select {
+	case <-p.done:
+	case <-timer.C:
+		return false
+	}
+	return procgroup.WaitGone(deadline, p.c.pgid())
 }
 
 // Signal delivers the named POSIX signal (TERM, INT, HUP, USR1, USR2, KILL)
 // to the service's whole process group (#23), consistent with the teardown
 // kill semantics. Signaling a service that already exited is an error naming
 // the service — a graceful-shutdown spec that signals a dead process is
-// asserting against nothing.
+// asserting against nothing. A service whose leader exited while the rest of
+// its group runs has not exited: the signal reaches what is left.
 func (p *Proc) Signal(name string) error {
 	if p == nil || p.c == nil {
 		return diag.ServiceNotRunning.Errorf("service is not running")
 	}
-	select {
-	case <-p.done:
+	if !p.running() {
 		return diag.ServiceNotRunning.Errorf("service %q already exited", p.name)
-	default:
 	}
-	return p.c.signalByName(name)
+	if err := p.c.signalByName(name); err != nil {
+		return err
+	}
+	if n, ok := signalNumber(name); ok {
+		p.mu.Lock()
+		p.sent = append(p.sent, n)
+		p.mu.Unlock()
+	}
+	return nil
 }
 
-// WaitExit blocks until the service's process exits or timeout elapses,
-// reporting whether it exited (#23). The exit is observed through the same
-// done channel Stop uses, so a later teardown Stop is a clean no-op.
+// WaitExit blocks until the service has exited or timeout elapses, reporting
+// whether it exited (#23). Exited means the whole process group: a worker
+// that ignored the signal is still the service even when the leader is gone.
 func (p *Proc) WaitExit(timeout time.Duration) bool {
+	if p == nil || p.c == nil {
+		return true
+	}
+	return p.awaitExit(time.Now().Add(timeout))
+}
+
+// LeaderExited reports whether the process atago started has exited, whether
+// or not other members of its group still run.
+func (p *Proc) LeaderExited() bool {
 	if p == nil || p.c == nil {
 		return true
 	}
 	select {
 	case <-p.done:
 		return true
-	case <-time.After(timeout):
+	default:
 		return false
 	}
+}
+
+// ExitStatus reports how the process atago started ended: the exit code in
+// the convention every atago runner reports (128+N for a death by signal N on
+// POSIX) and a description naming a signal by name. ok is false while the
+// process has not been reaped. It is the leader's status: the other members of
+// the group are not atago's children, so their statuses are not atago's to
+// read.
+func (p *Proc) ExitStatus() (code int, desc string, ok bool) {
+	if !p.LeaderExited() || p.c == nil {
+		return 0, "", false
+	}
+	ps := p.c.cmd.ProcessState
+	if ps == nil {
+		return -1, fmt.Sprintf("no exit status (%v)", p.waitErr), true
+	}
+	return cmd.ExitCode(&exec.ExitError{ProcessState: ps}), describeExit(ps), true
+}
+
+// ExpectedExit reports whether code is an exit a service may end with when no
+// step said otherwise: a clean exit, or a death by a signal a signal step sent
+// it. Anything else (a non-zero exit, a crash) is a failure the scenario has
+// to report.
+func (p *Proc) ExpectedExit(code int) bool {
+	if code == 0 {
+		return true
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, n := range p.sent {
+		if code == 128+n {
+			return true
+		}
+	}
+	return false
+}
+
+// MarkJudged records that a step judged the exit status, so UnexpectedExit
+// does not judge it again.
+func (p *Proc) MarkJudged() {
+	p.mu.Lock()
+	p.judged = true
+	p.mu.Unlock()
+}
+
+// UnexpectedExit reports, once, a service that ended in a way no step judged
+// and ExpectedExit rejects: a crash or a non-zero exit in the middle of a
+// scenario. It returns the exit description and true the first time, and
+// false afterwards or while the service runs.
+func (p *Proc) UnexpectedExit() (string, bool) {
+	code, desc, ok := p.ExitStatus()
+	if !ok {
+		return "", false
+	}
+	p.mu.Lock()
+	if p.judged {
+		p.mu.Unlock()
+		return "", false
+	}
+	p.judged = true
+	p.mu.Unlock()
+	if p.ExpectedExit(code) {
+		return "", false
+	}
+	return desc, true
 }
 
 // waitReady blocks until the readiness probe passes or its timeout elapses. A

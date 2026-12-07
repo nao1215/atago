@@ -12,6 +12,7 @@ import (
 	"github.com/nao1215/atago/internal/fixture"
 	"github.com/nao1215/atago/internal/runner"
 	mockrunner "github.com/nao1215/atago/internal/runner/mock"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	servicerunner "github.com/nao1215/atago/internal/runner/service"
 	sshrunner "github.com/nao1215/atago/internal/runner/ssh"
 	"github.com/nao1215/atago/internal/spec"
@@ -46,6 +47,9 @@ type suiteRuntime struct {
 	env      map[string]string // raw suite.env; expanded per use
 	vars     map[string]string // seeded into every scenario store
 	sshConns map[string]*sshrunner.Runner
+	// groups collects the process groups suite-level run steps left running,
+	// stopped with the suite.
+	groups *procgroup.Registry
 }
 
 // set records a suite variable in both the suite store (for later setup steps)
@@ -62,6 +66,7 @@ func (rt *suiteRuntime) stop() {
 	for i := len(rt.services) - 1; i >= 0; i-- {
 		rt.services[i].Stop()
 	}
+	rt.groups.StopAll()
 	for i := len(rt.mocks) - 1; i >= 0; i-- {
 		rt.mocks[i].Stop()
 	}
@@ -92,6 +97,7 @@ func (e *Engine) newSuiteRuntime(s *spec.Spec, specDir, fixturesDir string) (*su
 		env:      s.Suite.Env,
 		vars:     map[string]string{},
 		sshConns: map[string]*sshrunner.Runner{},
+		groups:   procgroup.NewRegistry(),
 	}
 	for k, v := range e.builtins {
 		rt.st.Set(k, v)
@@ -119,6 +125,7 @@ func (e *Engine) runSuiteSteps(ctx context.Context, steps []spec.Step, rt *suite
 	// carries it.
 	rc.snapshotWriter = rc.specPath + " / " + label
 	x := &suiteStepper{e: e, rt: rt, rc: rc, label: label}
+	ctx = procgroup.WithRegistry(ctx, rt.groups)
 	ok := true
 
 	for i := range steps {

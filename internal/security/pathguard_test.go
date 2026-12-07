@@ -234,6 +234,7 @@ var readGatePackages = map[string]bool{
 var allowedDirectReads = map[string]string{
 	"internal/runner/ptyrun:openTerminalPair": "opens /dev/ptmx and the /dev/pts device the kernel just allocated; a terminal device is the point",
 	"internal/conpty:installFile":             "compares atago's own OpenConsole cache file, which no spec names",
+	"internal/runner/procgroup:liveMember":    "reads /proc/<pid>/stat to tell a live process group member from a zombie; procfs, which no spec names",
 }
 
 // TestSpecFileReadsGoThroughTheReadGate is the structural half of the read rule:

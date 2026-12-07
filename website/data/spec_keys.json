@@ -654,6 +654,7 @@
   "signal.service": "v0.3.0",
   "signal.signal": "v0.3.0",
   "signal.wait": "v0.3.0",
+  "signal.wait.exit_code": "unreleased",
   "signal.wait.timeout": "v0.3.0",
   "step.assert": "v0.1.0",
   "step.cdp": "v0.1.0",

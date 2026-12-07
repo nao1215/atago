@@ -11,6 +11,7 @@ import (
 
 	"github.com/nao1215/atago/internal/diag"
 	runnercmd "github.com/nao1215/atago/internal/runner/cmd"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -69,6 +70,11 @@ func runSessionExec(ctx context.Context, e *spec.PTYExec, dir string, env []stri
 	// full thirty seconds until this was added — the whole point of the timeout
 	// is that a stuck helper does not hold the session, so cap the grace after
 	// the kill rather than waiting on an orphan.
+	//
+	// The helper gets its own process group, as a run step does, so a timeout
+	// kills what it started along with it rather than only its shell. On
+	// Windows the same call kills the tree with taskkill.
+	runnercmd.ConfigureCancellation(runCtx, cmd)
 	cmd.WaitDelay = execWaitDelay
 	// Captured, not streamed: this output is not what the TERMINAL showed, so it
 	// has no business in the transcript. It exists to explain a failure.
@@ -79,6 +85,11 @@ func runSessionExec(ctx context.Context, e *spec.PTYExec, dir string, env []stri
 
 	start := time.Now()
 	runErr := cmd.Run()
+	if cmd.Process != nil {
+		// A helper that put something in the background left it in its group;
+		// the scenario stops it when it ends.
+		procgroup.Adopt(ctx, cmd.Process.Pid)
+	}
 	if runErr == nil {
 		return nil
 	}

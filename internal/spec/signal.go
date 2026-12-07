@@ -13,8 +13,10 @@ type Signal struct {
 	// Signal is the POSIX signal name: TERM, INT, HUP, USR1, USR2, or KILL
 	// (an optional SIG prefix is accepted).
 	Signal string `yaml:"signal"`
-	// Wait, when set, blocks until the signaled process exits or the timeout
+	// Wait, when set, blocks until the signaled service exits or the timeout
 	// elapses; a still-running process fails the step with a clear message.
+	// The service has exited when every process of its process group has,
+	// and its exit status is then judged (see SignalWait.ExitCode).
 	Wait *SignalWait `yaml:"wait,omitempty"`
 }
 
@@ -22,6 +24,11 @@ type Signal struct {
 type SignalWait struct {
 	// Timeout is a Go duration (default "5s").
 	Timeout string `yaml:"timeout,omitempty"`
+	// ExitCode is the exit status the service must end with, in the same
+	// shapes and the same convention as assert.exit_code (128+N for a death by
+	// signal N). Unset, the service must exit 0 or die by the signal the step
+	// sent: a graceful shutdown that exits non-zero or crashes fails the step.
+	ExitCode *ExitCode `yaml:"exit_code,omitempty"`
 }
 
 // validSignalNames is the accepted `signal:` set (#23): the portable

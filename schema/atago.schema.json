@@ -2633,11 +2633,15 @@
         "wait": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Block until the signaled process exits; a still-running process fails the step.",
+          "description": "Block until the signaled service exits: every process of its process group, not only the one atago started. A still-running process fails the step, and so does an exit status `exit_code` does not accept.",
           "properties": {
             "timeout": {
               "type": "string",
               "description": "Go duration bounding the wait (default 5s)."
+            },
+            "exit_code": {
+              "$ref": "#/$defs/exitCode",
+              "description": "The exit status the service must end with, in the shapes and the 128+signal convention of `assert.exit_code`. Unset, the service must exit 0 or die by the signal the step sent (143 for TERM); any other exit fails the step."
             }
           }
         }

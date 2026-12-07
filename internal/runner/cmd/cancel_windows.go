@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// configureCancellation makes a cancelled command tear down its whole process
+// ConfigureCancellation makes a cancelled command tear down its whole process
 // tree, the Windows counterpart of the POSIX build's process-group kill.
 //
 // Windows has no process groups, so `taskkill /T` is the equivalent: it walks
@@ -23,7 +23,7 @@ import (
 // captured stdout pipe open until WaitDelay force-closed it — so the step
 // reported a truncated stream and the survivor leaked into the rest of the run.
 // WaitDelay stays as the backstop for a descendant taskkill cannot reach.
-func configureCancellation(ctx context.Context, cmd *exec.Cmd) {
+func ConfigureCancellation(ctx context.Context, cmd *exec.Cmd) {
 	// The teardown runs precisely because ctx is done, so it keeps ctx's VALUES
 	// and drops its cancellation: handing taskkill an already-cancelled context
 	// would kill the killer before it reached the tree.

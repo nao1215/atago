@@ -17,7 +17,7 @@ import (
 // It exists because owning the pipes means owning what os/exec was doing for us:
 // Cmd.WaitDelay's force-close applies only to pipes os/exec created itself, so
 // with atago's own pipes a lingering grandchild would block the drain forever.
-// The value mirrors the WaitDelay configureCancellation sets, so a run step that
+// The value mirrors the WaitDelay ConfigureCancellation sets, so a run step that
 // backgrounds a long-running program fails the same way and after the same wait
 // as it did before (#343, #344).
 const captureDrainGrace = 2 * time.Second

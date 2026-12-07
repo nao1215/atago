@@ -14,6 +14,7 @@ import (
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/runner"
 	runnercmd "github.com/nao1215/atago/internal/runner/cmd"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -125,7 +126,13 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 	for _, option := range options {
 		option(&proc)
 	}
-	return driveSession(ctx, p, proc)
+	res, ef, err := driveSession(ctx, p, proc)
+	// The session is over and its program reaped, but what the program started
+	// in the background is still in the session's process group (Setsid made
+	// the program its leader). The scenario stops it when it ends. A job an
+	// interactive shell moved to a process group of its own is outside it.
+	procgroup.Adopt(ctx, cmd.Process.Pid)
+	return res, ef, err
 }
 
 // OpenTerminal opens a pseudo-terminal pair sized rows×cols and hands back a

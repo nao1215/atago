@@ -1068,6 +1068,18 @@ scenarios:
             contains: "graceful shutdown complete"
 ```
 
+`wait` lasts until every process of the service's process group has exited, so
+a launcher script that dies on `TERM` while its worker keeps running does not
+count as a shutdown. The exit status is then judged: the service must exit 0 or
+die by the signal the step sent (143 for `TERM`), so a shutdown that crashes or
+exits non-zero fails the step. A server whose contract is another status states
+it in the shapes of `assert.exit_code`, such as `wait: {timeout: 5s, exit_code: 3}`
+or `exit_code: {in: [0, 3]}`. The status is the one of the process atago started.
+
+A service that crashes or exits non-zero on its own while a step runs fails the
+scenario at that step. An exit 0 does not, since a one-shot service may finish
+its work and exit.
+
 Full spec: [signal](../examples/signal.atago.yaml)
 
 ## Pin a generator's whole output tree

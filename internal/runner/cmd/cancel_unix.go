@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// configureCancellation makes a cancelled command kill its whole process group.
+// ConfigureCancellation makes a cancelled command kill its whole process group.
 // Setpgid puts the child (and everything it spawns) in a new group whose id is
 // the child's pid; on cancel we signal -pid, so an orphaned grandchild — the
 // classic `sh -c "sleep 30"` case — dies too and releases the captured pipes.
@@ -18,7 +18,7 @@ import (
 // The context is unused here — signalling a process group needs no process of
 // its own — and is taken only so the Windows build, which has to spawn
 // taskkill, can inherit the caller's context values.
-func configureCancellation(_ context.Context, cmd *exec.Cmd) {
+func ConfigureCancellation(_ context.Context, cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {
 		if cmd.Process == nil {

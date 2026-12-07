@@ -4,11 +4,15 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"os/exec"
 	"syscall"
 	"time"
 
 	"github.com/nao1215/atago/internal/diag"
+	"github.com/nao1215/atago/internal/runner/procgroup"
+	"golang.org/x/sys/unix"
 )
 
 // processCmd wraps an *exec.Cmd whose children are placed in their own process
@@ -36,6 +40,20 @@ func (p *processCmd) started() error { return nil }
 func (p *processCmd) terminate() { _ = signalGroup(p.cmd, syscall.SIGTERM) }
 func (p *processCmd) kill()      { _ = signalGroup(p.cmd, syscall.SIGKILL) }
 
+// sweep is a no-op on POSIX: the group signals in terminate and kill already
+// reach every member, including those the leader left behind.
+func (p *processCmd) sweep() {}
+
+// pgid is the service's process group: Setpgid made the leader's pid its id,
+// and the id stays the group's after the leader is reaped, as long as a member
+// remains.
+func (p *processCmd) pgid() int {
+	if p.cmd.Process == nil {
+		return 0
+	}
+	return p.cmd.Process.Pid
+}
+
 // namedSignals maps the signal names a `signal:` step accepts (#23) to their
 // POSIX numbers. The loader validates against the same set, so an unknown
 // name here means the spec bypassed validation.
@@ -58,14 +76,28 @@ func (p *processCmd) signalByName(name string) error {
 	return signalGroup(p.cmd, sig)
 }
 
-// signalGroup sends sig to the command's process group, falling back to the
-// leader process if the group id cannot be resolved.
+// signalGroup sends sig to the command's process group. It addresses the group
+// by the leader's pid rather than asking the kernel for the leader's group:
+// that question fails once the leader is reaped, which is exactly when a
+// launcher's child still needs the signal.
 func signalGroup(c *exec.Cmd, sig syscall.Signal) error {
 	if c.Process == nil {
 		return nil
 	}
-	if pgid, err := syscall.Getpgid(c.Process.Pid); err == nil {
-		return syscall.Kill(-pgid, sig)
+	return procgroup.Signal(c.Process.Pid, sig)
+}
+
+// signalNumber returns the number of a signal name signalByName accepts.
+func signalNumber(name string) (int, bool) {
+	sig, ok := namedSignals[name]
+	return int(sig), ok
+}
+
+// describeExit names how a reaped process ended: its exit code, or the signal
+// that killed it together with the 128+N code atago reports for it everywhere.
+func describeExit(ps *os.ProcessState) string {
+	if ws, ok := ps.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+		return fmt.Sprintf("killed by %s (exit code %d)", unix.SignalName(ws.Signal()), 128+int(ws.Signal()))
 	}
-	return c.Process.Signal(sig)
+	return fmt.Sprintf("exit code %d", ps.ExitCode())
 }

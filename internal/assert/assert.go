@@ -314,6 +314,15 @@ func streamBytes(res *runner.Result, which string) []byte {
 	return res.Stderr
 }
 
+// CheckExitCode checks code against e exactly as assert.exit_code checks a
+// command's exit code, for the other places a spec states an expected exit
+// (a signal step's wait.exit_code), so the shapes keep one meaning.
+func CheckExitCode(e *spec.ExitCode, code int) *CheckResult {
+	ck := checkExitCode(e, &runner.Result{ExitCode: code})
+	ck.Target = string(spec.AssertExitCode)
+	return ck
+}
+
 func checkExitCode(e *spec.ExitCode, res *runner.Result) *CheckResult {
 	if res == nil {
 		return &CheckResult{Desc: "assert exit_code", Hint: "no command has run in this scenario yet"}

@@ -110,3 +110,163 @@ scenarios:
           exit_code: 2
           stderr:
             contains: 'not a declared service (declared: web)'
+
+  # A graceful shutdown is judged by its exit status too: the service must exit
+  # 0 or die by the signal sent, unless wait.exit_code states another status.
+  - name: a graceful shutdown that exits non-zero fails the signal step
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: exit3.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: exit3
+            scenarios:
+              - name: shutdown exits 3
+                services:
+                  - name: server
+                    shell: true
+                    command: "trap 'echo graceful shutdown complete > server.log; exit 3' TERM; echo booted; while true; do sleep 0.1; done"
+                    ready: {log: booted, timeout: 10s}
+                steps:
+                  - signal: {service: server, signal: TERM, wait: {timeout: 5s}}
+      - run:
+          command: ${atago} run exit3.atago.yaml
+          timeout: 30s
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: 'ended with exit code 3 instead of a clean exit'
+
+  - name: wait.exit_code states the status a shutdown ends with
+    skip:
+      os: windows
+    services:
+      - name: server
+        shell: true
+        command: "trap 'echo graceful shutdown complete > server.log; exit 3' TERM; echo booted; while true; do sleep 0.1; done"
+        ready:
+          log: booted
+          timeout: 10s
+    steps:
+      - signal:
+          service: server
+          signal: TERM
+          wait:
+            timeout: 5s
+            exit_code: 3
+      - assert:
+          file:
+            path: server.log
+            contains: "graceful shutdown complete"
+
+  - name: a service that crashes mid-scenario fails the scenario
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: crash.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: crash
+            scenarios:
+              - name: crashes during a step
+                services:
+                  - name: server
+                    shell: true
+                    command: "echo booted; sleep 0.2; kill -SEGV $$"
+                    ready: {log: booted, timeout: 10s}
+                steps:
+                  - run: {command: sleep 1}
+      - run:
+          command: ${atago} run crash.atago.yaml
+          timeout: 30s
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: 'it exited while the scenario ran: killed by SIGSEGV (exit code 139)'
+
+  # The service is its whole process group. A leader that dies on TERM while a
+  # worker ignores it has not shut down, and teardown has to kill the worker.
+  - name: a signal wait lasts until every process of the group has exited
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: worker.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: worker
+            scenarios:
+              - name: the worker ignores TERM
+                services:
+                  - name: server
+                    shell: true
+                    command: >-
+                      sh -c 'trap "" TERM; echo $$ > "$PIDFILE"; while :; do sleep 0.1; done' >/dev/null 2>&1 &
+                      while [ ! -s "$PIDFILE" ]; do sleep 0.01; done; echo booted; wait
+                    ready: {log: booted, timeout: 10s}
+                steps:
+                  - signal: {service: server, signal: TERM, wait: {timeout: 500ms}}
+      - run:
+          command: ${atago} run worker.atago.yaml
+          env:
+            PIDFILE: ${workdir}/worker.pid
+          timeout: 30s
+      - assert:
+          exit_code: { not: 0 }
+          stdout:
+            contains: 'other processes of its process group are still running'
+      - assert:
+          stdout:
+            contains: 'so atago sent SIGKILL'
+      - run:
+          shell: true
+          command: 'pid=$(cat worker.pid); for i in $(seq 1 50); do s=$(ps -o stat= -p "$pid" 2>/dev/null); case "$s" in ""|Z*) echo gone; exit 0;; esac; sleep 0.1; done; echo "still running: $pid"; kill -9 "$pid"; exit 1'
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: gone
+
+  # What a run step leaves in the background stays for the later steps of its
+  # scenario and is stopped when the scenario ends.
+  - name: a run step's background process does not outlive its scenario
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: bg.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: bg
+            scenarios:
+              - name: leaves a sleeper
+                steps:
+                  - run:
+                      shell: true
+                      command: 'sleep 300 >/dev/null 2>&1 & echo $! > "$PIDFILE"'
+                  - run:
+                      shell: true
+                      command: 'kill -0 "$(cat "$PIDFILE")" && echo alive'
+                  - assert:
+                      stdout:
+                        contains: alive
+      - run:
+          command: ${atago} run bg.atago.yaml
+          env:
+            PIDFILE: ${workdir}/bg.pid
+          timeout: 30s
+      - assert:
+          exit_code: 0
+      - run:
+          shell: true
+          command: 'pid=$(cat bg.pid); for i in $(seq 1 50); do s=$(ps -o stat= -p "$pid" 2>/dev/null); case "$s" in ""|Z*) echo gone; exit 0;; esac; sleep 0.1; done; echo "still running: $pid"; kill -9 "$pid"; exit 1'
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: gone

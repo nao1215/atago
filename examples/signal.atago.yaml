@@ -6,9 +6,12 @@ version: "1"
 # not a process name, delivery is race-free under --parallel — the reason
 # this exists instead of `kill`/`killall` shell hacks.
 #
-# `wait:` optionally blocks until the process exits (default timeout 5s); a
-# still-running process fails the step with "service X did not exit within
-# ... after SIGTERM". Signals are POSIX-only, so these scenarios skip on
+# `wait:` optionally blocks until the service exits (default timeout 5s): every
+# process of its process group, not only the one atago started. A still-running
+# process fails the step with "service X did not exit within ... after
+# SIGTERM". The exit status is judged too: the service must exit 0 or die by
+# the signal sent, unless `wait.exit_code` states another status in the shapes
+# of `assert.exit_code`. Signals are POSIX-only, so these scenarios skip on
 # Windows. Runs green as-is on Linux/macOS: atago run examples/signal.atago.yaml
 
 suite:
@@ -36,6 +39,24 @@ scenarios:
           file:
             path: server.log
             contains: "graceful shutdown complete"
+
+  - name: a shutdown that exits with a documented status
+    skip:
+      os: windows
+    services:
+      # Some servers report how the shutdown went through the exit status.
+      - name: server
+        shell: true
+        command: "trap 'exit 3' TERM; echo booted; while true; do sleep 0.1; done"
+        ready:
+          log: booted
+    steps:
+      - signal:
+          service: server
+          signal: TERM
+          wait:
+            timeout: 5s
+            exit_code: 3         # without it, only 0 or death by TERM passes
 
   - name: SIGHUP reloads configuration without a restart
     skip:

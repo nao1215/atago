@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 799 scenarios
+100 suites · 804 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -751,11 +751,16 @@ Tags: `slow` (1)
 - [atago self-hosting / the harness shell cannot be supplied by the program under test](#atago-self-hosting--the-harness-shell-cannot-be-supplied-by-the-program-under-test) — 2 scenarios
   - [a shell planted on the inner atago's PATH does not hijack shell:true](#scenario-a-shell-planted-on-the-inner-atagos-path-does-not-hijack-shelltrue)
   - [ATAGO_SHELL selects the shell the inner atago runs shell:true with](#scenario-atago_shell-selects-the-shell-the-inner-atago-runs-shelltrue-with)
-- [atago self-hosting / signal step (graceful shutdown)](#atago-self-hosting--signal-step-graceful-shutdown) — 4 scenarios
+- [atago self-hosting / signal step (graceful shutdown)](#atago-self-hosting--signal-step-graceful-shutdown) — 9 scenarios
   - [SIGTERM reaches the trap handler and wait observes the exit](#scenario-sigterm-reaches-the-trap-handler-and-wait-observes-the-exit)
   - [SIGHUP triggers a reload without stopping the service](#scenario-sighup-triggers-a-reload-without-stopping-the-service)
   - [a wait timeout on a TERM-ignoring service fails with the documented message](#scenario-a-wait-timeout-on-a-term-ignoring-service-fails-with-the-documented-message)
   - [an unknown target service is a load-time error listing declared names](#scenario-an-unknown-target-service-is-a-load-time-error-listing-declared-names)
+  - [a graceful shutdown that exits non-zero fails the signal step](#scenario-a-graceful-shutdown-that-exits-non-zero-fails-the-signal-step)
+  - [wait.exit_code states the status a shutdown ends with](#scenario-waitexit_code-states-the-status-a-shutdown-ends-with)
+  - [a service that crashes mid-scenario fails the scenario](#scenario-a-service-that-crashes-mid-scenario-fails-the-scenario)
+  - [a signal wait lasts until every process of the group has exited](#scenario-a-signal-wait-lasts-until-every-process-of-the-group-has-exited)
+  - [a run step's background process does not outlive its scenario](#scenario-a-run-steps-background-process-does-not-outlive-its-scenario)
 - [atago self-hosting / skip-only command predicate](#atago-self-hosting--skip-only-command-predicate) — 3 scenarios
   - [skip command that succeeds skips the scenario](#scenario-skip-command-that-succeeds-skips-the-scenario)
   - [only command that fails skips the scenario](#scenario-only-command-that-fails-skips-the-scenario)
@@ -17248,6 +17253,151 @@ ${atago} run bad.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `not a declared service (declared: web)`
+
+### Scenario: a graceful shutdown that exits non-zero fails the signal step
+_skipped on Windows_
+#### Given
+- Fixture file `exit3.atago.yaml` is created.
+
+#### Inputs
+_Fixture `exit3.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: exit3
+scenarios:
+  - name: shutdown exits 3
+    services:
+      - name: server
+        shell: true
+        command: "trap 'echo graceful shutdown complete > server.log; exit 3' TERM; echo booted; while true; do sleep 0.1; done"
+        ready: {log: booted, timeout: 10s}
+    steps:
+      - signal: {service: server, signal: TERM, wait: {timeout: 5s}}
+```
+#### When
+```shell
+${atago} run exit3.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `ended with exit code 3 instead of a clean exit`
+
+### Scenario: wait.exit_code states the status a shutdown ends with
+_skipped on Windows_
+#### Given
+- Background service `server` is started: `trap 'echo graceful shutdown complete > server.log; exit 3' TERM; echo booted; while true; do sleep 0.1; done`.
+
+#### When
+```shell
+# send SIGTERM to service server and wait up to 5s for exit
+```
+#### Then
+- file `server.log` contains `graceful shutdown complete`
+
+### Scenario: a service that crashes mid-scenario fails the scenario
+_skipped on Windows_
+#### Given
+- Fixture file `crash.atago.yaml` is created.
+
+#### Inputs
+_Fixture `crash.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: crash
+scenarios:
+  - name: crashes during a step
+    services:
+      - name: server
+        shell: true
+        command: "echo booted; sleep 0.2; kill -SEGV $$"
+        ready: {log: booted, timeout: 10s}
+    steps:
+      - run: {command: sleep 1}
+```
+#### When
+```shell
+${atago} run crash.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `it exited while the scenario ran: killed by SIGSEGV (exit code 139)`
+
+### Scenario: a signal wait lasts until every process of the group has exited
+_skipped on Windows_
+#### Given
+- Fixture file `worker.atago.yaml` is created.
+- Environment variables are set: PIDFILE.
+
+#### Inputs
+_Fixture `worker.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: worker
+scenarios:
+  - name: the worker ignores TERM
+    services:
+      - name: server
+        shell: true
+        command: >-
+          sh -c 'trap "" TERM; echo $$ > "$PIDFILE"; while :; do sleep 0.1; done' >/dev/null 2>&1 &
+          while [ ! -s "$PIDFILE" ]; do sleep 0.01; done; echo booted; wait
+        ready: {log: booted, timeout: 10s}
+    steps:
+      - signal: {service: server, signal: TERM, wait: {timeout: 500ms}}
+```
+#### When
+```shell
+${atago} run worker.atago.yaml
+pid=$(cat worker.pid); for i in $(seq 1 50); do s=$(ps -o stat= -p "$pid" 2>/dev/null); case "$s" in ""|Z*) echo gone; exit 0;; esac; sleep 0.1; done; echo "still running: $pid"; kill -9 "$pid"; exit 1
+```
+#### Then
+- after `${atago} run worker.atago.yaml`:
+  - exit code is not `0`
+  - stdout contains `other processes of its process group are still running`
+  - stdout contains `so atago sent SIGKILL`
+- after `pid=$(cat worker.pid); for i in $(seq 1 50); do s=$(ps -o stat= -p "$pid" 2>/dev/null); case "$s" in ""|Z*) echo gone; exit 0;; esac; sleep 0.1; done; echo "still running: $pid"; kill -9 "$pid"; exit 1`:
+  - exit code is `0`
+  - stdout contains `gone`
+
+### Scenario: a run step's background process does not outlive its scenario
+_skipped on Windows_
+#### Given
+- Fixture file `bg.atago.yaml` is created.
+- Environment variables are set: PIDFILE.
+
+#### Inputs
+_Fixture `bg.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: bg
+scenarios:
+  - name: leaves a sleeper
+    steps:
+      - run:
+          shell: true
+          command: 'sleep 300 >/dev/null 2>&1 & echo $! > "$PIDFILE"'
+      - run:
+          shell: true
+          command: 'kill -0 "$(cat "$PIDFILE")" && echo alive'
+      - assert:
+          stdout:
+            contains: alive
+```
+#### When
+```shell
+${atago} run bg.atago.yaml
+pid=$(cat bg.pid); for i in $(seq 1 50); do s=$(ps -o stat= -p "$pid" 2>/dev/null); case "$s" in ""|Z*) echo gone; exit 0;; esac; sleep 0.1; done; echo "still running: $pid"; kill -9 "$pid"; exit 1
+```
+#### Then
+- after `${atago} run bg.atago.yaml`:
+  - exit code is `0`
+- after `pid=$(cat bg.pid); for i in $(seq 1 50); do s=$(ps -o stat= -p "$pid" 2>/dev/null); case "$s" in ""|Z*) echo gone; exit 0;; esac; sleep 0.1; done; echo "still running: $pid"; kill -9 "$pid"; exit 1`:
+  - exit code is `0`
+  - stdout contains `gone`
 
 ## atago self-hosting / skip-only command predicate
 Source: `test/e2e/atago/skip_command.atago.yaml`

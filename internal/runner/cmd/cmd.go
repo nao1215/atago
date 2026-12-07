@@ -19,6 +19,7 @@ import (
 	shellwords "github.com/mattn/go-shellwords"
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/runner"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 )
@@ -73,7 +74,7 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 	// that force-closes the pipes if a stray child still lingers. ctx is passed
 	// for the teardown to inherit its VALUES from; the Windows build has to spawn
 	// taskkill at a moment when ctx is by definition already done.
-	configureCancellation(ctx, cmd)
+	ConfigureCancellation(ctx, cmd)
 	stdin, err := stdinReader(run, workdir)
 	if err != nil {
 		return nil, err
@@ -128,6 +129,11 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 
 	runErr := cmd.Wait()
 	exitedAt := time.Now()
+	// The leader is reaped, but a process it put in the background is still in
+	// its group. Hand the group to the scenario, which stops it when the
+	// scenario ends: a later step may rely on that helper, so the step that
+	// started it is too early.
+	procgroup.Adopt(ctx, cmd.Process.Pid)
 	elapsed := time.Since(start)
 
 	// Wait no longer implies the output is fully read: os/exec waits for pipes it
