@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -66,9 +67,19 @@ func TestAdopt_WithoutARegistryDoesNothing(t *testing.T) {
 	}
 }
 
+// stubbornScript leaves a member that ignores SIGTERM in the group. The
+// leader exits only once the member has installed its trap: a TERM that
+// arrived before the trap would end it and prove nothing.
+func stubbornScript(t *testing.T) string {
+	t.Helper()
+	ready := filepath.Join(t.TempDir(), "ready")
+	return `sh -c 'trap "" TERM; : > "` + ready + `"; while :; do sleep 0.05; done' >/dev/null 2>&1 & ` +
+		`while [ ! -e "` + ready + `" ]; do sleep 0.01; done`
+}
+
 func TestStop_KillsAMemberThatIgnoresTERM(t *testing.T) {
 	t.Parallel()
-	pgid := startGroup(t, `sh -c 'trap "" TERM; while :; do sleep 0.05; done' >/dev/null 2>&1 &`)
+	pgid := startGroup(t, stubbornScript(t))
 	start := time.Now()
 	out := Stop(200*time.Millisecond, pgid)
 	if len(out) != 1 || !out[0].Terminated || !out[0].Killed || out[0].Survived {
@@ -84,8 +95,7 @@ func TestStop_KillsAMemberThatIgnoresTERM(t *testing.T) {
 
 func TestStop_SharesOneGraceAcrossGroups(t *testing.T) {
 	t.Parallel()
-	const stubborn = `sh -c 'trap "" TERM; while :; do sleep 0.05; done' >/dev/null 2>&1 &`
-	a, b := startGroup(t, stubborn), startGroup(t, stubborn)
+	a, b := startGroup(t, stubbornScript(t)), startGroup(t, stubbornScript(t))
 	start := time.Now()
 	out := Stop(300*time.Millisecond, a, b)
 	if len(out) != 2 || !out[0].Killed || !out[1].Killed {
