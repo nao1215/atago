@@ -368,24 +368,32 @@ scenarios:
 func TestEngine_SignalWaitRequiresARealDeathByTheSignalSent(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name    string
-		command string
-		steps   string
+		name     string
+		command  string
+		steps    string
+		contains string
 	}{
 		{
 			// 143 is what a death by SIGTERM is reported as, but this service
 			// handled TERM and chose the number itself.
-			name:    "exit 143 from a TERM handler",
-			command: `"trap 'exit 143' TERM; echo booted; while :; do sleep 0.1; done"`,
-			steps:   `      - signal: {service: server, signal: TERM, wait: {timeout: 5s}}`,
+			name:     "exit 143 from a TERM handler",
+			command:  `"trap 'exit 143' TERM; echo booted; while :; do sleep 0.1; done"`,
+			steps:    `      - signal: {service: server, signal: TERM, wait: {timeout: 5s}}`,
+			contains: "ended with exit code 143 instead of a clean exit",
 		},
 		{
-			// An earlier signal step sent TERM, which the service ignored. The
-			// wait after INT must not accept a death by that TERM.
+			// An earlier signal step sent TERM, which the service handled and
+			// survived. The wait after INT must not accept a death by that TERM.
+			// On INT the service execs a fresh shell that sends itself TERM: a
+			// shell signaling itself from inside a trap does not reliably die
+			// on macOS's bash 3.2. The run step between the signals waits for
+			// the TERM handler, so INT never lands in the middle of it.
 			name:    "death by an earlier signal",
-			command: `"trap 'trap - TERM; kill -s TERM $$' INT; trap ':' TERM; echo booted; while :; do sleep 0.1; done"`,
+			command: `'trap ''exec sh -c "kill -s TERM \$\$; sleep 1"'' INT; trap '': > term.seen'' TERM; echo booted; while :; do sleep 0.1; done'`,
 			steps: `      - signal: {service: server, signal: TERM}
+      - run: {shell: true, command: "while [ ! -e term.seen ]; do sleep 0.01; done", timeout: 5s}
       - signal: {service: server, signal: INT, wait: {timeout: 5s}}`,
+			contains: "ended with killed by SIGTERM (exit code 143) instead of a clean exit or a death by SIGINT",
 		},
 	}
 	for _, tt := range tests {
@@ -408,6 +416,9 @@ scenarios:
 			sc := &res.Scenarios[0]
 			if res.Status != StatusFailed {
 				t.Fatalf("status = %s, want failed: %s", res.Status, failureText(sc))
+			}
+			if msg := failureText(sc); !strings.Contains(msg, tt.contains) {
+				t.Errorf("failure = %q, want it to contain %q", msg, tt.contains)
 			}
 		})
 	}
