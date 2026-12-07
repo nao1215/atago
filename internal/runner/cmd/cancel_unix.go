@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// ConfigureCancellation makes a cancelled command kill its whole process group.
+// ConfigureCancellation makes a canceled command kill its whole process group.
 // Setpgid puts the child (and everything it spawns) in a new group whose id is
 // the child's pid; on cancel we signal -pid, so an orphaned grandchild — the
 // classic `sh -c "sleep 30"` case — dies too and releases the captured pipes.

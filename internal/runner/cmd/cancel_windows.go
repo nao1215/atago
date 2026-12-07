@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// ConfigureCancellation makes a cancelled command tear down its whole process
+// ConfigureCancellation makes a canceled command tear down its whole process
 // tree, the Windows counterpart of the POSIX build's process-group kill.
 //
 // Windows has no process groups, so `taskkill /T` is the equivalent: it walks
@@ -25,7 +25,7 @@ import (
 // WaitDelay stays as the backstop for a descendant taskkill cannot reach.
 func ConfigureCancellation(ctx context.Context, cmd *exec.Cmd) {
 	// The teardown runs precisely because ctx is done, so it keeps ctx's VALUES
-	// and drops its cancellation: handing taskkill an already-cancelled context
+	// and drops its cancellation: handing taskkill an already-canceled context
 	// would kill the killer before it reached the tree.
 	teardown := context.WithoutCancel(ctx)
 	cmd.Cancel = func() error {
