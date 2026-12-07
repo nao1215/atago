@@ -14,12 +14,12 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/nao1215/atago/internal/diag"
+	"github.com/nao1215/atago/internal/fsread"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 )
@@ -237,7 +237,7 @@ func routePayload(rt *spec.MockRoute, specDir string) (body []byte, contentType 
 		if err != nil {
 			return nil, "", err
 		}
-		b, err := os.ReadFile(abs) // #nosec G304 -- confined to the spec directory above
+		b, err := fsread.ReadFile(abs)
 		if err != nil {
 			return nil, "", diag.MockServerFailed.Errorf("route %s %s: %w", rt.Method, rt.Path, security.Missing("mock route body_file", rt.BodyFile, security.SpecDirBase, abs, err))
 		}

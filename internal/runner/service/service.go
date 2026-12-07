@@ -10,8 +10,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
-	"os"
 	"os/exec"
 	"regexp"
 	"strings"
@@ -251,7 +251,7 @@ func (p *Proc) waitReady(ctx context.Context, r *spec.Ready, workdir string) (st
 		if err != nil {
 			return "", err
 		}
-		return p.waitFile(ctx, path, r.Store, timeout)
+		return p.waitFile(ctx, workdir, path, r.Store, timeout)
 	case r.Port != "":
 		// A bare port ("9997") makes every dial fail with "missing port in
 		// address", which the probe swallows and then runs to the full timeout —
@@ -295,12 +295,18 @@ func (p *Proc) waitReady(ctx context.Context, r *spec.Ready, workdir string) (st
 	}
 }
 
-// readReadyFile reads the ready file. It is a variable so tests can script
-// transient read failures that a real filesystem only produces under a race.
-var readReadyFile = os.ReadFile
+// readReadyFile reads the ready file under the workdir's confinement. It is a
+// variable so tests can script transient read failures that a real filesystem
+// only produces under a race.
+var readReadyFile = security.ReadFileNoFollow
 
 // waitFile waits until path exists and is non-empty, then returns its trimmed
 // content when store is set (so the caller can bind a dynamic address).
+//
+// The probe neither stats nor reads through a symlink at path: a service that
+// links the ready file to a host file would otherwise pass its content to later
+// steps through the store. A refused entry keeps the wait going and is named
+// when the wait times out.
 //
 // With store set, the read is part of the readiness check and is retried on
 // every poll until timeout: on Windows a reader can hit a sharing violation
@@ -309,20 +315,26 @@ var readReadyFile = os.ReadFile
 // Those are moments of the write, not failures, so a read error or blank
 // content keeps the wait going, and only the timeout (naming the last read
 // error) or the service exiting ends it.
-func (p *Proc) waitFile(ctx context.Context, path, store string, timeout time.Duration) (string, error) {
+func (p *Proc) waitFile(ctx context.Context, workdir, path, store string, timeout time.Duration) (string, error) {
 	var (
 		captured string
 		lastErr  error
 	)
 	err := p.poll(ctx, timeout, func() bool {
-		fi, err := os.Stat(path)
-		if err != nil || fi.Size() == 0 {
+		fi, err := security.StatNoFollow(workdir, path)
+		if err != nil {
+			if !errors.Is(err, fs.ErrNotExist) {
+				lastErr = err
+			}
+			return false
+		}
+		if fi.Size() == 0 {
 			return false
 		}
 		if store == "" {
 			return true
 		}
-		data, err := readReadyFile(path) // #nosec G304 -- path is the user-declared ready file under the scenario workdir
+		data, err := readReadyFile(workdir, path)
 		if err != nil {
 			lastErr = err
 			return false

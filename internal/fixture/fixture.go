@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nao1215/atago/internal/fsread"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 )
@@ -69,7 +70,7 @@ func Write(f *spec.Fixture, workdir, specDir string) error {
 		if !filepath.IsAbs(src) {
 			src = filepath.Join(specDir, src)
 		}
-		read, rerr := os.ReadFile(src) // #nosec G304 -- src is the author-declared fixture source
+		read, rerr := fsread.ReadFile(src)
 		if rerr != nil {
 			return fmt.Errorf("fixture %q: copy from %q: %w", f.Path, f.From, security.LookInOtherBase(security.Missing("fixture.from", f.From, security.SpecDirBase, src, rerr), workdir, specDir))
 		}

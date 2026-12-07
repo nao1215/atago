@@ -13,6 +13,7 @@ import (
 
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/engine"
+	"github.com/nao1215/atago/internal/fsread"
 )
 
 // rerunStateDir and rerunStateFile locate the deterministic local state file
@@ -83,7 +84,7 @@ func readRerunStateFile() ([]byte, error) {
 	var data []byte
 	err := retryRerunIO(func() error {
 		var err error
-		data, err = os.ReadFile(rerunStatePath())
+		data, err = fsread.ReadFile(rerunStatePath())
 		return err
 	})
 	return data, err

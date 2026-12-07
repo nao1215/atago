@@ -294,3 +294,67 @@ scenarios:
           stdout:
             contains:
               - "is a named pipe, not a regular file"
+
+  # The file assertion above refused a pipe, but every other key that reads a
+  # file the run produced opened it directly, so a pipe at any of those paths
+  # hung the whole run, and a SIGTERM did not end it. Each read refuses the pipe
+  # the same way now; the outer timeout turns a regression into a failure here
+  # instead of a stuck job.
+  - name: every key that reads a file fails on a named pipe instead of hanging
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: pipes.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: pipes}
+            runners: {api: {type: http}}
+            scenarios:
+              - name: image
+                steps:
+                  - run: {command: mkfifo out.png}
+                  - assert: {image: {path: out.png, format: png}}
+              - name: image baseline
+                steps:
+                  - fixture: {path: out.png, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="}
+                  - run: {command: mkfifo made.png}
+                  - assert: {image: {path: out.png, similar_to: made.png}}
+              - name: pdf
+                steps:
+                  - run: {command: mkfifo out.pdf}
+                  - assert: {pdf: {path: out.pdf, pages: 1}}
+              - name: store
+                steps:
+                  - run: {command: mkfifo out.txt}
+                  - store: {name: v, from: {file: {path: out.txt, text: true}}}
+              - name: stdin
+                steps:
+                  - run: {command: mkfifo in.txt}
+                  - run: {command: cat, stdin: {file: in.txt}, timeout: 2s}
+              - name: http body
+                mock_servers: [{name: m, routes: [{method: PUT, path: /up}]}]
+                steps:
+                  - run: {command: mkfifo body.bin}
+                  - http: {runner: api, method: PUT, path: "${m.url}/up", body_file: body.bin}
+              - name: fixture source
+                steps:
+                  - fixture: {path: copy.txt, from: src.txt}
+      # fixture.from reads beside the spec, which is this workdir.
+      - run: {command: mkfifo src.txt}
+      - run:
+          command: ${atago} run pipes.atago.yaml
+          timeout: 60s
+      # The reads in assertions fail the scenario; the reads in steps are
+      # execution errors, as a missing file is there.
+      - assert:
+          exit_code: 4
+          stdout:
+            contains:
+              - "7 scenarios: 0 passed, 3 failed, 4 errored"
+              - 'out.png" is a named pipe, not a regular file'
+              - 'made.png" is a named pipe, not a regular file'
+              - 'out.pdf" is a named pipe, not a regular file'
+              - 'out.txt" is a named pipe, not a regular file'
+              - 'in.txt" is a named pipe, not a regular file'
+              - 'body.bin" is a named pipe, not a regular file'
+              - 'src.txt" is a named pipe, not a regular file'

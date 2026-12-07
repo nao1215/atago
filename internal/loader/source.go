@@ -1,9 +1,9 @@
 package loader
 
 import (
-	"os"
 	"path/filepath"
 
+	"github.com/nao1215/atago/internal/fsread"
 	"github.com/nao1215/atago/internal/spec"
 	"github.com/nao1215/atago/internal/yaml"
 )
@@ -25,7 +25,7 @@ type Source struct {
 // locator for it. The spec is identical to what Load returns; the extra Source
 // exposes authored line/column positions.
 func LoadWithSource(path string) (*spec.Spec, *Source, error) {
-	data, err := os.ReadFile(path) // #nosec G304 -- path comes from user-specified spec args
+	data, err := fsread.ReadFile(path)
 	if err != nil {
 		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: err.Error()}
 	}

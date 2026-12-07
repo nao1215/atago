@@ -9,6 +9,9 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/nao1215/atago/internal/security/securitytest"
+	"github.com/nao1215/atago/internal/spec"
 )
 
 // errSharingViolation stands in for the transient Windows error a reader gets
@@ -23,7 +26,7 @@ func stubReadyFileReader(t *testing.T, results ...func() ([]byte, error)) *int {
 	var mu sync.Mutex
 	calls := 0
 	orig := readReadyFile
-	readReadyFile = func(string) ([]byte, error) {
+	readReadyFile = func(string, string) ([]byte, error) {
 		mu.Lock()
 		i := calls
 		calls++
@@ -63,7 +66,7 @@ func TestWaitFile_RetriesTransientReadError(t *testing.T) {
 		fail(errSharingViolation),
 		ok("127.0.0.1:54321\r\n"),
 	)
-	got, err := p.waitFile(context.Background(), path, "addr", 5*time.Second)
+	got, err := p.waitFile(context.Background(), filepath.Dir(path), path, "addr", 5*time.Second)
 	if err != nil {
 		t.Fatalf("waitFile() error = %v, want success after transient read errors", err)
 	}
@@ -81,7 +84,7 @@ func TestWaitFile_RetriesTransientReadError(t *testing.T) {
 func TestWaitFile_WaitsPastBlankContent(t *testing.T) {
 	p, path := readyFileFixture(t)
 	stubReadyFileReader(t, ok(""), ok(" \r\n"), ok("127.0.0.1:1\n"))
-	got, err := p.waitFile(context.Background(), path, "addr", 5*time.Second)
+	got, err := p.waitFile(context.Background(), filepath.Dir(path), path, "addr", 5*time.Second)
 	if err != nil {
 		t.Fatalf("waitFile() error = %v", err)
 	}
@@ -96,7 +99,7 @@ func TestWaitFile_WaitsPastBlankContent(t *testing.T) {
 func TestWaitFile_PersistentReadErrorTimesOut(t *testing.T) {
 	p, path := readyFileFixture(t)
 	stubReadyFileReader(t, fail(errSharingViolation))
-	_, err := p.waitFile(context.Background(), path, "addr", 100*time.Millisecond)
+	_, err := p.waitFile(context.Background(), filepath.Dir(path), path, "addr", 100*time.Millisecond)
 	if err == nil {
 		t.Fatal("waitFile() error = nil, want a readiness timeout")
 	}
@@ -105,5 +108,27 @@ func TestWaitFile_PersistentReadErrorTimesOut(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "being used by another process") {
 		t.Errorf("error %q should carry the last read error", err)
+	}
+}
+
+// TestWaitReady_FileStoreRefusesLeafSymlink pins ready.file to the read rule of
+// the file assertion. The probe used os.Stat and os.ReadFile, both of which
+// follow a symlink the service planted at the path, so a host file's content
+// was bound to the store variable and passed on to later steps.
+func TestWaitReady_FileStoreRefusesLeafSymlink(t *testing.T) {
+	t.Parallel()
+	workdir := t.TempDir()
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(secret, []byte("HOST-SECRET"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	securitytest.Symlink(t, secret, filepath.Join(workdir, "addr.txt"))
+	p := &Proc{name: "addr", done: make(chan struct{})}
+	got, err := p.waitReady(context.Background(), &spec.Ready{File: "addr.txt", Store: "addr", Timeout: "300ms"}, workdir)
+	if err == nil {
+		t.Fatalf("waitReady followed the leaf symlink and stored %q", got)
+	}
+	if !strings.Contains(err.Error(), "symlink") {
+		t.Errorf("error %q should name the refused symlink", err)
 	}
 }

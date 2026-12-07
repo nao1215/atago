@@ -4204,7 +4204,7 @@
             "boolean"
           ],
           "minLength": 1,
-          "description": "The image file under test, resolved against the scenario workdir when relative."
+          "description": "The image file under test, resolved against the scenario workdir when relative (confined to it)."
         },
         "format": {
           "enum": [

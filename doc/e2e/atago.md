@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 797 scenarios
+100 suites · 799 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -115,7 +115,7 @@ Tags: `slow` (1)
   - [explain shows that the command runs more than once](#scenario-explain-shows-that-the-command-runs-more-than-once)
   - [deterministic next to retry is a load error](#scenario-deterministic-next-to-retry-is-a-load-error)
   - [a single run and an unknown observable are load errors](#scenario-a-single-run-and-an-unknown-observable-are-load-errors)
-- [atago self-hosting / dir assertion](#atago-self-hosting--dir-assertion) — 11 scenarios
+- [atago self-hosting / dir assertion](#atago-self-hosting--dir-assertion) — 12 scenarios
   - [directory/tree assertions cover a multi-file generator](#scenario-directorytree-assertions-cover-a-multi-file-generator)
   - [a missing directory can be asserted absent](#scenario-a-missing-directory-can-be-asserted-absent)
   - [a dangling symlink is a present directory entry (membership uses Lstat)](#scenario-a-dangling-symlink-is-a-present-directory-entry-membership-uses-lstat)
@@ -127,6 +127,7 @@ Tags: `slow` (1)
   - [a dir assertion on a file path says the path is a file](#scenario-a-dir-assertion-on-a-file-path-says-the-path-is-a-file)
   - [a named pipe in the tree does not block the walk](#scenario-a-named-pipe-in-the-tree-does-not-block-the-walk)
   - [a file assertion on a named pipe fails instead of hanging](#scenario-a-file-assertion-on-a-named-pipe-fails-instead-of-hanging)
+  - [every key that reads a file fails on a named pipe instead of hanging](#scenario-every-key-that-reads-a-file-fails-on-a-named-pipe-instead-of-hanging)
 - [atago self-hosting / recursive dir asserts + tree snapshots](#atago-self-hosting--recursive-dir-asserts--tree-snapshots) — 4 scenarios
   - [record, compare green, then a mutation names the changed paths](#scenario-record-compare-green-then-a-mutation-names-the-changed-paths)
   - [recursive matchers and ignore globs walk the tree](#scenario-recursive-matchers-and-ignore-globs-walk-the-tree)
@@ -718,7 +719,7 @@ Tags: `slow` (1)
   - [kitty placeholders count in live waits and final regions](#scenario-kitty-placeholders-count-in-live-waits-and-final-regions)
   - [a kitty placeholder copy cannot satisfy another blocks minimum](#scenario-a-kitty-placeholder-copy-cannot-satisfy-another-blocks-minimum)
   - [max_count catches a block that draws its picture twice](#scenario-max_count-catches-a-block-that-draws-its-picture-twice)
-- [atago self-hosting / security](#atago-self-hosting--security) — 9 scenarios
+- [atago self-hosting / security](#atago-self-hosting--security) — 10 scenarios
   - [retry keeps a security violation from an earlier attempt](#scenario-retry-keeps-a-security-violation-from-an-earlier-attempt)
   - [repeat keeps a security violation from a later iteration](#scenario-repeat-keeps-a-security-violation-from-a-later-iteration)
   - [security denial in teardown is a failing report](#scenario-security-denial-in-teardown-is-a-failing-report)
@@ -727,6 +728,7 @@ Tags: `slow` (1)
   - [a file assertion may not read through a symlinked directory](#scenario-a-file-assertion-may-not-read-through-a-symlinked-directory)
   - [a redirect may not write through a symlinked directory](#scenario-a-redirect-may-not-write-through-a-symlinked-directory)
   - [a symlinked directory inside the workdir still resolves](#scenario-a-symlinked-directory-inside-the-workdir-still-resolves)
+  - [no key that reads a file follows a symlink out of the workdir](#scenario-no-key-that-reads-a-file-follows-a-symlink-out-of-the-workdir)
   - [a snapshot path may not escape the spec directory](#scenario-a-snapshot-path-may-not-escape-the-spec-directory)
 - [atago self-hosting / selection](#atago-self-hosting--selection) — 7 scenarios
   - [--filter runs only matching scenarios](#scenario---filter-runs-only-matching-scenarios)
@@ -3473,6 +3475,46 @@ ${atago} run piped.atago.yaml
 #### Then
 - exit code is `1`
 - stdout contains `is a named pipe, not a regular file`
+
+### Scenario: every key that reads a file fails on a named pipe instead of hanging
+_skipped on Windows_
+#### Given
+- Fixture file `pipes.atago.yaml` is created.
+
+#### Inputs
+_Fixture `pipes.atago.yaml`:_
+```text
+version: "1"
+suite: {name: pipes}
+runners: {api: {type: http}}
+scenarios:
+  - name: image
+    steps:
+      - run: {command: mkfifo out.png}
+      - assert: {image: {path: out.png, format: png}}
+  - name: image baseline
+    steps:
+      - fixture: {path: out.png, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="}
+      - run: {command: mkfifo made.png}
+      - assert: {image: {path: out.png, similar_to: made.png}}
+  - name: pdf
+    steps:
+      - run: {command: mkfifo out.pdf}
+      - assert: {pdf: {path: out.pdf, pages: 1}}
+  - name: store
+    steps:
+      - run: {command: mkfifo out.txt}
+… (truncated, 13 more lines)
+```
+#### When
+```shell
+mkfifo src.txt
+${atago} run pipes.atago.yaml
+```
+#### Then
+- after `${atago} run pipes.atago.yaml`:
+  - exit code is `4`
+  - stdout contains `7 scenarios: 0 passed, 3 failed, 4 errored`, `out.png" is a named pipe, not a regular file`, `made.png" is a named pipe, not a regular file`, `out.pdf" is a named pipe, not a regular file`, `out.txt" is a named pipe, not a regular file`, `in.txt" is a named pipe, not a regular file`, `body.bin" is a named pipe, not a regular file`, `src.txt" is a named pipe, not a regular file`
 
 ## atago self-hosting / recursive dir asserts + tree snapshots
 Source: `test/e2e/atago/dir_tree.atago.yaml`
@@ -16566,6 +16608,44 @@ ${atago} run link_ok.atago.yaml
 ```
 #### Then
 - exit code is `0`
+
+### Scenario: no key that reads a file follows a symlink out of the workdir
+_skipped on Windows_
+#### Given
+- Fixture file `leaf_links.atago.yaml` is created.
+
+#### Inputs
+_Fixture `leaf_links.atago.yaml`:_
+```text
+version: "1"
+suite: {name: inner}
+runners: {api: {type: http}}
+scenarios:
+  - name: store
+    steps:
+      - run: {command: ln -s /etc/hosts out.txt}
+      - store: {name: v, from: {file: {path: out.txt, text: true}}}
+  - name: stdin
+    steps:
+      - run: {command: ln -s /etc/hosts in.txt}
+      - run: {command: cat, stdin: {file: in.txt}}
+  - name: ready file
+    services:
+      - name: svc
+        shell: true
+        command: "ln -s /etc/hosts addr.txt; sleep 30"
+        ready: {file: addr.txt, store: addr, timeout: 1s}
+    steps:
+      - run: {command: "true"}
+… (truncated, 26 more lines)
+```
+#### When
+```shell
+${atago} run leaf_links.atago.yaml
+```
+#### Then
+- exit code is `4`
+- stdout contains `9 scenarios: 0 passed, 4 failed, 5 errored`, `out.txt" (it escapes the scenario root)`, `in.txt" (it escapes the scenario root)`, `addr.txt" (it escapes the scenario root)`, `body.bin" (it escapes the scenario root)`, `part.bin" (it escapes the scenario root)`, `out.pdf" (it escapes the scenario root)`, `out.png" (it escapes the scenario root)`, `assert.image.path "../../../../../../../../etc/hosts" escapes the scenario workdir`, `assert.image.path "/etc/hosts" escapes the scenario workdir`
 
 ### Scenario: a snapshot path may not escape the spec directory
 #### Given

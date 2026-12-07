@@ -14,7 +14,6 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -231,11 +230,10 @@ func (r *Runner) encodeBody(h *spec.HTTP) (io.Reader, string, error) {
 		}
 		return strings.NewReader(v.Encode()), "application/x-www-form-urlencoded", nil
 	case h.BodyFile != "":
-		path, err := security.ResolveWorkdirPath("http.body_file", r.workdir, h.BodyFile)
-		if err != nil {
+		data, path, err := security.ReadWorkdirFile("http.body_file", r.workdir, h.BodyFile)
+		if path == "" {
 			return nil, "", err
 		}
-		data, err := os.ReadFile(path) // #nosec G304 -- path is confined to the workdir above
 		if err != nil {
 			return nil, "", diag.StepFileUnusable.Errorf("reading http.body_file: %w", security.Missing("http.body_file", h.BodyFile, security.WorkdirBase, path, err))
 		}
@@ -272,11 +270,10 @@ func (r *Runner) encodeMultipart(form map[string]string, files []spec.FilePart) 
 	}
 
 	for _, f := range files {
-		path, err := security.ResolveWorkdirPath("http.files.path", r.workdir, f.Path)
-		if err != nil {
+		data, path, err := security.ReadWorkdirFile("http.files.path", r.workdir, f.Path)
+		if path == "" {
 			return nil, "", err
 		}
-		data, err := os.ReadFile(path) // #nosec G304 -- path is confined to the workdir above
 		if err != nil {
 			return nil, "", diag.StepFileUnusable.Errorf("reading http.files %q: %w", f.Path, err)
 		}

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/nao1215/atago/internal/security"
+	"github.com/nao1215/atago/internal/security/securitytest"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -436,6 +437,71 @@ func TestRunner_Do_BodyFileEscapesWorkdir(t *testing.T) {
 	_, err := r.Do(context.Background(), &spec.HTTP{Method: "PUT", Path: "/x", BodyFile: "../../etc/passwd"})
 	if err == nil {
 		t.Fatal("Do() error = nil, want a workdir-confinement error")
+	}
+}
+
+// TestRunner_Do_UploadSourcesRefuseNamedPipeAndLeafSymlink pins body_file and
+// files to the read rule of the file assertion. Both read with os.ReadFile, so a
+// named pipe at the path blocked the run forever, and a symlink the program
+// under test planted sent the host file it points at to the server.
+func TestRunner_Do_UploadSourcesRefuseNamedPipeAndLeafSymlink(t *testing.T) {
+	t.Parallel()
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(secret, []byte("HOST-SECRET"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name  string
+		req   func(path string) *spec.HTTP
+		plant func(t *testing.T, p string)
+		want  string
+	}{
+		{
+			name:  "body_file named pipe",
+			req:   func(p string) *spec.HTTP { return &spec.HTTP{Method: "PUT", Path: "/x", BodyFile: p} },
+			plant: securitytest.Mkfifo, want: "named pipe",
+		},
+		{
+			name:  "body_file leaf symlink",
+			req:   func(p string) *spec.HTTP { return &spec.HTTP{Method: "PUT", Path: "/x", BodyFile: p} },
+			plant: func(t *testing.T, p string) { t.Helper(); securitytest.Symlink(t, secret, p) }, want: "symlink",
+		},
+		{
+			name: "files named pipe",
+			req: func(p string) *spec.HTTP {
+				return &spec.HTTP{Method: "POST", Path: "/x", Files: []spec.FilePart{{Field: "f", Path: p}}}
+			},
+			plant: securitytest.Mkfifo, want: "named pipe",
+		},
+		{
+			name: "files leaf symlink",
+			req: func(p string) *spec.HTTP {
+				return &spec.HTTP{Method: "POST", Path: "/x", Files: []spec.FilePart{{Field: "f", Path: p}}}
+			},
+			plant: func(t *testing.T, p string) { t.Helper(); securitytest.Symlink(t, secret, p) }, want: "symlink",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var sent []byte
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				sent, _ = io.ReadAll(r.Body)
+			}))
+			defer srv.Close()
+			workdir := t.TempDir()
+			tt.plant(t, filepath.Join(workdir, "payload"))
+			r := New(Config{BaseURL: srv.URL, Workdir: workdir})
+			err := securitytest.Bounded(t, 5*time.Second, tt.name, func() error {
+				_, err := r.Do(context.Background(), tt.req("payload"))
+				return err
+			})
+			if err == nil {
+				t.Fatalf("Do() sent %q; want a refusal", sent)
+			}
+			if !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("error %q should say %q", err, tt.want)
+			}
+		})
 	}
 }
 

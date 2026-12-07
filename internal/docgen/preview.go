@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/nao1215/atago/internal/fsread"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 )
@@ -180,7 +181,7 @@ func snapshotPreview(kind, snap, specDir string) previewBlock {
 	if err != nil {
 		return previewBlock{label: label}
 	}
-	data, err := os.ReadFile(path) // #nosec G304 -- committed snapshot golden, path confined to the spec dir
+	data, err := fsread.ReadFile(path)
 	if err != nil {
 		return previewBlock{label: label}
 	}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/chromedp/chromedp/kb"
 
+	"github.com/nao1215/atago/internal/security/securitytest"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -169,6 +170,40 @@ func TestBuildTasks_Upload(t *testing.T) {
 	// Escaping file path: rejected by workdir confinement.
 	if _, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "../etc/passwd"}}}, wd); err == nil {
 		t.Error("expected a confinement error for an escaping upload path")
+	}
+}
+
+// TestBuildTasks_UploadRefusesLeafSymlinkAndNamedPipe pins the promise in the
+// upload comment that a spec cannot upload arbitrary host files. The existence
+// check was os.Stat, which follows a symlink the program under test planted, so
+// the browser was handed a path that resolves to a host file. A named pipe is
+// refused too: the browser would block reading it.
+func TestBuildTasks_UploadRefusesLeafSymlinkAndNamedPipe(t *testing.T) {
+	t.Parallel()
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(secret, []byte("HOST-SECRET"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name  string
+		plant func(t *testing.T, p string)
+		want  string
+	}{
+		{name: "leaf symlink", plant: func(t *testing.T, p string) { t.Helper(); securitytest.Symlink(t, secret, p) }, want: "symlink"},
+		{name: "named pipe", plant: securitytest.Mkfifo, want: "named pipe"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			wd := t.TempDir()
+			tt.plant(t, filepath.Join(wd, "f.txt"))
+			_, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "f.txt"}}}, wd)
+			if err == nil {
+				t.Fatal("buildTasks accepted an upload the workdir cannot vouch for")
+			}
+			if !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("error %q should say %q", err, tt.want)
+			}
+		})
 	}
 }
 
