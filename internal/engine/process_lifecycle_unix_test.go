@@ -4,6 +4,7 @@ package engine
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -13,6 +14,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/nao1215/atago/internal/loader"
 )
 
 // These tests pin what a scenario leaves behind and how a stopped service's
@@ -323,4 +326,162 @@ scenarios:
 		t.Fatalf("status = %s, want error (the exec helper timed out): %s", res.Status, failureText(&res.Scenarios[0]))
 	}
 	assertGone(t, publishedPID(t, pidFile), "the exec helper's child")
+}
+
+// groupGone reports whether no process group with id pgid exists any more.
+func groupGone(pgid int) bool {
+	return errors.Is(syscall.Kill(-pgid, 0), syscall.ESRCH)
+}
+
+func TestEngine_AdoptedGroupKeepsItsIDUntilTheScenarioEnds(t *testing.T) {
+	t.Parallel()
+	// A process group id is a number. Once the last member of an adopted group
+	// exits, nothing holds that number, the kernel can hand it to an unrelated
+	// group, and teardown would signal that group. The second step checks that
+	// the id still names a group after the helper is gone.
+	out := t.TempDir()
+	pgidFile := filepath.Join(out, "pgid")
+	res := runSpec(t, fmt.Sprintf(`
+version: "1"
+suite:
+  name: s
+scenarios:
+  - name: a helper exits before the scenario does
+    steps:
+      - run: {shell: true, command: "sleep 0.5 >/dev/null 2>&1 & echo $$ > %s"}
+      - run: {shell: true, command: "sleep 1.2; kill -s 0 -- -$(cat %s)"}
+      - assert: {exit_code: 0}
+`, pgidFile, pgidFile))
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed (the group id was released while the scenario held it): %s", res.Status, failureText(&res.Scenarios[0]))
+	}
+	pgid := publishedPID(t, pgidFile)
+	deadline := time.Now().Add(2 * time.Second)
+	for !groupGone(pgid) {
+		if time.Now().After(deadline) {
+			t.Fatalf("group %d still exists after the scenario ended", pgid)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func TestEngine_SignalWaitRequiresARealDeathByTheSignalSent(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		command string
+		steps   string
+	}{
+		{
+			// 143 is what a death by SIGTERM is reported as, but this service
+			// handled TERM and chose the number itself.
+			name:    "exit 143 from a TERM handler",
+			command: `"trap 'exit 143' TERM; echo booted; while :; do sleep 0.1; done"`,
+			steps:   `      - signal: {service: server, signal: TERM, wait: {timeout: 5s}}`,
+		},
+		{
+			// An earlier signal step sent TERM, which the service ignored. The
+			// wait after INT must not accept a death by that TERM.
+			name:    "death by an earlier signal",
+			command: `"trap 'trap - TERM; kill -s TERM $$' INT; trap ':' TERM; echo booted; while :; do sleep 0.1; done"`,
+			steps: `      - signal: {service: server, signal: TERM}
+      - signal: {service: server, signal: INT, wait: {timeout: 5s}}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			res := runSpec(t, `
+version: "1"
+suite:
+  name: s
+scenarios:
+  - name: shutdown
+    services:
+      - name: server
+        shell: true
+        command: `+tt.command+`
+        ready: {log: booted}
+    steps:
+`+tt.steps+`
+`)
+			sc := &res.Scenarios[0]
+			if res.Status != StatusFailed {
+				t.Fatalf("status = %s, want failed: %s", res.Status, failureText(sc))
+			}
+		})
+	}
+}
+
+func TestEngine_SuiteServiceCrashFailsTheRun(t *testing.T) {
+	t.Parallel()
+	for _, parallel := range []int{1, 4} {
+		t.Run(fmt.Sprintf("parallel %d", parallel), func(t *testing.T) {
+			t.Parallel()
+			s, err := loader.LoadBytes("t.atago.yaml", []byte(`
+version: "1"
+suite:
+  name: s
+  setup:
+    - service:
+        name: api
+        shell: true
+        command: "echo booted; sleep 0.3; exit 1"
+        ready: {log: booted}
+scenarios:
+  - name: one
+    steps:
+      - run: {command: sleep 1}
+  - name: two
+    steps:
+      - run: {command: sleep 1}
+  - name: three
+    steps:
+      - run: {command: sleep 1}
+`))
+			if err != nil {
+				t.Fatalf("load: %v", err)
+			}
+			e := New()
+			e.Parallel = parallel
+			res := e.Run(context.Background(), s, "t.atago.yaml")
+			if res.Status != StatusFailed {
+				t.Fatalf("status = %s, want failed (the suite service crashed)", res.Status)
+			}
+			reports := 0
+			for i := range res.Scenarios {
+				msg := failureText(&res.Scenarios[i])
+				if strings.Contains(msg, `service "api"`) {
+					reports++
+					if !strings.Contains(msg, "exit code 1") {
+						t.Errorf("failure = %q, want the exit code", msg)
+					}
+				}
+			}
+			if reports != 1 {
+				t.Errorf("the crash is reported %d times, want once", reports)
+			}
+		})
+	}
+}
+
+func TestEngine_ProbeBackgroundChildDoesNotOutliveTheRun(t *testing.T) {
+	t.Parallel()
+	for _, key := range []string{"only", "skip"} {
+		t.Run(key, func(t *testing.T) {
+			t.Parallel()
+			pidFile := filepath.Join(t.TempDir(), "probe.pid")
+			runSpec(t, fmt.Sprintf(`
+version: "1"
+suite:
+  name: s
+scenarios:
+  - name: probed
+    %s: {command: "sleep 300 >/dev/null 2>&1 & echo $! > %s"}
+    steps:
+      - run: {command: "true"}
+`, key, pidFile))
+			assertGone(t, publishedPID(t, pidFile), "the "+key+" probe's background child")
+		})
+	}
 }

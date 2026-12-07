@@ -165,3 +165,62 @@ func TestExitStatus_ReportsHowTheLeaderEnded(t *testing.T) {
 		})
 	}
 }
+
+// TestStart_LauncherServiceBecomesReady proves readiness follows the process
+// group: a launcher that starts the real server in the background and exits 0
+// has not ended the service, so the probe keeps waiting for the server.
+func TestStart_LauncherServiceBecomesReady(t *testing.T) {
+	t.Parallel()
+	const launcher = `sh -c 'echo $$ > server.pid; sleep 0.3; echo up > ready.txt; echo serving; exec sleep 300' >server.log 2>&1 &`
+	tests := []struct {
+		name  string
+		ready *spec.Ready
+	}{
+		{"file", &spec.Ready{File: "ready.txt", Timeout: "5s"}},
+		{"delay", &spec.Ready{Delay: "600ms", Timeout: "5s"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			wd := t.TempDir()
+			svc := &spec.Service{Name: "launcher", Shell: spec.Bool(true), Command: launcher, Ready: tt.ready}
+			p, _, err := Start(context.Background(), svc, wd)
+			if p != nil {
+				defer p.Stop()
+			}
+			if err != nil {
+				t.Fatalf("Start() error = %v, want the launched server to become ready", err)
+			}
+			server := readPID(t, filepath.Join(wd, "server.pid"))
+			if !pidAlive(server) {
+				t.Fatalf("server %d is not running after readiness", server)
+			}
+		})
+	}
+}
+
+// TestStart_LauncherServiceWhoseServerDiesIsNotReady proves the probe still
+// ends when the whole group is gone, and names how the launcher ended.
+func TestStart_LauncherServiceWhoseServerDiesIsNotReady(t *testing.T) {
+	t.Parallel()
+	svc := &spec.Service{
+		Name:    "launcher",
+		Shell:   spec.Bool(true),
+		Command: `sh -c 'sleep 0.2; exit 4' >/dev/null 2>&1 &`,
+		Ready:   &spec.Ready{File: "ready.txt", Timeout: "10s"},
+	}
+	start := time.Now()
+	p, _, err := Start(context.Background(), svc, t.TempDir())
+	if p != nil {
+		defer p.Stop()
+	}
+	if err == nil || !errors.Is(err, errExitedEarly) {
+		t.Fatalf("Start() error = %v, want the exited-early error", err)
+	}
+	if !strings.Contains(err.Error(), "exit status 0") {
+		t.Errorf("error = %q, want the launcher's exit status", err)
+	}
+	if d := time.Since(start); d > 5*time.Second {
+		t.Errorf("Start() took %s; the probe should end once the group is gone", d)
+	}
+}
