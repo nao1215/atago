@@ -270,3 +270,32 @@ scenarios:
           exit_code: 0
           stdout:
             contains: gone
+
+  # The implicit rule wants a real death by the signal sent. A handler that
+  # exits 143 itself has the number of a death by SIGTERM, not the death.
+  - name: a TERM handler that exits 143 is not a death by SIGTERM
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: exit143.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: exit143
+            scenarios:
+              - name: the handler picks the number itself
+                services:
+                  - name: server
+                    shell: true
+                    command: "trap 'exit 143' TERM; echo booted; while true; do sleep 0.1; done"
+                    ready: {log: booted, timeout: 10s}
+                steps:
+                  - signal: {service: server, signal: TERM, wait: {timeout: 5s}}
+      - run:
+          command: ${atago} run exit143.atago.yaml
+          timeout: 30s
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: 'ended with exit code 143 instead of a clean exit or a death by SIGTERM'

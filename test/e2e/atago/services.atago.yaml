@@ -243,3 +243,52 @@ scenarios:
               # The captured output is still shown, so the two together say what
               # the service managed to do before dying.
               - "starting"
+
+  # Readiness follows the whole process group: a launcher that starts the real
+  # server in the background and exits 0 has not ended the service.
+  - name: a launcher's server becomes ready after the launcher exits
+    skip: {os: windows}
+    services:
+      - name: launcher
+        shell: true
+        command: "sh -c 'sleep 0.3; echo up > ready.txt; exec sleep 300' >/dev/null 2>&1 &"
+        ready:
+          file: ready.txt
+          timeout: 10s
+    steps:
+      - assert:
+          file:
+            path: ready.txt
+            contains: up
+
+  # A suite.setup service belongs to the suite. Its crash fails the run once,
+  # at the first step to finish after it, even with scenarios in parallel.
+  - name: a suite service that crashes fails the run once
+    skip: {os: windows}
+    steps:
+      - fixture:
+          path: suitecrash.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: suitecrash
+              setup:
+                - service:
+                    name: api
+                    shell: true
+                    command: "echo booted; sleep 0.3; exit 1"
+                    ready: {log: booted, timeout: 10s}
+            scenarios:
+              - name: one
+                steps:
+                  - run: {command: sleep 1}
+              - name: two
+                steps:
+                  - run: {command: sleep 1}
+      - run:
+          command: ${atago} run --parallel 2 suitecrash.atago.yaml
+          timeout: 30s
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: 'suite service "api" keeps running or exits cleanly'
