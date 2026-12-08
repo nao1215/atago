@@ -193,7 +193,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, incomplete := readRecordedBody(r.Body)
-	rec := Record{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: r.Header.Clone(), Body: body, BodyIncomplete: incomplete}
+	rec := Record{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: recordedHeader(r), Body: body, BodyIncomplete: incomplete}
 
 	route := s.match(r.Method, r.URL.Path)
 	if route == nil {
@@ -234,6 +234,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(payload)
 }
 
+// recordedHeader returns the request's headers as the client sent them. Go
+// moves Host out of the header map into Request.Host, so it is put back: a
+// mock assertion on Host would otherwise never see it.
+func recordedHeader(r *http.Request) http.Header {
+	h := r.Header.Clone()
+	if h == nil {
+		h = http.Header{}
+	}
+	if r.Host != "" {
+		h.Set("Host", r.Host)
+	}
+	return h
+}
+
 // match returns a copy of the first route with the request's exact method and
 // path.
 func (s *Server) match(method, path string) *spec.MockRoute {
@@ -252,7 +266,7 @@ func (s *Server) match(method, path string) *spec.MockRoute {
 // directory like snapshot goldens).
 func routePayload(rt *spec.MockRoute, specDir string) (body []byte, contentType string, err error) {
 	switch {
-	case rt.JSON != nil:
+	case rt.HasJSON():
 		b, err := json.Marshal(rt.JSON)
 		if err != nil {
 			return nil, "", diag.MockServerFailed.Errorf("route %s %s: marshal json: %w", rt.Method, rt.Path, err)

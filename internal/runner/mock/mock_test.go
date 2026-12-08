@@ -249,3 +249,43 @@ func TestExpandRoutes_PayloadsNameTheServer(t *testing.T) {
 		t.Fatalf("body_file was rewritten: %q", body)
 	}
 }
+
+// TestServe_RecordsTheHostHeader is a regression: Go moves the Host header out
+// of Request.Header into Request.Host, so a recorded request had no Host and
+// `header: {name: Host, ...}` could never match what the client sent.
+func TestServe_RecordsTheHostHeader(t *testing.T) {
+	t.Parallel()
+	s := startTest(t, &spec.MockServer{Name: "api", Routes: []spec.MockRoute{{Method: http.MethodGet, Path: "/", Body: "ok"}}}, t.TempDir())
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, s.URL()+"/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = "tenant.example"
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	recs := s.Records()
+	if len(recs) != 1 {
+		t.Fatalf("records = %d, want 1", len(recs))
+	}
+	if got := recs[0].Header.Get("Host"); got != "tenant.example" {
+		t.Errorf("recorded Host = %q, want %q", got, "tenant.example")
+	}
+}
+
+// TestServe_JSONNullRoute is a regression: `json: null` decoded like an
+// omitted key, so the route answered an empty body without a JSON content
+// type instead of the four-byte document null.
+func TestServe_JSONNullRoute(t *testing.T) {
+	t.Parallel()
+	s := startTest(t, &spec.MockServer{Name: "api", Routes: []spec.MockRoute{{Method: http.MethodGet, Path: "/nothing", JSONSet: true}}}, t.TempDir())
+	status, header, body := do(t, http.MethodGet, s.URL()+"/nothing", nil)
+	if status != http.StatusOK || string(body) != "null" {
+		t.Errorf("status %d body %q, want 200 and the JSON document null", status, body)
+	}
+	if ct := header.Get("Content-Type"); ct != "application/json" {
+		t.Errorf("content-type = %q, want application/json", ct)
+	}
+}

@@ -287,3 +287,43 @@ func TestJSONAssert_BoundDigitsSurviveRoundTrip(t *testing.T) {
 		t.Fatalf("bounds after round trip = %v, want %v", texts, want)
 	}
 }
+
+// TestJSONPayload_NullIsKept is a regression: `json: null` on an http step or
+// a mock route decoded like an omitted key, so the request went out, and the
+// route answered, with no body instead of the JSON document null. The key's
+// presence is recorded, and a marshal writes it back.
+func TestJSONPayload_NullIsKept(t *testing.T) {
+	t.Parallel()
+	var h HTTP
+	if err := yaml.Unmarshal([]byte("method: POST\npath: /x\njson: null\n"), &h); err != nil {
+		t.Fatal(err)
+	}
+	if !h.HasJSON() {
+		t.Error("http json: null decoded as no payload")
+	}
+	var none HTTP
+	if err := yaml.Unmarshal([]byte("method: GET\npath: /x\n"), &none); err != nil {
+		t.Fatal(err)
+	}
+	if none.HasJSON() {
+		t.Error("an http step without json reports a json payload")
+	}
+	if got := marshalReload(t, h); !got.HasJSON() {
+		t.Error("http json: null did not survive a marshal and reload")
+	}
+
+	var rt MockRoute
+	if err := yaml.Unmarshal([]byte("method: GET\npath: /x\njson: null\n"), &rt); err != nil {
+		t.Fatal(err)
+	}
+	if !rt.HasJSON() {
+		t.Error("mock route json: null decoded as no payload")
+	}
+	if got := marshalReload(t, rt); !got.HasJSON() {
+		t.Error("mock route json: null did not survive a marshal and reload")
+	}
+	// Strictness survives the custom decode: an unknown key is still an error.
+	if err := yaml.Unmarshal([]byte("method: GET\npath: /x\nbogus: 1\n"), &HTTP{}); err == nil {
+		t.Error("an unknown http key was accepted")
+	}
+}

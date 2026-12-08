@@ -1,6 +1,10 @@
 package spec
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/nao1215/atago/internal/yaml"
+)
 
 // Service is a background process started before a scenario's steps run and
 // terminated (with its whole process group) when the scenario ends.
@@ -68,6 +72,10 @@ type MockRoute struct {
 	// JSON is an inline response document, marshaled with
 	// Content-Type: application/json.
 	JSON any `yaml:"json,omitempty"`
+	// JSONSet records that the `json` key was written, so `json: null`
+	// answers the JSON document null instead of an empty body. Read it
+	// through HasJSON.
+	JSONSet bool `yaml:"-"`
 	// Body is an inline text response body.
 	Body string `yaml:"body,omitempty"`
 	// BodyFile reads the response body from a spec-relative file (confined to
@@ -77,6 +85,33 @@ type MockRoute struct {
 	Header map[string]string `yaml:"header,omitempty"`
 	// Delay sleeps this Go duration before responding — for retry testing.
 	Delay string `yaml:"delay,omitempty"`
+}
+
+// HasJSON reports whether the route answers a `json:` payload, `json: null`
+// included.
+func (r *MockRoute) HasJSON() bool { return r.JSON != nil || r.JSONSet }
+
+// UnmarshalYAML decodes the mapping strictly with the plain struct rules and
+// records whether `json` was present.
+func (r *MockRoute) UnmarshalYAML(node *yaml.Node) error {
+	type plain MockRoute // no UnmarshalYAML, so the default decode applies
+	var p plain
+	if err := yaml.Decode(node, &p, true); err != nil {
+		return err
+	}
+	*r = MockRoute(p)
+	r.JSONSet = hasKey(node, "json")
+	return nil
+}
+
+// MarshalYAML writes `json: null` when the key was set to null.
+func (r MockRoute) MarshalYAML() (any, error) {
+	type plain MockRoute
+	p := plain(r)
+	if r.JSONSet && r.JSON == nil {
+		p.JSON = yamlNull{}
+	}
+	return p, nil
 }
 
 // MockAssert checks what the CLI under test actually sent to a mock server

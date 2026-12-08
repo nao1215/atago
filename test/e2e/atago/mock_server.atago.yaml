@@ -492,3 +492,65 @@ scenarios:
           exit_code: 2
           stderr:
             contains: "must not contain a query string"
+
+  # Regression: Go moves the Host header out of the header map, so an http
+  # step's `header: {Host: ...}` was dropped on the way out and a mock never
+  # recorded the Host a client sent. And `json: null` decoded like an omitted
+  # key, so the request and the route both carried an empty body instead of
+  # the JSON document null.
+  - name: a Host header and json null reach the wire
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /v1/reset
+            status: 204
+          - method: GET
+            path: /v1/nothing
+            json: null
+    steps:
+      - fixture:
+          path: client.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: client
+            runners:
+              api:
+                type: http
+                base_url: ${api.url}
+            scenarios:
+              - name: send null to a virtual host
+                steps:
+                  - http:
+                      runner: api
+                      method: POST
+                      path: /v1/reset
+                      header: { Host: tenant.example }
+                      json: null
+                  - assert:
+                      status: 204
+                  - http:
+                      runner: api
+                      method: GET
+                      path: /v1/nothing
+                  - assert:
+                      status: 200
+                      header: { name: Content-Type, equals: application/json }
+                      body: { equals: "null" }
+      - run:
+          command: ${atago} run client.atago.yaml
+      - assert:
+          exit_code: 0
+      - assert:
+          mock:
+            name: api
+            path: /v1/reset
+            count: 1
+            header: { name: Host, equals: tenant.example }
+            body: { equals: "null" }
+      - assert:
+          mock:
+            name: api
+            path: /v1/reset
+            header: { name: Content-Type, equals: application/json }

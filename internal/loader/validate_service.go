@@ -125,7 +125,7 @@ func validateMockRoutes(add addFunc, where string, routes []spec.MockRoute) {
 			seen[key] = true
 		}
 		payloads := 0
-		if rt.JSON != nil {
+		if rt.HasJSON() {
 			payloads++
 		}
 		if rt.Body != "" {

@@ -12,7 +12,7 @@ import (
 // combine into one multipart request, so they count as a single family).
 func validateHTTPPayload(add addFunc, where string, h *spec.HTTP) {
 	var set []string
-	if h.JSON != nil {
+	if h.HasJSON() {
 		set = append(set, "json")
 	}
 	if h.Body != "" {

@@ -2480,7 +2480,7 @@
           "description": "Response status code (default 200)."
         },
         "json": {
-          "description": "Inline response document, marshaled with Content-Type: application/json. Its strings take ${name} expansion when the scenario starts, so a response can link back to the mock itself with ${<name>.url}."
+          "description": "Inline response document, marshaled with Content-Type: application/json. `json: null` answers the four-byte document null. Its strings take ${name} expansion when the scenario starts, so a response can link back to the mock itself with ${<name>.url}."
         },
         "body": {
           "type": [
@@ -2687,7 +2687,7 @@
               "boolean"
             ]
           },
-          "description": "Request headers."
+          "description": "Request headers. A `Host` entry sets the Host the request carries, for a server that routes by virtual host."
         },
         "json": true,
         "body": {

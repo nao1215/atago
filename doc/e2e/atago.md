@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 823 scenarios
+100 suites · 824 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -525,7 +525,7 @@ Tags: `slow` (1)
   - [an empty matrix row list is a load-time error](#scenario-an-empty-matrix-row-list-is-a-load-time-error)
   - [rows that expand to the same name are rejected as duplicates](#scenario-rows-that-expand-to-the-same-name-are-rejected-as-duplicates)
   - [a row that leaves a referenced name unbound is a load-time error](#scenario-a-row-that-leaves-a-referenced-name-unbound-is-a-load-time-error)
-- [atago self-hosting / mock http server (offline API-client testing)](#atago-self-hosting--mock-http-server-offline-api-client-testing) — 11 scenarios
+- [atago self-hosting / mock http server (offline API-client testing)](#atago-self-hosting--mock-http-server-offline-api-client-testing) — 12 scenarios
   - [count, header, and body-json asserts pass against a real client](#scenario-count-header-and-body-json-asserts-pass-against-a-real-client)
   - [a route payload can name its own server](#scenario-a-route-payload-can-name-its-own-server)
   - [a query matcher checks the parameters the client sent](#scenario-a-query-matcher-checks-the-parameters-the-client-sent)
@@ -537,6 +537,7 @@ Tags: `slow` (1)
   - [a failing count summarizes the recorded requests](#scenario-a-failing-count-summarizes-the-recorded-requests)
   - [an unknown mock name in an assert is a load-time error](#scenario-an-unknown-mock-name-in-an-assert-is-a-load-time-error)
   - [a route that can never answer is a load-time error](#scenario-a-route-that-can-never-answer-is-a-load-time-error)
+  - [a Host header and json null reach the wire](#scenario-a-host-header-and-json-null-reach-the-wire)
 - [atago self-hosting / combined stream matchers](#atago-self-hosting--combined-stream-matchers) — 6 scenarios
   - [contains and not_contains hold together](#scenario-contains-and-not_contains-hold-together)
   - [matches and not_matches hold together](#scenario-matches-and-not_matches-hold-together)
@@ -12411,6 +12412,45 @@ ${atago} run query.atago.yaml
 - after `${atago} run query.atago.yaml`:
   - exit code is `2`
   - stderr contains `must not contain a query string`
+
+### Scenario: a Host header and json null reach the wire
+#### Given
+- Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `client.atago.yaml` is created.
+
+#### Inputs
+_Fixture `client.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: client
+runners:
+  api:
+    type: http
+    base_url: ${api.url}
+scenarios:
+  - name: send null to a virtual host
+    steps:
+      - http:
+          runner: api
+          method: POST
+          path: /v1/reset
+          header: { Host: tenant.example }
+          json: null
+      - assert:
+          status: 204
+      - http:
+          runner: api
+… (truncated, 6 more lines)
+```
+#### When
+```shell
+${atago} run client.atago.yaml
+```
+#### Then
+- exit code is `0`
+- mock `api` received `/v1/reset` exactly 1 time(s)
+- mock `api` received `/v1/reset`
 
 ## atago self-hosting / combined stream matchers
 Source: `test/e2e/atago/multi_matcher.atago.yaml`
