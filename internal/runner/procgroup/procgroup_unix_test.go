@@ -219,14 +219,18 @@ func TestStop_KillsAMemberThatIgnoresTERM(t *testing.T) {
 func TestStop_SharesOneGraceAcrossGroups(t *testing.T) {
 	t.Parallel()
 	requireHold(t)
+	// Both groups ignore SIGTERM, so each needs the whole grace. One shared
+	// grace takes a little over 1.5s and two in a row at least 3s; the bound
+	// sits between them with room for a slow runner.
+	const grace = 1500 * time.Millisecond
 	a, b := startGroup(t, stubbornScript(t)), startGroup(t, stubbornScript(t))
 	start := time.Now()
-	out := Stop(300*time.Millisecond, a, b)
+	out := Stop(grace, a, b)
 	if len(out) != 2 || !out[0].Killed || !out[1].Killed {
 		t.Fatalf("Stop() = %+v, want both groups killed", out)
 	}
-	if d := time.Since(start); d > 2*time.Second {
-		t.Errorf("Stop() took %s for two groups; the grace should be shared", d)
+	if d := time.Since(start); d >= 2*grace-300*time.Millisecond {
+		t.Errorf("Stop() took %s for two groups; one shared grace of %s should cover both", d, grace)
 	}
 }
 

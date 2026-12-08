@@ -100,10 +100,10 @@ scenarios:
     steps:
       - run:
           shell: true
-          command: "sleep 300 >/dev/null 2>&1 & echo $! > %s"
+          command: %s
       - assert:
           exit_code: 0
-`, pidFile))
+`, shellCommand("sleep 300 >/dev/null 2>&1 & echo $! > %s", pidFile)))
 	if res.Status != StatusPassed {
 		t.Fatalf("status = %s, want passed: %s", res.Status, failureText(&res.Scenarios[0]))
 	}
@@ -149,10 +149,11 @@ scenarios:
     services:
       - name: launcher
         shell: true
-        command: "sleep 300 >/dev/null 2>&1 & echo $! > %s"
+        command: %s
     steps:
-      - run: {shell: true, command: "for i in $(seq 1 100); do [ -s %s ] && break; sleep 0.05; done"}
-`, pidFile, pidFile))
+      - run: {shell: true, command: %s}
+`, shellCommand("sleep 300 >/dev/null 2>&1 & echo $! > %s", pidFile),
+		shellCommand("for i in $(seq 1 100); do [ -s %s ] && break; sleep 0.05; done", pidFile)))
 	if res.Status != StatusPassed {
 		t.Fatalf("status = %s, want passed: %s", res.Status, failureText(&res.Scenarios[0]))
 	}
@@ -172,13 +173,12 @@ scenarios:
     services:
       - name: server
         shell: true
-        command: >-
-          sh -c 'trap "" TERM; echo $$ > %s; while :; do sleep 0.1; done' >/dev/null 2>&1 &
-          while [ ! -s %s ]; do sleep 0.01; done; echo booted; wait
+        command: %s
         ready: {log: booted}
     steps:
       - signal: {service: server, signal: TERM, wait: {timeout: 500ms}}
-`, pidFile, pidFile))
+`, shellCommand(`sh -c 'trap "" TERM; echo $$ > "$1"; while :; do sleep 0.1; done' sh %s >/dev/null 2>&1 & `+
+		`while [ ! -s %s ]; do sleep 0.01; done; echo booted; wait`, pidFile, pidFile)))
 	sc := &res.Scenarios[0]
 	if res.Status != StatusError {
 		t.Fatalf("status = %s, want error (the worker never exited): %s", res.Status, failureText(sc))
@@ -320,8 +320,8 @@ scenarios:
           command: cat
           timeout: 20s
           session:
-            - exec: {shell: true, command: "sleep 300 & echo $! > %s; wait", timeout: 300ms}
-`, pidFile))
+            - exec: {shell: true, command: %s, timeout: 300ms}
+`, shellCommand("sleep 300 & echo $! > %s; wait", pidFile)))
 	if res.Status != StatusError {
 		t.Fatalf("status = %s, want error (the exec helper timed out): %s", res.Status, failureText(&res.Scenarios[0]))
 	}
@@ -348,10 +348,11 @@ suite:
 scenarios:
   - name: a helper exits before the scenario does
     steps:
-      - run: {shell: true, command: "sleep 0.5 >/dev/null 2>&1 & echo $$ > %s"}
-      - run: {shell: true, command: "sleep 1.2; kill -s 0 -- -$(cat %s)"}
+      - run: {shell: true, command: %s}
+      - run: {shell: true, command: %s}
       - assert: {exit_code: 0}
-`, pgidFile, pgidFile))
+`, shellCommand("sleep 0.5 >/dev/null 2>&1 & echo $$ > %s", pgidFile),
+		shellCommand("sleep 1.2; kill -s 0 -- -$(cat %s)", pgidFile)))
 	if res.Status != StatusPassed {
 		t.Fatalf("status = %s, want passed (the group id was released while the scenario held it): %s", res.Status, failureText(&res.Scenarios[0]))
 	}
@@ -488,11 +489,224 @@ suite:
   name: s
 scenarios:
   - name: probed
-    %s: {command: "sleep 300 >/dev/null 2>&1 & echo $! > %s"}
+    %s: {command: %s}
     steps:
       - run: {command: "true"}
-`, key, pidFile))
+`, key, shellCommand("sleep 300 >/dev/null 2>&1 & echo $! > %s", pidFile)))
 			assertGone(t, publishedPID(t, pidFile), "the "+key+" probe's background child")
 		})
 	}
+}
+
+func TestEngine_ServiceLeaderExitIsJudgedWhileAChildHoldsItsOutput(t *testing.T) {
+	t.Parallel()
+	// The background sleep inherits the service's output pipe, so the output
+	// is not drained until teardown stops the group. The leader's exit 3 is
+	// over long before that, and the step that ran meanwhile has to see it.
+	res := runSpec(t, `
+version: "1"
+suite:
+  name: s
+scenarios:
+  - name: the leader fails while its child keeps the output open
+    services:
+      - name: server
+        shell: true
+        command: "sleep 300 & echo booted; sleep 0.1; exit 3"
+        ready: {log: booted}
+    steps:
+      - run: {command: sleep 1}
+`)
+	sc := &res.Scenarios[0]
+	if res.Status != StatusFailed {
+		t.Fatalf("status = %s, want failed (the leader exited 3): %s", res.Status, failureText(sc))
+	}
+	if msg := failureText(sc); !strings.Contains(msg, `service "server"`) || !strings.Contains(msg, "exit code 3") {
+		t.Errorf("failure = %q, want it to name the service and exit code 3", msg)
+	}
+}
+
+func TestEngine_SignalToLeftoverWorkersDoesNotExplainTheLeadersEarlierDeath(t *testing.T) {
+	t.Parallel()
+	// The leader kills itself with SIGTERM and leaves a worker in the group.
+	// The signal step's TERM reaches only the worker: it cannot be how the
+	// leader ended, whatever the numbers say.
+	const service = `
+version: "1"
+suite:
+  name: s
+scenarios:
+  - name: the leader died before the signal
+    services:
+      - name: server
+        shell: true
+        command: "sleep 300 & exec kill -s TERM $$"
+        ready: {delay: 300ms}
+    steps:
+`
+	tests := []struct {
+		name  string
+		steps string
+	}{
+		{
+			name:  "signal wait",
+			steps: `      - signal: {service: server, signal: TERM, wait: {timeout: 5s}}`,
+		},
+		{
+			name: "no wait",
+			steps: `      - signal: {service: server, signal: TERM}
+      - run: {command: sleep 0.3}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			res := runSpec(t, service+tt.steps+"\n")
+			sc := &res.Scenarios[0]
+			if res.Status != StatusFailed {
+				t.Fatalf("status = %s, want failed (the leader died before the step signaled): %s", res.Status, failureText(sc))
+			}
+			if msg := failureText(sc); !strings.Contains(msg, "killed by SIGTERM") {
+				t.Errorf("failure = %q, want it to name the leader's SIGTERM death", msg)
+			}
+		})
+	}
+}
+
+func TestEngine_SignalCheckMasksSecrets(t *testing.T) {
+	const secret = "tok3n_in_a_name"
+	t.Setenv("ATAGO_TEST_SECRET", secret)
+	res := runSpec(t, `
+version: "1"
+suite:
+  name: s
+secrets:
+  - ATAGO_TEST_SECRET
+scenarios:
+  - name: a service named after a secret
+    services:
+      - name: server-`+secret+`
+        shell: true
+        command: "echo booted; while :; do sleep 0.1; done"
+        ready: {log: booted}
+    steps:
+      - signal: {service: server-`+secret+`, signal: TERM, wait: {timeout: 5s}}
+`)
+	sc := &res.Scenarios[0]
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed: %s", res.Status, failureText(sc))
+	}
+	for _, st := range sc.Steps {
+		for _, ck := range st.Checks {
+			if strings.Contains(ck.Desc+ck.Expected+ck.Actual+ck.Hint, secret) {
+				t.Errorf("the signal check leaked the secret: %+v", ck)
+			}
+		}
+	}
+}
+
+// stubbornService is a service command whose whole group ignores SIGTERM
+// (the disposition is inherited by sleep), so stopping it takes SIGKILL.
+const stubbornService = `"trap '' TERM; echo booted; while :; do sleep 0.05; done"`
+
+func TestEngine_SetupFailureReportsTheForcedCleanupOfAStartedService(t *testing.T) {
+	t.Parallel()
+	res := runSpec(t, `
+version: "1"
+suite:
+  name: s
+scenarios:
+  - name: the second service never becomes ready
+    services:
+      - name: stubborn
+        shell: true
+        command: `+stubbornService+`
+        ready: {log: booted}
+      - name: broken
+        shell: true
+        command: "exit 1"
+        ready: {log: never}
+    steps:
+      - run: {command: "true"}
+`)
+	sc := &res.Scenarios[0]
+	if sc.Status != StatusError {
+		t.Fatalf("status = %s, want error (a service failed readiness): %s", sc.Status, failureText(sc))
+	}
+	if msg := failureText(sc); !strings.Contains(msg, `service "stubborn" stops on SIGTERM`) {
+		t.Errorf("failure = %q, want the SIGKILL the cleanup sent to the stubborn service", msg)
+	}
+}
+
+func TestEngine_SuiteCleanupReportsWhatItHadToKill(t *testing.T) {
+	t.Parallel()
+	ready := filepath.Join(t.TempDir(), "trap.ready")
+	tests := []struct {
+		name  string
+		setup string
+		want  string
+	}{
+		{
+			name: "service",
+			setup: `    - service:
+        name: api
+        shell: true
+        command: ` + stubbornService + `
+        ready: {log: booted}`,
+			want: `service "api" stops on SIGTERM`,
+		},
+		{
+			name: "run step",
+			setup: `    - run:
+        shell: true
+        command: ` + shellCommand(`sh -c 'trap "" TERM; : > "$1"; while :; do sleep 0.05; done' sh %s >/dev/null 2>&1 & while [ ! -e %s ]; do sleep 0.01; done`, ready, ready),
+			want: "processes a step left running stop on SIGTERM",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			res := runSpec(t, `
+version: "1"
+suite:
+  name: s
+  setup:
+`+tt.setup+`
+scenarios:
+  - name: one
+    steps:
+      - run: {command: "true"}
+`)
+			if res.Status != StatusPassed {
+				t.Fatalf("status = %s, want passed (cleanup does not change the verdict)", res.Status)
+			}
+			var b strings.Builder
+			for _, st := range res.Teardown {
+				for _, ck := range st.Checks {
+					if ck != nil && !ck.OK {
+						b.WriteString(ck.Desc + "\n")
+					}
+				}
+			}
+			if !strings.Contains(b.String(), tt.want) {
+				t.Errorf("suite teardown = %q, want %q", b.String(), tt.want)
+			}
+		})
+	}
+}
+
+// shellQuote quotes s as one POSIX shell word.
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'"
+}
+
+// shellCommand fills each %s of format with a path quoted for the shell, and
+// returns the command as a YAML string. A temporary directory may contain a
+// space, which an unquoted path would split at.
+func shellCommand(format string, paths ...string) string {
+	args := make([]any, len(paths))
+	for i, p := range paths {
+		args[i] = shellQuote(p)
+	}
+	return strconv.Quote(fmt.Sprintf(format, args...))
 }
