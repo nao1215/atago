@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -278,4 +279,60 @@ func incompleteReasons(recs []Record) []string {
 		out[i] = fmt.Sprintf("%s %d bytes: %q", r.Method, len(r.Body), r.BodyIncomplete)
 	}
 	return out
+}
+
+// closedAfter is a request body that yields data and then fails the next read
+// the way net/http does once the server closed the body behind a finished
+// handler.
+type closedAfter struct {
+	data []byte
+	done bool
+}
+
+func (c *closedAfter) Read(p []byte) (int, error) {
+	if c.done {
+		return 0, errors.New("http: invalid Read on closed Body")
+	}
+	c.done = true
+	return copy(p, c.data), nil
+}
+
+func (c *closedAfter) Close() error { return nil }
+
+// TestObservedBody_CompleteAtContentLength is the race behind a flaky
+// observing_proxy E2E. With a known Content-Length, the transport copies
+// exactly that many bytes upstream and then reads once more to check nothing
+// follows. The upstream can answer before that extra read, the proxy handler
+// returns, and the server closes the incoming body, so the extra read fails
+// with "invalid Read on closed Body" instead of EOF. Every byte the request
+// declared had been read, yet the record said the read failed and a where
+// body filter refused to judge it. A read that reached Content-Length has the
+// whole body, whatever the read after it returns.
+func TestObservedBody_CompleteAtContentLength(t *testing.T) {
+	t.Parallel()
+	payload := []byte(`{"channel":"foreground"}`)
+	for _, tt := range []struct {
+		name   string
+		length int64
+		want   string
+	}{
+		{name: "declared length reached", length: int64(len(payload)), want: ""},
+		{name: "declared length not reached", length: int64(len(payload)) + 1, want: "reading the body failed after 24 bytes: http: invalid Read on closed Body"},
+		{name: "unknown length", length: -1, want: "reading the body failed after 24 bytes: http: invalid Read on closed Body"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			s := &Server{records: []Record{{BodyIncomplete: bodyNotDrained}}}
+			b := &observedBody{ReadCloser: &closedAfter{data: payload}, server: s, index: 0, length: tt.length}
+			buf := make([]byte, 64)
+			for {
+				if _, err := b.Read(buf); err != nil {
+					break
+				}
+			}
+			if got := s.records[0].BodyIncomplete; got != tt.want {
+				t.Errorf("BodyIncomplete = %q, want %q", got, tt.want)
+			}
+		})
+	}
 }

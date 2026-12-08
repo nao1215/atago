@@ -23,6 +23,10 @@ type observedBody struct {
 
 	server *Server
 	index  int
+	// length is the request's declared Content-Length, -1 when unknown, and
+	// read is how many bytes the upstream has read so far.
+	length int64
+	read   int64
 }
 
 // bodyNotDrained is the BodyIncomplete reason a proxied request starts with:
@@ -36,13 +40,22 @@ func (b *observedBody) Read(p []byte) (int, error) {
 	rec := &b.server.records[b.index]
 	keep := min(n, maxRecordedBody-len(rec.Body))
 	rec.Body = append(rec.Body, p[:keep]...)
+	b.read += int64(n)
+	// Reaching the declared Content-Length is the end of the body. The
+	// transport reads once more after it to check nothing follows, and that
+	// read can fail rather than return EOF: the upstream may answer first, the
+	// handler returns, and the server closes the body. Judged by that read, a
+	// body read to its last byte was recorded as a failed read.
+	whole := b.length >= 0 && b.read >= b.length
 	switch {
 	case keep < n:
 		rec.BodyIncomplete = bodyCapped
-	case err != nil && !errors.Is(err, io.EOF) && rec.BodyIncomplete != bodyCapped:
+	case whole || errors.Is(err, io.EOF):
+		if rec.BodyIncomplete == bodyNotDrained {
+			rec.BodyIncomplete = ""
+		}
+	case err != nil && rec.BodyIncomplete != bodyCapped:
 		rec.BodyIncomplete = fmt.Sprintf("reading the body failed after %d bytes: %v", len(rec.Body), err)
-	case errors.Is(err, io.EOF) && rec.BodyIncomplete == bodyNotDrained:
-		rec.BodyIncomplete = ""
 	}
 	b.server.mu.Unlock()
 	return n, err
@@ -135,7 +148,7 @@ func (s *Server) serveProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Body != nil {
-		r.Body = &observedBody{ReadCloser: r.Body, server: s, index: index}
+		r.Body = &observedBody{ReadCloser: r.Body, server: s, index: index, length: r.ContentLength}
 	}
 	proxy.ServeHTTP(w, r)
 }
