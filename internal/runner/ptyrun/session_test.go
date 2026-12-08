@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -1206,5 +1207,92 @@ func TestDriveSession_SendWaitingForTheWriteLockIsBounded(t *testing.T) {
 	out, _ := driveSessionWithin(t, context.Background(), 5*time.Second, p, proc)
 	if out.res == nil || !out.res.TimedOut {
 		t.Fatalf("result = %+v err = %v, want a timed-out session", out.res, out.err)
+	}
+}
+
+// deadlinePTY is a terminal whose writes honor a write deadline, like a pty
+// master the runtime poller owns. When stuck is set, a Write blocks until a
+// deadline in the past is set, then fails with os.ErrDeadlineExceeded. It
+// records the goroutine each Write ran on.
+type deadlinePTY struct {
+	*fakePTY
+
+	stuck    bool
+	mu       sync.Mutex
+	expired  chan struct{}
+	once     sync.Once
+	writerGo []string
+}
+
+func newDeadlinePTY(stuck bool) *deadlinePTY {
+	return &deadlinePTY{fakePTY: &fakePTY{}, stuck: stuck, expired: make(chan struct{})}
+}
+
+func (d *deadlinePTY) SetWriteDeadline(at time.Time) error {
+	if !at.IsZero() && !at.After(time.Now()) {
+		d.once.Do(func() { close(d.expired) })
+	}
+	return nil
+}
+
+func (d *deadlinePTY) Write(p []byte) (int, error) {
+	d.mu.Lock()
+	d.writerGo = append(d.writerGo, goroutineID())
+	d.mu.Unlock()
+	if d.stuck {
+		<-d.expired
+		return 0, os.ErrDeadlineExceeded
+	}
+	return d.fakePTY.Write(p)
+}
+
+// goroutineID returns the id of the calling goroutine from its stack header.
+func goroutineID() string {
+	buf := make([]byte, 64)
+	buf = buf[:runtime.Stack(buf, false)]
+	return strings.Fields(string(buf))[1]
+}
+
+// TestTypeInput_WritesOnTheCallersGoroutineWhenItCan is the regression for a
+// send that lost its Enter. Moving every write to its own goroutine made the
+// session goroutine yield between a typed line and its Enter, and the reader's
+// answers to the program's terminal queries (sqly asks for the window size
+// after every keystroke) then slipped in between; sqly's line editor read an
+// answer and the Enter together and dropped the Enter. Where the terminal
+// takes a write deadline the write stays on the caller's goroutine.
+func TestTypeInput_WritesOnTheCallersGoroutineWhenItCan(t *testing.T) {
+	t.Parallel()
+	d := newDeadlinePTY(false)
+	term := startTranscriptDrain(d, &spec.PTY{})
+	t.Cleanup(func() { term.waitDrain(d.close, 0) })
+	if err := term.typeInput(context.Background(), []byte("abc"), 1); err != nil {
+		t.Fatalf("typeInput() error = %v", err)
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if len(d.writerGo) != 1 || d.writerGo[0] != goroutineID() {
+		t.Errorf("Write ran on goroutine %v, want the caller's (%s)", d.writerGo, goroutineID())
+	}
+}
+
+// TestTypeInput_DeadlineWakesABlockedWrite proves the inline write is still
+// bounded: an ended context moves the write deadline into the past, which
+// wakes the blocked write.
+func TestTypeInput_DeadlineWakesABlockedWrite(t *testing.T) {
+	t.Parallel()
+	d := newDeadlinePTY(true)
+	term := startTranscriptDrain(d, &spec.PTY{})
+	t.Cleanup(func() { term.waitDrain(d.close, 0) })
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- term.typeInput(ctx, []byte("abc"), 1) }()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("typeInput() error = %v, want the context's deadline", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a blocked write was not woken when the context ended")
 	}
 }
