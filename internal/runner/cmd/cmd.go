@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -550,13 +551,22 @@ var windowsCriticalEnv = []string{"SystemRoot", "SystemDrive", "TEMP", "TMP", "P
 // clearEnv it starts empty: only the passEnv allowlist (plus the Windows
 // system-critical set) is copied from the host, then the sandbox overlay, then
 // overrides — so the precedence step env > sandbox > pass_env > host holds
-// (os/exec keeps the last value for a duplicated key) (#16, #71).
+// (os/exec keeps the last value for a duplicated key) (#16, #71). With a
+// sandbox overlay, the host values of sandboxDroppedVars are left out of both
+// the inherited environment and pass_env; the step's own env can still set
+// them.
 func buildEnv(overrides map[string]string, clearEnv bool, passEnv []string, sandbox map[string]string) []string {
 	if !clearEnv {
 		if len(overrides) == 0 && len(sandbox) == 0 {
 			return nil // nil → inherit os.Environ() (exec default)
 		}
 		env := os.Environ()
+		if len(sandbox) > 0 {
+			env = slices.DeleteFunc(env, func(kv string) bool {
+				name, _, _ := strings.Cut(kv, "=")
+				return slices.Contains(sandboxDroppedVars, name)
+			})
+		}
 		for k, v := range sandbox {
 			env = append(env, k+"="+v)
 		}
@@ -574,6 +584,9 @@ func buildEnv(overrides map[string]string, clearEnv bool, passEnv []string, sand
 		}
 	}
 	for _, name := range passEnv {
+		if len(sandbox) > 0 && slices.Contains(sandboxDroppedVars, name) {
+			continue
+		}
 		if v, ok := lookupHostEnv(name); ok {
 			env = append(env, name+"="+v)
 		}

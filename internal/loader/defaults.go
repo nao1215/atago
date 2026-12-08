@@ -184,6 +184,9 @@ func mergeServiceDefaults(def, svc *spec.Service) {
 	if svc.ClearEnv == nil {
 		svc.ClearEnv = def.ClearEnv
 	}
+	if svc.SandboxHome == nil {
+		svc.SandboxHome = def.SandboxHome
+	}
 	// Mirrors mergeRunDefaults: no allowlist inheritance without clear_env (#16).
 	if svc.PassEnv == nil && svc.ClearEnvEnabled() {
 		svc.PassEnv = def.PassEnv

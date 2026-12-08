@@ -338,6 +338,9 @@ func givenBullets(sc *spec.Scenario) []string {
 	for i := range sc.Services {
 		svc := &sc.Services[i]
 		out = append(out, fmt.Sprintf("Background service `%s` is started: `%s`.", svc.Name, svc.Command))
+		if svc.SandboxHomeEnabled() {
+			out = append(out, fmt.Sprintf("Service `%s` runs with an isolated home under `${workdir}/.atago-home`.", svc.Name))
+		}
 	}
 	for i := range sc.MockServers {
 		ms := &sc.MockServers[i]
@@ -388,7 +391,7 @@ func givenBullets(sc *spec.Scenario) []string {
 
 // sandboxHomeBullet is the Given bullet for a step that runs with an isolated
 // home (sandbox_home, #71).
-const sandboxHomeBullet = "The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected)."
+const sandboxHomeBullet = "The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus)."
 
 // clearedEnvBullet renders the hermetic-environment Given bullet shared by run
 // and pty steps (#16).

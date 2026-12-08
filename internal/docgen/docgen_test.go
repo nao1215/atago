@@ -1395,3 +1395,21 @@ func TestMDDoc_CodeBlockFence(t *testing.T) {
 		}
 	}
 }
+
+// TestGenerate_ServiceSandboxHome: the page states that a service runs with an
+// isolated home, as it does for a run step.
+func TestGenerate_ServiceSandboxHome(t *testing.T) {
+	t.Parallel()
+	src := load(t, "s.atago.yaml", `version: "1"
+suite: {name: svc}
+scenarios:
+  - name: isolated
+    services:
+      - {name: api, command: serve, sandbox_home: true}
+    steps:
+      - run: {command: echo}
+`)
+	if out := gen(t, *src); !strings.Contains(out, "Service `api` runs with an isolated home") {
+		t.Errorf("service sandbox_home not documented:\n%s", out)
+	}
+}

@@ -91,3 +91,55 @@ scenarios:
           file:
             path: sub/.atago-home/.config/mytool/config
             exists: false
+
+  # The isolated home also keeps the child off the host session: no session
+  # bus, and a runtime directory of its own. DISPLAY stays for clipboard and
+  # window specs. The variables are set on the atago that runs the inner spec, so they are
+  # host variables there; a scenario env would be the step's own env, which
+  # sandbox_home leaves alone.
+  - name: Unix sandbox_home withholds the session bus and the host runtime dir
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: bus.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: bus}
+            scenarios:
+              - name: no host session
+                steps:
+                  - run:
+                      shell: true
+                      sandbox_home: true
+                      command: 'printf "bus=%s run=%s display=%s" "${DBUS_SESSION_BUS_ADDRESS-unset}" "$XDG_RUNTIME_DIR" "$DISPLAY"'
+                  - assert:
+                      stdout:
+                        contains: [bus=unset, display=:42]
+                        matches: 'run=\S*/\.atago-runtime '
+      - run:
+          command: ${atago} run bus.atago.yaml
+          env:
+            DBUS_SESSION_BUS_ADDRESS: unix:path=/host/bus
+            XDG_RUNTIME_DIR: /host/run
+            DISPLAY: ":42"
+      - assert:
+          exit_code: 0
+          stdout: {contains: "1 passed"}
+
+  # A service takes the same key, so a server started for the scenario does
+  # not read or write the user's own configuration.
+  - name: Unix service sandbox_home sees the isolated home
+    skip:
+      os: windows
+    services:
+      - name: server
+        shell: true
+        sandbox_home: true
+        command: 'printf "%s" "$HOME" > home.txt; echo up; sleep 30'
+        ready: {log: up}
+    steps:
+      - assert:
+          file:
+            path: home.txt
+            matches: '/\.atago-home$'

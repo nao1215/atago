@@ -27,6 +27,7 @@ func TestSandboxHomeVars_PerOS(t *testing.T) {
 				"XDG_CACHE_HOME":  "/work/.atago-home/.cache",
 				"XDG_DATA_HOME":   "/work/.atago-home/.local/share",
 				"XDG_STATE_HOME":  "/work/.atago-home/.local/state",
+				"XDG_RUNTIME_DIR": "/work/.atago-runtime",
 			},
 			wantDirs: []string{
 				"/work/.atago-home",
@@ -46,6 +47,7 @@ func TestSandboxHomeVars_PerOS(t *testing.T) {
 				"XDG_CACHE_HOME":  "/work/.atago-home/.cache",
 				"XDG_DATA_HOME":   "/work/.atago-home/.local/share",
 				"XDG_STATE_HOME":  "/work/.atago-home/.local/state",
+				"XDG_RUNTIME_DIR": "/work/.atago-runtime",
 			},
 			wantDirs: []string{
 				"/work/.atago-home",
@@ -147,5 +149,53 @@ func TestBuildEnv_SandboxPrecedence(t *testing.T) {
 	env = envMap(BuildEnv(nil, false, nil, sandbox))
 	if got := env["HOME"]; got != "/sandbox/home" {
 		t.Errorf("HOME = %q, want /sandbox/home (sandbox overrides inherited host)", got)
+	}
+}
+
+// TestEnsureSandboxHome_RuntimeDirIsPrivate: the runtime directory a sandboxed
+// child gets is its own, under the workdir, and mode 0700 as the XDG base
+// directory spec requires of XDG_RUNTIME_DIR.
+func TestEnsureSandboxHome_RuntimeDirIsPrivate(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("XDG_RUNTIME_DIR is POSIX-only")
+	}
+	workdir := t.TempDir()
+	vars, err := EnsureSandboxHome(workdir)
+	if err != nil {
+		t.Fatalf("EnsureSandboxHome: %v", err)
+	}
+	want := filepath.Join(workdir, SandboxRuntimeDirName)
+	if vars["XDG_RUNTIME_DIR"] != want {
+		t.Fatalf("XDG_RUNTIME_DIR = %q, want %q", vars["XDG_RUNTIME_DIR"], want)
+	}
+	fi, err := os.Stat(want)
+	if err != nil || !fi.IsDir() {
+		t.Fatalf("runtime dir not created: %v", err)
+	}
+	if mode := fi.Mode().Perm(); mode != 0o700 {
+		t.Errorf("runtime dir mode = %o, want 700", mode)
+	}
+}
+
+// TestBuildEnv_SandboxDropsSessionBus: with an isolated home the child does
+// not reach the host's session bus, so a keyring write, a notification or a
+// single-instance hand-off cannot land in the user's desktop session; neither
+// inheritance nor pass_env brings it back, and only the step's own env can
+// set it. Without a sandbox it is inherited as before.
+func TestBuildEnv_SandboxDropsSessionBus(t *testing.T) {
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/host/bus")
+	sandbox := map[string]string{"HOME": "/sandbox/home"}
+	if _, ok := envMap(BuildEnv(nil, false, nil, sandbox))["DBUS_SESSION_BUS_ADDRESS"]; ok {
+		t.Error("inherited DBUS_SESSION_BUS_ADDRESS survived sandbox_home")
+	}
+	if _, ok := envMap(BuildEnv(nil, true, []string{"DBUS_SESSION_BUS_ADDRESS"}, sandbox))["DBUS_SESSION_BUS_ADDRESS"]; ok {
+		t.Error("pass_env brought DBUS_SESSION_BUS_ADDRESS back past sandbox_home")
+	}
+	own := envMap(BuildEnv(map[string]string{"DBUS_SESSION_BUS_ADDRESS": "unix:path=/mine"}, false, nil, sandbox))
+	if got := own["DBUS_SESSION_BUS_ADDRESS"]; got != "unix:path=/mine" {
+		t.Errorf("step env DBUS_SESSION_BUS_ADDRESS = %q, want the step's own value", got)
+	}
+	if got := envMap(BuildEnv(map[string]string{"X": "1"}, false, nil, nil))["DBUS_SESSION_BUS_ADDRESS"]; got != "unix:path=/host/bus" {
+		t.Errorf("without sandbox_home DBUS_SESSION_BUS_ADDRESS = %q, want it inherited", got)
 	}
 }

@@ -15,6 +15,21 @@ import (
 // with ordinary file: asserts — no new builtin variable is needed.
 const SandboxHomeDirName = ".atago-home"
 
+// SandboxRuntimeDirName is the directory beside the isolated home that a
+// sandboxed child gets as XDG_RUNTIME_DIR, so the sockets and locks a program
+// keeps there (a keyring daemon, a single-instance lock) are the scenario's
+// own rather than the user's session's. It is created mode 0700, as the XDG
+// base directory spec requires.
+const SandboxRuntimeDirName = ".atago-runtime"
+
+// sandboxDroppedVars are host variables a sandboxed child does not inherit.
+// DBUS_SESSION_BUS_ADDRESS is the user's session bus: through it a keyring
+// write (Secret Service), a desktop notification or a single-instance
+// hand-off reaches the user's own session however well the home is isolated.
+// DISPLAY and WAYLAND_DISPLAY are deliberately kept, for specs that exercise a
+// clipboard or a window; a spec that wants them gone sets them empty in env.
+var sandboxDroppedVars = []string{"DBUS_SESSION_BUS_ADDRESS"}
+
 // SandboxHomeVars returns the environment variables that redirect a child
 // process's home and per-OS config/cache/data/state directories at home, plus
 // the concrete directories that must exist under it (#71). goos selects the
@@ -48,6 +63,9 @@ func SandboxHomeVars(goos, home string) (vars map[string]string, dirs []string) 
 
 	// Unix and macOS: HOME plus the XDG base-directory family. macOS derives its
 	// ~/Library paths from HOME, so setting HOME plus the XDG vars covers both.
+	// XDG_RUNTIME_DIR sits beside the home rather than in it, which keeps a
+	// socket path short; EnsureSandboxHome creates it with its own mode.
+	parent := home[:max(strings.LastIndex(home, sep), 0)]
 	config := join(home, ".config")
 	cache := join(home, ".cache")
 	data := join(home, ".local", "share")
@@ -58,6 +76,7 @@ func SandboxHomeVars(goos, home string) (vars map[string]string, dirs []string) 
 		"XDG_CACHE_HOME":  cache,
 		"XDG_DATA_HOME":   data,
 		"XDG_STATE_HOME":  state,
+		"XDG_RUNTIME_DIR": join(parent, SandboxRuntimeDirName),
 	}
 	return vars, []string{home, config, cache, data, state}
 }
@@ -72,6 +91,15 @@ func EnsureSandboxHome(workdir string) (map[string]string, error) {
 	vars, dirs := SandboxHomeVars(runtime.GOOS, home)
 	for _, d := range dirs {
 		if err := os.MkdirAll(d, 0o755); err != nil { // #nosec G301 -- the sandbox home lives inside the scenario workdir
+			return nil, diag.SandboxSetupFailed.Errorf("sandbox_home: %w", err)
+		}
+	}
+	if run, ok := vars["XDG_RUNTIME_DIR"]; ok {
+		// MkdirAll's mode is filtered by the umask, so the mode is set again.
+		if err := os.MkdirAll(run, 0o700); err != nil {
+			return nil, diag.SandboxSetupFailed.Errorf("sandbox_home: %w", err)
+		}
+		if err := os.Chmod(run, 0o700); err != nil {
 			return nil, diag.SandboxSetupFailed.Errorf("sandbox_home: %w", err)
 		}
 	}

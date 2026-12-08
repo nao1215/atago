@@ -38,6 +38,12 @@ type Service struct {
 	// PassEnv copies the listed host variables into the cleared environment
 	// (#16). Only meaningful with ClearEnv; unset host variables are skipped.
 	PassEnv []string `yaml:"pass_env,omitempty"`
+	// SandboxHome gives the service the isolated home a run step's
+	// sandbox_home does (${workdir}/.atago-home, the XDG directories, its own
+	// runtime directory, no session bus), so a server started for a scenario
+	// does not read or write the user's own configuration. A pointer so an
+	// authored `sandbox_home: false` beats a defaulted true.
+	SandboxHome *bool `yaml:"sandbox_home,omitempty"`
 	// Ready declares how to wait until the service is accepting work before the
 	// steps run. When omitted, the steps start as soon as the process is spawned.
 	Ready *Ready `yaml:"ready,omitempty"`
@@ -217,3 +223,6 @@ func (s *Service) ShellEnabled() bool { return s.Shell != nil && *s.Shell }
 
 // ClearEnvEnabled reports whether the service opts into a cleared environment (#16).
 func (s *Service) ClearEnvEnabled() bool { return s.ClearEnv != nil && *s.ClearEnv }
+
+// SandboxHomeEnabled reports whether the service opts into an isolated home.
+func (s *Service) SandboxHomeEnabled() bool { return s.SandboxHome != nil && *s.SandboxHome }

@@ -249,7 +249,7 @@
             },
             "sandbox_home": {
               "type": "boolean",
-              "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). Precedence: step env > sandbox > pass_env > host; composes with clear_env."
+              "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). On Linux, macOS and the BSDs XDG_RUNTIME_DIR points at its own ${workdir}/.atago-runtime (mode 0700) and DBUS_SESSION_BUS_ADDRESS is not passed on, so a keyring write or a notification cannot reach the host session. DISPLAY and WAYLAND_DISPLAY are kept; set them empty in env to drop them. Precedence: step env > sandbox > pass_env > host; composes with clear_env."
             }
           }
         },
@@ -322,6 +322,10 @@
                 "minLength": 1
               },
               "description": "Host variables copied into the cleared environment (#16). Requires clear_env: true; unset host variables are skipped."
+            },
+            "sandbox_home": {
+              "type": "boolean",
+              "description": "Give the service the same isolated home a run step's sandbox_home does, in the directory it runs from (the scenario workdir, or the suite directory for a suite service)."
             },
             "ready": {
               "type": "object",
@@ -966,6 +970,10 @@
             "minLength": 1
           },
           "description": "Host variables copied into the cleared environment (#16). Requires clear_env: true; unset host variables are skipped."
+        },
+        "sandbox_home": {
+          "type": "boolean",
+          "description": "Give the service the same isolated home a run step's sandbox_home does, in the directory it runs from (the scenario workdir, or the suite directory for a suite service)."
         },
         "ready": {
           "type": "object",
@@ -1660,7 +1668,7 @@
         },
         "sandbox_home": {
           "type": "boolean",
-          "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). Precedence: step env > sandbox > pass_env > host; composes with clear_env."
+          "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). On Linux, macOS and the BSDs XDG_RUNTIME_DIR points at its own ${workdir}/.atago-runtime (mode 0700) and DBUS_SESSION_BUS_ADDRESS is not passed on, so a keyring write or a notification cannot reach the host session. DISPLAY and WAYLAND_DISPLAY are kept; set them empty in env to drop them. Precedence: step env > sandbox > pass_env > host; composes with clear_env."
         },
         "stdin": {
           "description": "Standard input for the command (#18): a plain string (inline text), {file: path} (workdir-relative, path-confined), or {base64: data} for binary bytes.",
@@ -1866,7 +1874,7 @@
         },
         "sandbox_home": {
           "type": "boolean",
-          "description": "Point the pty child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71)."
+          "description": "Point the pty child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). XDG_RUNTIME_DIR and the session bus are handled as on a run step."
         },
         "graphics": {
           "type": [
