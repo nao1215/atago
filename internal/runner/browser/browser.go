@@ -47,6 +47,9 @@ type Runner struct {
 	browserCtx  context.Context
 	browserStop context.CancelFunc
 	timeout     time.Duration
+	// uploads holds the copies of upload files the session's pages may still
+	// read; they go with the session.
+	uploads uploadStage
 }
 
 // Open launches a headless Chrome session.
@@ -143,6 +146,7 @@ func splitFlag(token string) (string, any) {
 func (r *Runner) Close() error {
 	r.browserStop()
 	r.allocCancel()
+	r.uploads.remove()
 	return nil
 }
 
@@ -166,7 +170,7 @@ func (r *Runner) Run(ctx context.Context, actions []spec.CDPAction, workdir stri
 		defer tcancel()
 	}
 
-	tasks, caps, shots, err := buildTasks(actions, workdir)
+	tasks, caps, shots, err := buildTasks(actions, workdir, &r.uploads)
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +255,8 @@ func attributeValueInto(selector, name string, dst *string) chromedp.Action[chro
 
 // buildTasks turns the spec's action list into chromedp steps. A selector is a
 // CSS selector matched with DOM.querySelector (chromedp.CSS, the old ByQuery).
-func buildTasks(actions []spec.CDPAction, workdir string) ([]chromedp.Action[chromedp.Void], []capture, []shot, error) {
+// uploads receives the copies upload actions hand the browser.
+func buildTasks(actions []spec.CDPAction, workdir string, uploads *uploadStage) ([]chromedp.Action[chromedp.Void], []capture, []shot, error) {
 	var tasks []chromedp.Action[chromedp.Void]
 	var caps []capture
 	var shots []shot
@@ -296,7 +301,9 @@ func buildTasks(actions []spec.CDPAction, workdir string) ([]chromedp.Action[chr
 		case a.Upload != nil:
 			// Set a file on an <input type=file> (#75). The file must be a regular
 			// file inside the scenario workdir, and not a symlink, so a spec cannot
-			// upload arbitrary host files: the browser reads the path itself.
+			// upload arbitrary host files. Checking here reports a missing or
+			// refused file before anything runs; uploadAction reads it again
+			// when the action runs, which is what the browser gets.
 			file, err := security.ResolveWorkdirPath("cdp.upload.file", workdir, a.Upload.File)
 			if err != nil {
 				return nil, nil, nil, err
@@ -308,7 +315,7 @@ func buildTasks(actions []spec.CDPAction, workdir string) ([]chromedp.Action[chr
 			if statErr != nil {
 				return nil, nil, nil, diag.StepFileUnusable.Errorf("cdp action %d: %w", i, security.Missing("cdp.upload.file", a.Upload.File, security.WorkdirBase, file, statErr))
 			}
-			tasks = append(tasks, chromedp.SetUploadFiles(chromedp.CSS(a.Upload.Selector), []string{file}))
+			tasks = append(tasks, uploadAction(a.Upload.Selector, workdir, file, uploads))
 		case a.Download != nil:
 			// Capture a click-triggered download into a deterministic scenario
 			// directory (#75). The destination is confined to the workdir.
@@ -321,7 +328,7 @@ func buildTasks(actions []spec.CDPAction, workdir string) ([]chromedp.Action[chr
 				return nil, nil, nil, err
 			}
 			name := new(string)
-			tasks = append(tasks, downloadAction(a.Download.Click, destDir, name))
+			tasks = append(tasks, downloadAction(a.Download.Click, workdir, destDir, name))
 			caps = append(caps, capture{str: name})
 		case a.Text != "":
 			s := new(string)

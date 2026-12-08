@@ -7,7 +7,10 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -543,5 +546,147 @@ scenarios:
 	}
 	if elapsed > 30*time.Second {
 		t.Errorf("the step failed after %s; it waited out the runner timeout instead of noticing the cancellation", elapsed)
+	}
+}
+
+// TestEngine_CDPDownloadDirLinkMayNotEscape is the regression for a download
+// destination the program under test turned into a link to a host directory.
+// The containment check resolves only the ancestors and leaves the leaf to the
+// operation that uses it, but the download used it through plain pathnames:
+// MkdirAll accepted the link, Chrome saved into the host directory, and the
+// final rename could replace a host file there.
+func TestEngine_CDPDownloadDirLinkMayNotEscape(t *testing.T) {
+	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation is not reliably available on Windows CI")
+	}
+	if !chromeAvailable(t) {
+		t.Skip("no usable Chrome/Chromium for the browser runner")
+	}
+	url := uploadDownloadServer(t)
+	outside := t.TempDir()
+	src := fmt.Sprintf(`
+version: "1"
+suite:
+  name: browser-download-link
+runners:
+  web:
+    type: browser
+    timeout: 30s
+scenarios:
+  - name: the download dir is a link out of the workdir
+    steps:
+      - run:
+          command: ln -s %s downloads
+      - cdp:
+          runner: web
+          actions:
+            - navigate: %s
+            - download: { click: "#dl", dir: downloads }
+`, outside, url)
+	res := runSpec(t, src)
+	entries, err := os.ReadDir(outside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		t.Errorf("the download left %q in the host directory the link pointed at", e.Name())
+	}
+	if res.Status == StatusPassed {
+		t.Fatal("status = passed, want the escaping download dir refused")
+	}
+	if msg := res.Scenarios[0].Steps[len(res.Scenarios[0].Steps)-1].ErrMsg; !strings.Contains(msg, "escapes") {
+		t.Errorf("ErrMsg = %q, want it to say the download dir escapes the workdir", msg)
+	}
+}
+
+// TestEngine_CDPUploadSwappedAfterValidation is the regression for an upload
+// file replaced between its check and the browser's read. The check ran when
+// the action list was built, but Chrome was handed the pathname and opened it
+// only when the upload action ran, after the earlier actions. Here the
+// navigation reaches a server that replaces the checked file with a link to a
+// host file, which is what a local service under test can do, and the page
+// sends back whatever the browser read.
+func TestEngine_CDPUploadSwappedAfterValidation(t *testing.T) {
+	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation is not reliably available on Windows CI")
+	}
+	if !chromeAvailable(t) {
+		t.Skip("no usable Chrome/Chromium for the browser runner")
+	}
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(secret, []byte("HOST-SECRET"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const page = `<!doctype html><html><body>
+<input type="file" id="file" />
+<script>
+  document.getElementById('file').addEventListener('change', function(e){
+    e.target.files[0].text().then(function(t){
+      return fetch('/got', {method: 'POST', body: t});
+    }).then(function(){
+      var d = document.createElement('div'); d.id = 'sent'; d.textContent = 'sent';
+      document.body.appendChild(d);
+    });
+  });
+</script>
+</body></html>`
+	var mu sync.Mutex
+	var received []string
+	mux := http.NewServeMux()
+	mux.HandleFunc("/swap", func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Query().Get("path")
+		if err := os.Remove(p); err != nil {
+			t.Errorf("swap: %v", err)
+		}
+		if err := os.Symlink(secret, p); err != nil {
+			t.Errorf("swap: %v", err)
+		}
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, page)
+	})
+	mux.HandleFunc("/got", func(_ http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		received = append(received, string(b))
+		mu.Unlock()
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	src := fmt.Sprintf(`
+version: "1"
+suite:
+  name: browser-upload-swap
+runners:
+  web:
+    type: browser
+    timeout: 30s
+scenarios:
+  - name: the upload file is swapped for a link after the check
+    steps:
+      - fixture:
+          path: up.txt
+          content: in the workdir
+      - cdp:
+          runner: web
+          actions:
+            - navigate: "%s/swap?path=${workdir}/up.txt"
+            - upload: { selector: "#file", file: up.txt }
+            - wait_visible: "#sent"
+`, srv.URL)
+	res := runSpec(t, src)
+	mu.Lock()
+	defer mu.Unlock()
+	for _, got := range received {
+		if strings.Contains(got, "HOST-SECRET") {
+			t.Fatalf("the browser uploaded the host file through the swapped-in link: %q", got)
+		}
+	}
+	if res.Status == StatusPassed {
+		t.Fatal("status = passed, want the swapped upload file refused")
+	}
+	if msg := res.Scenarios[0].Steps[len(res.Scenarios[0].Steps)-1].ErrMsg; !strings.Contains(msg, "symlink") {
+		t.Errorf("ErrMsg = %q, want it to name the refused symlink", msg)
 	}
 }

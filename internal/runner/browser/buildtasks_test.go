@@ -31,7 +31,7 @@ func TestBuildTasks_NewActions(t *testing.T) {
 		{Attribute: &spec.CDPAttribute{Selector: "#a", Name: "href"}},
 		{Eval: "1+1"},
 	}
-	tasks, caps, shots, err := buildTasks(actions, t.TempDir())
+	tasks, caps, shots, err := buildTasks(actions, t.TempDir(), nil)
 	if err != nil {
 		t.Fatalf("buildTasks: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestBuildTasks_ScreenshotResolvesPathAndRegistersShot(t *testing.T) {
 	_, _, shots, err := buildTasks([]spec.CDPAction{
 		{Navigate: "https://example.com"},
 		{Screenshot: &spec.CDPScreenshot{Path: "shot.png"}},
-	}, wd)
+	}, wd, nil)
 	if err != nil {
 		t.Fatalf("buildTasks: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestBuildTasks_ScreenshotResolvesPathAndRegistersShot(t *testing.T) {
 
 func TestBuildTasks_UnknownActionErrors(t *testing.T) {
 	t.Parallel()
-	if _, _, _, err := buildTasks([]spec.CDPAction{{}}, t.TempDir()); err == nil {
+	if _, _, _, err := buildTasks([]spec.CDPAction{{}}, t.TempDir(), nil); err == nil {
 		t.Fatal("expected an error for an action with no fields set")
 	}
 }
@@ -82,7 +82,7 @@ func TestBuildTasks_ScreenshotTraversalRejected(t *testing.T) {
 	_, _, _, err := buildTasks([]spec.CDPAction{
 		{Navigate: "https://example.com"},
 		{Screenshot: &spec.CDPScreenshot{Path: "../shot.png"}},
-	}, t.TempDir())
+	}, t.TempDir(), nil)
 	if err == nil {
 		t.Fatal("screenshot path escaping the workdir was accepted")
 	}
@@ -121,7 +121,7 @@ func TestSetChecked_BuildsSelectorSafeJS(t *testing.T) {
 	_, _, _, err := buildTasks([]spec.CDPAction{
 		{Navigate: "https://example.com"},
 		{Check: `input[name="agree"]`},
-	}, t.TempDir())
+	}, t.TempDir(), nil)
 	if err != nil {
 		t.Fatalf("buildTasks with a quoted selector: %v", err)
 	}
@@ -134,7 +134,7 @@ func TestBuildTasks_TitleAndAttributeCaptureLast(t *testing.T) {
 	_, caps, _, err := buildTasks([]spec.CDPAction{
 		{Text: "#a"},
 		{Attribute: &spec.CDPAttribute{Selector: "#b", Name: "data-id"}},
-	}, t.TempDir())
+	}, t.TempDir(), nil)
 	if err != nil {
 		t.Fatalf("buildTasks: %v", err)
 	}
@@ -156,7 +156,7 @@ func TestBuildTasks_Upload(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Present file: a task is built.
-	tasks, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "f.txt"}}}, wd)
+	tasks, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "f.txt"}}}, wd, nil)
 	if err != nil {
 		t.Fatalf("buildTasks upload: %v", err)
 	}
@@ -164,11 +164,11 @@ func TestBuildTasks_Upload(t *testing.T) {
 		t.Errorf("tasks = %d, want 1", len(tasks))
 	}
 	// Missing file: an error, not a silent no-op.
-	if _, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "missing.txt"}}}, wd); err == nil {
+	if _, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "missing.txt"}}}, wd, nil); err == nil {
 		t.Error("expected an error for a missing upload file")
 	}
 	// Escaping file path: rejected by workdir confinement.
-	if _, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "../etc/passwd"}}}, wd); err == nil {
+	if _, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "../etc/passwd"}}}, wd, nil); err == nil {
 		t.Error("expected a confinement error for an escaping upload path")
 	}
 }
@@ -196,7 +196,7 @@ func TestBuildTasks_UploadRefusesLeafSymlinkAndNamedPipe(t *testing.T) {
 			t.Parallel()
 			wd := t.TempDir()
 			tt.plant(t, filepath.Join(wd, "f.txt"))
-			_, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "f.txt"}}}, wd)
+			_, _, _, err := buildTasks([]spec.CDPAction{{Upload: &spec.CDPUpload{Selector: "#file", File: "f.txt"}}}, wd, nil)
 			if err == nil {
 				t.Fatal("buildTasks accepted an upload the workdir cannot vouch for")
 			}
@@ -212,7 +212,7 @@ func TestBuildTasks_UploadRefusesLeafSymlinkAndNamedPipe(t *testing.T) {
 func TestBuildTasks_Download(t *testing.T) {
 	t.Parallel()
 	wd := t.TempDir()
-	tasks, caps, _, err := buildTasks([]spec.CDPAction{{Download: &spec.CDPDownload{Click: "#dl", Dir: "downloads"}}}, wd)
+	tasks, caps, _, err := buildTasks([]spec.CDPAction{{Download: &spec.CDPDownload{Click: "#dl", Dir: "downloads"}}}, wd, nil)
 	if err != nil {
 		t.Fatalf("buildTasks download: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestBuildTasks_Download(t *testing.T) {
 		t.Errorf("tasks=%d caps=%d, want 1 and 1", len(tasks), len(caps))
 	}
 	// A destination escaping the workdir is rejected.
-	if _, _, _, err := buildTasks([]spec.CDPAction{{Download: &spec.CDPDownload{Click: "#dl", Dir: "../out"}}}, wd); err == nil {
+	if _, _, _, err := buildTasks([]spec.CDPAction{{Download: &spec.CDPDownload{Click: "#dl", Dir: "../out"}}}, wd, nil); err == nil {
 		t.Error("expected a confinement error for an escaping download dir")
 	}
 }
