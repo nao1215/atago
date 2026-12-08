@@ -258,3 +258,26 @@ func TestWaitExit_EndsWithItsContext(t *testing.T) {
 		t.Errorf("WaitExit returned %s after a cancellation at 300ms", elapsed)
 	}
 }
+
+// TestStart_CancelWhileStartingIsRaceFree is the regression for a data race
+// the race detector caught: exec runs the cancel hook on its own goroutine as
+// soon as the process starts, and that hook read the process group Start was
+// still recording. A run canceled while a service starts must neither race nor
+// leave the service behind.
+func TestStart_CancelWhileStartingIsRaceFree(t *testing.T) {
+	t.Parallel()
+	svc := &spec.Service{Name: "s", Shell: spec.Bool(true), Command: "sleep 5"}
+	for i := range 20 {
+		ctx, cancel := context.WithCancel(context.Background())
+		delay := time.Duration(i) * 100 * time.Microsecond
+		go func() {
+			time.Sleep(delay)
+			cancel()
+		}()
+		p, _, _ := Start(ctx, svc, t.TempDir())
+		if p != nil {
+			p.Stop()
+		}
+		cancel()
+	}
+}
