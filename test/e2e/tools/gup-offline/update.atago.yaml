@@ -102,6 +102,8 @@ scenarios:
           command: go install gup.test/badmaintool@v1.0.0
       - run:
           command: gup update --main badmaintool
+      - assert:
+          exit_code: 1
       - run:
           command: go version -m gobin/badmaintool
       - assert:
