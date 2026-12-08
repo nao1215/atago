@@ -133,6 +133,13 @@ func TestHold_KeepsTheIDAfterTheMembersExit(t *testing.T) {
 	if out := r.StopAll(); out != nil {
 		t.Errorf("StopAll() = %+v, want nothing sent to a group with no live member", out)
 	}
+	// The background member was orphaned when its shell exited, so init, not
+	// atago, reaps it, and until then its zombie still answers signal 0 for the
+	// group. FreeBSD's init can take a moment; allow it.
+	deadline := time.Now().Add(5 * time.Second)
+	for groupExists(pgid) && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if groupExists(pgid) {
 		t.Error("the group's id is still held after StopAll")
 	}
