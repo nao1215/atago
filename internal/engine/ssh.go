@@ -13,10 +13,12 @@ import (
 // sshConn returns the scenario's connection for a named ssh runner, dialing it on
 // first use and caching it for the rest of the scenario. The connection fields
 // are ${name}-expanded so host/user/password/key can reference stored values or
-// built-ins (e.g. a key written under ${workdir}). ctx bounds the dial: it
-// carries the deadline of the step that first uses the runner.
+// built-ins (e.g. a key written under ${workdir}). The dial (TCP connect, SSH
+// handshake, authentication) is bounded by the runner's timeout, else
+// defaults.run.timeout, suite.timeout or the built-in default, and ends early
+// when ctx is canceled.
 func sshConn(ctx context.Context, name string, st *store.Store, rc runConfig, conns map[string]*sshrunner.Runner) (*sshrunner.Runner, error) {
-	return resolveConn(name, "run step", "ssh", rc, conns, false, func(rdef spec.Runner, timeout time.Duration) (*sshrunner.Runner, error) {
+	return resolveConn(name, "run step", "ssh", rc, conns, true, func(rdef spec.Runner, timeout time.Duration) (*sshrunner.Runner, error) {
 		cfg := sshrunner.Config{
 			Addr:            st.Expand(rdef.Host),
 			User:            st.Expand(rdef.User),

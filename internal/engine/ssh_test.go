@@ -2,6 +2,8 @@ package engine
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"fmt"
 	"io"
 	"net"
@@ -11,6 +13,7 @@ import (
 	"time"
 
 	sshd "github.com/gliderlabs/ssh"
+	gossh "golang.org/x/crypto/ssh"
 
 	"github.com/nao1215/atago/internal/loader"
 )
@@ -53,6 +56,18 @@ func sshTestServer(t *testing.T) string {
 	}
 	srv := &sshd.Server{Handler: handler}
 	srv.PasswordHandler = func(_ sshd.Context, _ string) bool { return true }
+	// A fixed ed25519 host key: without one the server generates an RSA key
+	// when Serve starts, which races the client's first handshake and, on a
+	// loaded machine, outlasts a short runner timeout that bounds it.
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, err := gossh.NewSignerFromKey(priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.AddHostKey(signer)
 
 	var lc net.ListenConfig
 	ln, err := lc.Listen(context.Background(), "tcp", "127.0.0.1:0")
@@ -177,7 +192,7 @@ runners:
     user: tester
     password: secret
     insecure_host_key: true
-    timeout: 300ms
+    timeout: 1s
 scenarios:
   - name: the runner timeout bounds every remote command
     steps:
@@ -270,7 +285,7 @@ func TestEngine_SSHTimeoutZeroDisablesTheBound(t *testing.T) {
 version: "1"
 suite:
   name: ssh
-  timeout: 100ms
+  timeout: 1s
 runners:
   box:
     type: ssh
@@ -278,13 +293,13 @@ runners:
     user: tester
     password: secret
     insecure_host_key: true
-    timeout: 100ms
+    timeout: 1s
 scenarios:
   - name: timeout zero runs the remote command to completion
     steps:
       - run:
           runner: box
-          command: sleep 400ms
+          command: sleep 1500ms
           timeout: "0"
       - assert:
           exit_code: 0
@@ -310,7 +325,7 @@ func TestEngine_SSHRunFollowsTheTimeoutChain(t *testing.T) {
 version: "1"
 suite:
   name: ssh
-  timeout: 300ms
+  timeout: 1s
 runners:
   box:
     type: ssh
@@ -340,6 +355,6 @@ scenarios:
 		t.Errorf("TimeoutSource = %q, want %q", run.TimeoutSource, "suite.timeout")
 	}
 	if elapsed := time.Since(start); elapsed > 5*time.Second {
-		t.Errorf("the run took %s; suite.timeout was 300ms", elapsed)
+		t.Errorf("the run took %s; suite.timeout was 1s", elapsed)
 	}
 }

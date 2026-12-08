@@ -603,18 +603,20 @@ func resolveRunTarget(run *spec.Run, st *store.Store, rc runConfig) (remote bool
 
 // runRemote executes one command over the step's ssh runner.
 func runRemote(ctx context.Context, run *spec.Run, st *store.Store, rc runConfig, sshConns map[string]*sshrunner.Runner) (*runner.Result, error) {
-	// The effective timeout reaches the runner as a context deadline. It
-	// covers dialing the runner on first use and opening the session as well
-	// as the command, so no part of a remote step outlives it. "0" arms no
-	// deadline: the command runs unbounded, as a local one does.
+	// Dialing the runner on first use has its own bound (the runner's
+	// timeout, else the defaults below the step level) and ends with a
+	// cancellation; the step's timeout is about the command.
+	conn, err := sshConn(ctx, run.Runner, st, rc, sshConns)
+	if err != nil {
+		return nil, err
+	}
+	// The effective timeout reaches the runner as a context deadline, which
+	// also covers opening the session. "0" arms no deadline: the command runs
+	// unbounded, as a local one does.
 	if d, _ := time.ParseDuration(run.Timeout); d > 0 { // validated at load time
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, d)
 		defer cancel()
-	}
-	conn, err := sshConn(ctx, run.Runner, st, rc, sshConns)
-	if err != nil {
-		return nil, err
 	}
 	r, err := conn.Run(ctx, run.Command)
 	if r != nil && r.TimedOut && r.TimeoutSource == "" {
