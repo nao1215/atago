@@ -614,9 +614,7 @@ func thenGroups(sc *spec.Scenario) []thenGroup {
 				groups = append(groups, thenGroup{actionIdx: actionIdx, action: actionLbl})
 			}
 			g := &groups[len(groups)-1]
-			for _, b := range describeAsserts(step.Assert) {
-				g.bullets = append(g.bullets, b)
-			}
+			g.bullets = append(g.bullets, describeAsserts(step.Assert)...)
 		case spec.StepFixture, spec.StepStore:
 			// Never break a group: they observe nothing, so the assertions after
 			// them still read against the same action.

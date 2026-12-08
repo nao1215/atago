@@ -180,7 +180,7 @@ scenarios:
             matches: 'run=.*/\.atago-runtime\n'
 `)
 	if res.Status != StatusPassed {
-		t.Fatalf("status = %s, want passed: %s", res.Status, failureText(&res.Scenarios[0]))
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios[0].Steps)
 	}
 }
 
@@ -226,6 +226,6 @@ scenarios:
           file: {path: out.txt, equals_bytes: /definitely/not/the/sandbox}
 `)
 	if res.Status != StatusPassed {
-		t.Fatalf("status = %s, want passed: %s", res.Status, failureText(&res.Scenarios[0]))
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios[0].Steps)
 	}
 }

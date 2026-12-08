@@ -99,7 +99,7 @@ func EnsureSandboxHome(workdir string) (map[string]string, error) {
 		if err := os.MkdirAll(run, 0o700); err != nil {
 			return nil, diag.SandboxSetupFailed.Errorf("sandbox_home: %w", err)
 		}
-		if err := os.Chmod(run, 0o700); err != nil {
+		if err := os.Chmod(run, 0o700); err != nil { // #nosec G302 -- a directory needs its search bit; 0700 is owner-only
 			return nil, diag.SandboxSetupFailed.Errorf("sandbox_home: %w", err)
 		}
 	}
