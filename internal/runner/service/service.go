@@ -340,12 +340,46 @@ func (p *Proc) Signal(name string) (toLeader bool, err error) {
 // WaitExit blocks until the service has exited or timeout elapses, reporting
 // whether it exited (#23). Exited means the whole process group: a worker
 // that ignored the signal is still the service even when the leader is gone.
-func (p *Proc) WaitExit(timeout time.Duration) bool {
+//
+// It also ends when ctx does, returning ctx's error. A signal step waits here
+// while the run is live, and a worker that ignores the signal would otherwise
+// hold the canceled run for the whole timeout before teardown could stop it.
+func (p *Proc) WaitExit(ctx context.Context, timeout time.Duration) (bool, error) {
 	if p == nil || p.c == nil {
-		return true
+		return true, nil
 	}
-	return p.awaitExit(time.Now().Add(timeout))
+	deadline := time.Now().Add(timeout)
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-p.done:
+	case <-timer.C:
+		return false, nil
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
+	// The leader is gone; the rest of the group is watched in slices, so the
+	// wait notices a cancellation within one slice.
+	for {
+		slice := time.Now().Add(exitWaitSlice)
+		if slice.After(deadline) {
+			slice = deadline
+		}
+		if p.c.waitGone(slice) {
+			return true, nil
+		}
+		if !time.Now().Before(deadline) {
+			return false, nil
+		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+	}
 }
+
+// exitWaitSlice is how long WaitExit watches the group between checks of its
+// context.
+const exitWaitSlice = 50 * time.Millisecond
 
 // LeaderExited reports whether the process atago started has exited, whether
 // or not other members of its group still run.

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -26,8 +27,9 @@ const defaultSignalWait = 5 * time.Second
 // Once it exited, its exit status is judged: against wait.exit_code when the
 // spec states one, otherwise it must be 0 or a death by the signal sent. The
 // returned checks hold the judgment, failing or not, and are empty when there
-// was nothing to judge.
-func runSignal(sg *spec.Signal, st *store.Store, scenarioServices, suiteServices []*servicerunner.Proc) ([]*assert.CheckResult, error) {
+// was nothing to judge. A canceled ctx ends the wait at once, so teardown can
+// stop a service that ignores the signal.
+func runSignal(ctx context.Context, sg *spec.Signal, st *store.Store, scenarioServices, suiteServices []*servicerunner.Proc) ([]*assert.CheckResult, error) {
 	name := spec.WalkSignalStrings(sg, st.Expand).Service
 	proc := findServiceProc(name, scenarioServices, suiteServices)
 	if proc == nil {
@@ -48,7 +50,11 @@ func runSignal(sg *spec.Signal, st *store.Store, scenarioServices, suiteServices
 			timeout = d
 		}
 	}
-	if !proc.WaitExit(timeout) {
+	exited, err := proc.WaitExit(ctx, timeout)
+	if err != nil {
+		return nil, diag.RunInterrupted.Errorf("signal step: waiting for service %q to exit after SIG%s: %w", name, sigName, err)
+	}
+	if !exited {
 		if proc.LeaderExited() {
 			return nil, diag.ServiceNotRunning.Errorf("service %q did not exit within %s after SIG%s: the process atago started exited, but other processes of its process group are still running", name, timeout, sigName)
 		}

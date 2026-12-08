@@ -314,7 +314,7 @@ func (x *scenarioRun) execStepBody(ctx context.Context, steps []spec.Step, i int
 		// itself started (scenario services first, then suite services),
 		// so delivery is race-free under --parallel, unlike name-based
 		// kill/killall shell hacks.
-		checks, err := runSignal(step.Signal, x.st, x.services, x.rc.suiteServices)
+		checks, err := runSignal(ctx, step.Signal, x.st, x.services, x.rc.suiteServices)
 		if err != nil {
 			sr.ErrMsg = err.Error()
 			status = StatusError

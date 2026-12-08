@@ -117,7 +117,7 @@ func TestWaitExit_WaitsForEveryGroupMember(t *testing.T) {
 	if _, err := p.Signal("TERM"); err != nil {
 		t.Fatalf("Signal(TERM) error = %v", err)
 	}
-	if p.WaitExit(500 * time.Millisecond) {
+	if mustWaitExit(t, p, 500*time.Millisecond) {
 		t.Fatalf("WaitExit reported the service gone while worker %d still runs", worker)
 	}
 	got := p.Stop()
@@ -155,7 +155,7 @@ func TestExitStatus_ReportsHowTheLeaderEnded(t *testing.T) {
 			if _, err := p.Signal(tt.signal); err != nil {
 				t.Fatalf("Signal() error = %v", err)
 			}
-			if !p.WaitExit(5 * time.Second) {
+			if !mustWaitExit(t, p, 5*time.Second) {
 				t.Fatal("the service did not exit")
 			}
 			e, ok := p.ExitStatus()
@@ -222,5 +222,39 @@ func TestStart_LauncherServiceWhoseServerDiesIsNotReady(t *testing.T) {
 	}
 	if d := time.Since(start); d > 5*time.Second {
 		t.Errorf("Start() took %s; the probe should end once the group is gone", d)
+	}
+}
+
+// TestWaitExit_EndsWithItsContext proves a signal wait yields to cancellation:
+// with a worker that ignores SIGTERM the group never empties, and the wait
+// returns the context's error as soon as the run is canceled instead of
+// running out its timeout.
+func TestWaitExit_EndsWithItsContext(t *testing.T) {
+	t.Parallel()
+	wd := t.TempDir()
+	svc := &spec.Service{
+		Name:  "server",
+		Shell: spec.Bool(true),
+		Command: `sh -c 'trap "" TERM; echo $$ > worker.pid; while :; do sleep 0.1; done' >/dev/null 2>&1 & ` +
+			`while [ ! -s worker.pid ]; do sleep 0.01; done; echo booted; wait`,
+		Ready: &spec.Ready{Log: "booted", Timeout: "5s"},
+	}
+	p, _, err := Start(context.Background(), svc, wd)
+	if err != nil {
+		t.Fatalf("Start() error = %v", err)
+	}
+	defer p.Stop()
+	if _, err := p.Signal("TERM"); err != nil {
+		t.Fatalf("Signal(TERM) error = %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(300*time.Millisecond, cancel)
+	start := time.Now()
+	exited, err := p.WaitExit(ctx, time.Hour)
+	if exited || !errors.Is(err, context.Canceled) {
+		t.Fatalf("WaitExit() = %v, %v; want false and the cancellation", exited, err)
+	}
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Errorf("WaitExit returned %s after a cancellation at 300ms", elapsed)
 	}
 }
