@@ -29,12 +29,23 @@ type processCmd struct {
 	// which can be before started records the group.
 	mu    sync.Mutex
 	group *procgroup.Group
+	// byID is true where the platform cannot hold a group (see
+	// groupHoldable): the group is then signaled by its id, the leader's pid.
+	// It is fixed before the process starts, since the cancel hook can run
+	// before started.
+	byID bool
 }
+
+// groupHoldable reports whether procgroup can hold a service's group on this
+// platform. It is a variable so tests on Linux can take the path of a platform
+// that cannot (FreeBSD and the other BSDs), which they would never run
+// otherwise.
+var groupHoldable = procgroup.Holdable
 
 func newProcessCmd(ctx context.Context, name string, args []string) *processCmd {
 	c := exec.CommandContext(ctx, name, args...) // #nosec G204 -- executing user-declared service commands is the purpose of atago
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	p := &processCmd{cmd: c}
+	p := &processCmd{cmd: c, byID: !groupHoldable()}
 	// On scenario-context cancellation, signal the whole group (not just the
 	// leader) and force-kill if it lingers past WaitDelay.
 	c.Cancel = func() error { return p.signal(syscall.SIGTERM) }
@@ -46,7 +57,7 @@ func newProcessCmd(ctx context.Context, name string, args []string) *processCmd 
 // have been reaped yet. A group that cannot be held is followed through its
 // leader alone.
 func (p *processCmd) started() error {
-	if p.cmd.Process == nil {
+	if p.cmd.Process == nil || p.byID {
 		return nil
 	}
 	g := procgroup.Hold(p.cmd.Process.Pid)
@@ -103,16 +114,33 @@ func (p *processCmd) signalByName(name string) error {
 	return p.signal(sig)
 }
 
-// signal sends sig to the service's process group while atago holds it. When
-// it does not, only the leader is signaled, through its process handle, which
-// refuses once the leader is reaped: the group's id alone could name another
-// group by then.
+// signal sends sig to the service's process group while atago holds it.
+//
+// Where the platform cannot hold a group (byID), it sends sig to the group by
+// its id, the leader's pid, as atago did before it held groups: a service is a
+// group, and a signal step, teardown and a canceled scenario must reach the
+// children a leader waits for. Nothing reserves the id there, so once every
+// member has exited and the leader is reaped, the kernel may hand the id to an
+// unrelated group, and a signal sent after that would reach it. Callers signal
+// only while the service runs, which keeps that window small; it is accepted
+// as the cost of reaching the group at all.
+//
+// Otherwise, when the group could not be held, only the leader is signaled,
+// through its process handle, which refuses once the leader is reaped: the
+// group's id alone could name another group by then.
 func (p *processCmd) signal(sig syscall.Signal) error {
 	if g := p.heldGroup(); g.Held() {
 		return g.Signal(sig)
 	}
 	if p.cmd.Process == nil {
 		return nil
+	}
+	if p.byID {
+		err := syscall.Kill(-p.cmd.Process.Pid, sig)
+		if err == nil || errors.Is(err, syscall.ESRCH) {
+			return nil
+		}
+		return err
 	}
 	if err := p.cmd.Process.Signal(sig); err != nil && !errors.Is(err, os.ErrProcessDone) {
 		return err

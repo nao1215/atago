@@ -36,8 +36,10 @@
 // ties it to the group any more, and atago does not hunt for it by name.
 //
 // On a POSIX platform without a way to tell the anchor from the other members
-// (neither /proc nor the BSD process sysctl), atago holds nothing and follows
-// the leader alone, as it did before it followed groups.
+// (neither /proc nor the BSD process sysctl; see Holdable), atago holds
+// nothing and watches the leader alone, as it did before it followed groups.
+// A service is still signaled as a whole there, by its group id, without the
+// id being reserved (see the service runner).
 //
 // Windows has no process groups. A registry there owns a job object instead:
 // the commands it covers are created suspended, put in the job, and resumed,
