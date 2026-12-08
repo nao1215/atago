@@ -206,3 +206,44 @@ func TestLoadProject_FixturesDirResolvesAgainstTheManifest(t *testing.T) {
 		t.Errorf("FixturesDir = %q, want %q", s.FixturesDir, want)
 	}
 }
+
+// TestApplyProject_ExplicitEmptyBeatsManifest: a file's own empty default is a
+// decision too, so a manifest default beneath it does not fill the gap.
+func TestApplyProject_ExplicitEmptyBeatsManifest(t *testing.T) {
+	t.Parallel()
+	root := writeTree(t, map[string]string{
+		"atago.project.yaml": "defaults:\n  run:\n    cwd: from-manifest\n  service:\n    cwd: from-manifest\n",
+		"s.atago.yaml": `version: "1"
+suite:
+  name: s
+defaults:
+  run:
+    cwd: ""
+  service:
+    cwd: ""
+scenarios:
+  - name: one
+    services:
+      - name: svc
+        command: sleep 60
+    steps:
+      - run:
+          command: echo hi
+      - run:
+          command: echo own
+          cwd: ""
+`,
+	})
+	s, err := Load(filepath.Join(root, "s.atago.yaml"))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	for i, st := range s.Scenarios[0].Steps {
+		if st.Run.Cwd != "" {
+			t.Errorf("step %d cwd = %q, want the working directory", i, st.Run.Cwd)
+		}
+	}
+	if c := s.Scenarios[0].Services[0].Cwd; c != "" {
+		t.Errorf("service cwd = %q, want the working directory", c)
+	}
+}

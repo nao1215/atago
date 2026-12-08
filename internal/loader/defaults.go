@@ -4,6 +4,7 @@ import (
 	"maps"
 
 	"github.com/nao1215/atago/internal/spec"
+	"github.com/nao1215/atago/internal/yaml"
 )
 
 // applyDefaults expands the top-level `defaults:` block into the concrete
@@ -13,9 +14,12 @@ import (
 // model of its own.
 //
 // Merge rules: an explicitly-authored value always wins; maps shallow-merge (the
-// authored key wins per key); a nil pointer / empty string counts as "unset" and
-// takes the default — so an authored `shell: false` beats a defaulted
-// `shell: true` (Shell is a *bool precisely to keep unset and false distinct).
+// authored key wins per key); a nil pointer or a key left out counts as "unset"
+// and takes the default — so an authored `shell: false` beats a defaulted
+// `shell: true` (Shell is a *bool precisely to keep unset and false distinct),
+// and an authored `runner: ""` or `cwd: ""` beats a defaulted one (the loader
+// marks which keys the document writes, see markAuthoredKeys). Other strings
+// still read "" as unset: timeout documents "" as unset and "0" as no limit.
 func applyDefaults(s *spec.Spec) {
 	d := s.Defaults
 	if d == nil {
@@ -96,8 +100,11 @@ func runnerHasCwd(name string, runners map[string]spec.Runner) bool {
 // intentionally not merged (they are per-step; the validator rejects them on
 // defaults.run so a stray value is never silently ignored).
 func mergeRunDefaults(def, r *spec.Run, runners map[string]spec.Runner) {
-	if r.Runner == "" {
-		r.Runner = def.Runner
+	// An authored runner, even "", is the step's own decision: "" means a local
+	// command, not "take the default". The mark travels with the value, so a
+	// file default of "" also keeps a manifest default out.
+	if !r.RunnerSet {
+		r.Runner, r.RunnerSet = def.Runner, def.RunnerSet
 	}
 	// An ssh step runs its command on a remote host, where none of the
 	// environment-shaping or shell/cwd defaults have any effect —
@@ -116,8 +123,8 @@ func mergeRunDefaults(def, r *spec.Run, runners map[string]spec.Runner) {
 	// defaults.run.cwd: the engine layers the runner's value beneath the step's
 	// at exec time, and a string-fill here would leave that layering nothing to
 	// do, inverting the documented step > runner > defaults.run order (#498).
-	if r.Cwd == "" && !runnerHasCwd(r.Runner, runners) {
-		r.Cwd = def.Cwd
+	if !r.CwdSet && !runnerHasCwd(r.Runner, runners) {
+		r.Cwd, r.CwdSet = def.Cwd, def.CwdSet
 	}
 	// Timeout is deliberately NOT merged here: the engine resolves the full
 	// precedence chain (step > runner > defaults.run > suite > built-in, #17)
@@ -170,8 +177,8 @@ func mergeServiceDefaults(def, svc *spec.Service) {
 	if svc.Shell == nil {
 		svc.Shell = def.Shell
 	}
-	if svc.Cwd == "" {
-		svc.Cwd = def.Cwd
+	if !svc.CwdSet {
+		svc.Cwd, svc.CwdSet = def.Cwd, def.CwdSet
 	}
 	svc.Env = mergeStringMap(def.Env, svc.Env)
 	if svc.ClearEnv == nil {
@@ -185,4 +192,52 @@ func mergeServiceDefaults(def, svc *spec.Service) {
 		ready := *def.Ready
 		svc.Ready = &ready
 	}
+}
+
+// markAuthoredKeys records which runner and cwd keys the document writes, so
+// the merge can tell an authored "" from a key left out: the decoded string is
+// empty either way. It runs on the decoded spec before matrix and forall
+// expansion, while scenario i is still the document's scenario i; the copies
+// expansion makes carry the marks along.
+func markAuthoredKeys(doc *yaml.Node, s *spec.Spec) {
+	if d := s.Defaults; d != nil {
+		markRun(doc.Get("defaults").Get("run"), d.Run)
+		markService(doc.Get("defaults").Get("service"), d.Service)
+	}
+	scenarios := doc.Get("scenarios")
+	for i := range s.Scenarios {
+		sc := &s.Scenarios[i]
+		node := scenarios.Index(i)
+		markSteps(node.Get("steps"), sc.Steps)
+		markSteps(node.Get("teardown"), sc.Teardown)
+		for j := range sc.Services {
+			markService(node.Get("services").Index(j), &sc.Services[j])
+		}
+	}
+}
+
+func markSteps(list *yaml.Node, steps []spec.Step) {
+	for j := range steps {
+		markRun(list.Index(j).Get("run"), steps[j].Run)
+	}
+}
+
+func markRun(n *yaml.Node, r *spec.Run) {
+	if n == nil || r == nil {
+		return
+	}
+	r.RunnerSet = hasKey(n, "runner")
+	r.CwdSet = hasKey(n, "cwd")
+}
+
+func markService(n *yaml.Node, svc *spec.Service) {
+	if n == nil || svc == nil {
+		return
+	}
+	svc.CwdSet = hasKey(n, "cwd")
+}
+
+// hasKey reports whether mapping n writes key, whatever its value.
+func hasKey(n *yaml.Node, key string) bool {
+	return mappingKey(n, key) != nil
 }

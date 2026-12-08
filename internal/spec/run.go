@@ -26,6 +26,12 @@ type Run struct {
 	MaxRSS  *int64 `yaml:"max_rss,omitempty"`
 	Command string `yaml:"command"`
 	Runner  string `yaml:"runner,omitempty"`
+	// RunnerSet and CwdSet record that the spec wrote runner or cwd, even as
+	// "". An authored empty value puts the step back on the built-in (a local
+	// command; the workdir, ahead of a cmd runner's cwd) instead of taking a
+	// default. Set by the loader from the document, never authored.
+	RunnerSet bool `yaml:"-"`
+	CwdSet    bool `yaml:"-"`
 	// Shell is a pointer so an authored `shell: false` is distinguishable from
 	// "unset" when `defaults.run.shell` is layered in (an authored value always
 	// wins over a default).

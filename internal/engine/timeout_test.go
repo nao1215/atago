@@ -390,3 +390,25 @@ func TestResolveRunTarget_SSHStepsWalkTheTimeoutChain(t *testing.T) {
 		})
 	}
 }
+
+// TestResolveRunTarget_AuthoredEmptyCwdBeatsRunner: a step that writes
+// cwd: "" asks for the workdir, so a cmd runner's cwd does not fill it; a step
+// that leaves cwd out still takes the runner's.
+func TestResolveRunTarget_AuthoredEmptyCwdBeatsRunner(t *testing.T) {
+	t.Parallel()
+	rc := runConfig{runners: map[string]spec.Runner{"here": {Type: "cmd", Cwd: "sub"}}}
+	authored := &spec.Run{Runner: "here", Command: "true", CwdSet: true}
+	if _, err := resolveRunTarget(authored, store.New(), rc); err != nil {
+		t.Fatal(err)
+	}
+	if authored.Cwd != "" {
+		t.Errorf("cwd: \"\" resolved to %q, want the workdir", authored.Cwd)
+	}
+	omitted := &spec.Run{Runner: "here", Command: "true"}
+	if _, err := resolveRunTarget(omitted, store.New(), rc); err != nil {
+		t.Fatal(err)
+	}
+	if omitted.Cwd != "sub" {
+		t.Errorf("cwd left out resolved to %q, want the runner's sub", omitted.Cwd)
+	}
+}

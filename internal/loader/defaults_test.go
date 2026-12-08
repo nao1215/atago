@@ -1382,3 +1382,78 @@ scenarios:
 		t.Errorf("scenario 1 lost its own only: %+v", s.Scenarios[1].Only)
 	}
 }
+
+// TestApplyDefaults_ExplicitEmptyOverrides: an authored empty runner or cwd is
+// a decision, not a gap. It puts the step back on the built-in value (a local
+// command, the working directory) instead of taking the default; only a key
+// the step leaves out takes it.
+func TestApplyDefaults_ExplicitEmptyOverrides(t *testing.T) {
+	t.Parallel()
+	src := `
+version: "1"
+suite:
+  name: sample
+runners:
+  box: {type: ssh, host: example.invalid, user: u}
+  here: {type: cmd, cwd: from-runner}
+defaults:
+  run:
+    runner: box
+    cwd: from-default
+  service:
+    cwd: from-default
+scenarios:
+  - name: explicit empty
+    services:
+      - name: svc
+        command: sleep 60
+        cwd: ""
+      - name: inherits
+        command: sleep 60
+    steps:
+      - run:
+          command: echo local
+          runner: ""
+          cwd: ""
+      - run:
+          command: echo remote
+      - run:
+          command: echo runner cwd
+          runner: here
+          cwd: ""
+  - name: matrix ${r}
+    matrix:
+      - {r: one}
+      - {r: two}
+    steps:
+      - run:
+          command: echo ${r}
+          runner: ""
+`
+	s := mustLoadSpec(t, "sample.atago.yaml", src)
+	steps := s.Scenarios[0].Steps
+	if steps[0].Run.Runner != "" {
+		t.Errorf("runner: \"\" took the default %q, want a local command", steps[0].Run.Runner)
+	}
+	if steps[0].Run.Cwd != "" || !steps[0].Run.CwdSet {
+		t.Errorf("cwd: \"\" = %q (set %t), want the working directory, marked as authored", steps[0].Run.Cwd, steps[0].Run.CwdSet)
+	}
+	if steps[1].Run.Runner != "box" {
+		t.Errorf("a step without runner = %q, want the default box", steps[1].Run.Runner)
+	}
+	if !steps[2].Run.CwdSet {
+		t.Error("cwd: \"\" under a runner with its own cwd is not marked as authored, so the runner's cwd would win")
+	}
+	svcs := s.Scenarios[0].Services
+	if svcs[0].Cwd != "" || !svcs[0].CwdSet {
+		t.Errorf("service cwd: \"\" = %q (set %t), want the working directory", svcs[0].Cwd, svcs[0].CwdSet)
+	}
+	if svcs[1].Cwd != "from-default" {
+		t.Errorf("service without cwd = %q, want the default", svcs[1].Cwd)
+	}
+	for _, sc := range s.Scenarios[1:] {
+		if r := sc.Steps[0].Run.Runner; r != "" {
+			t.Errorf("%s: runner: \"\" took the default %q", sc.Name, r)
+		}
+	}
+}

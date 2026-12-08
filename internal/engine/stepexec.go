@@ -585,7 +585,8 @@ func resolveRunTarget(run *spec.Run, st *store.Store, rc runConfig) (remote bool
 			// Layer the runner's cwd beneath the step's own value; the step
 			// wins. cwd gets the same use-time ${name} expansion as the other
 			// runner families' fields.
-			if run.Cwd == "" {
+			// An authored cwd: "" asks for the workdir and keeps it.
+			if run.Cwd == "" && !run.CwdSet {
 				run.Cwd = st.Expand(rdef.Cwd)
 			}
 			runnerTimeout = rdef.Timeout

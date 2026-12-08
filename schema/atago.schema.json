@@ -202,7 +202,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Default runner name for every run step."
+              "description": "Default runner name for every run step. A step that writes `runner: \"\"` runs locally instead."
             },
             "shell": {
               "type": "boolean",
@@ -214,7 +214,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Default working directory for every run step. Precedence: step > runner > defaults.run."
+              "description": "Default working directory for every run step. Precedence: step > runner > defaults.run. A step that writes `cwd: \"\"` runs in the scenario workdir."
             },
             "timeout": {
               "type": "string",
@@ -294,7 +294,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Default working directory for every service."
+              "description": "Default working directory for every service. A service that writes `cwd: \"\"` runs in the scenario workdir."
             },
             "env": {
               "type": "object",

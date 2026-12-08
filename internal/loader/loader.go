@@ -155,6 +155,7 @@ func loadBytesWithProject(path string, data []byte, proj *Project) (*spec.Spec, 
 	for i := range s.Scenarios {
 		s.Scenarios[i].SourceIndex = i
 	}
+	markAuthoredKeys(doc, &s)
 	// A forall block is a matrix whose rows are generated (#656): validate the
 	// generators while they are still there to name, then draw the rows, so
 	// everything below this point — matrix validation included — works on the

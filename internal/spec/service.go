@@ -23,6 +23,10 @@ type Service struct {
 	// Cwd is the working directory relative to the scenario workdir (default: the
 	// workdir itself).
 	Cwd string `yaml:"cwd,omitempty"`
+	// CwdSet records that the spec wrote cwd, even as "": an authored empty
+	// cwd keeps the workdir instead of taking defaults.service.cwd. Set by
+	// the loader from the document, never authored.
+	CwdSet bool `yaml:"-"`
 	// Env sets process environment variables (layered over the scenario env and
 	// the inherited host environment), with ${name} expansion on the values.
 	Env map[string]string `yaml:"env,omitempty"`

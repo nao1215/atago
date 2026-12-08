@@ -243,6 +243,51 @@ scenarios:
           exit_code: 0
           stdout: {contains: "3 passed"}
 
+  # An authored empty value is a decision. Before, runner: "" and cwd: "" read
+  # as "not written" and took the default, so a step that asked to run locally
+  # under a remote default silently went to the ssh host.
+  - name: an explicit empty runner or cwd puts a step back on the built-in
+    steps:
+      - fixture:
+          path: empty.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: emptyoverride
+            runners:
+              box: {type: ssh, host: "127.0.0.1:1", user: nobody, insecure_host_key: true, timeout: 2s}
+              located: {type: cmd, cwd: from-runner}
+            defaults:
+              run:
+                shell: true
+                runner: box
+                cwd: from-defaults
+              service:
+                shell: true
+                cwd: from-defaults
+            scenarios:
+              - name: runs locally in the workdir
+                services:
+                  - name: writer
+                    command: "echo up > svc.txt && sleep 30"
+                    cwd: ""
+                    ready: {file: svc.txt}
+                steps:
+                  - fixture: {path: from-defaults/keep, content: keep}
+                  - fixture: {path: from-runner/keep, content: keep}
+                  - run: {runner: "", cwd: "", command: "echo here > made.txt"}
+                  - assert: {exit_code: 0}
+                  - assert: {file: {path: made.txt, exists: true}}
+                  - run: {runner: located, cwd: "", command: "echo here > runner.txt"}
+                  - assert: {exit_code: 0}
+                  - assert: {file: {path: runner.txt, exists: true}}
+                  - assert: {file: {path: svc.txt, exists: true}}
+      - run: {command: "${atago} run empty.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout: {contains: "1 passed"}
+
+
   # A probe-first suite's gate belongs to the file, not to each scenario in it.
   # Repeating `only:` per scenario is how a suite ends up with some scenarios
   # gated and some not — and the ungated ones then error on a machine without
