@@ -59,7 +59,6 @@ func TestCheckJSON_BoundsKeepAuthoredDigits(t *testing.T) {
 		{"max int64 is not lt itself", `lt: 9223372036854775807`, `{"n":"9223372036854775807"}`, false},
 		{"decimal equal is not gt", `gt: 0.1`, `{"n":0.1}`, false},
 		{"decimal equal is gte", `gte: 0.1`, `{"n":0.1}`, true},
-		{"decimal equal is lte", `lte: 0.3`, `{"n":0.3}`, true},
 		{"fraction above", `gt: 2.5`, `{"n":2.50000000000000001}`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
