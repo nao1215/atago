@@ -237,10 +237,10 @@ scenarios:
 // had to ignore atago's own directory. It is left out of what changes
 // observes, unless an entry names it.
 func TestEngine_SandboxRuntimeDirIsNotAChange(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("XDG_RUNTIME_DIR is POSIX-only")
 	}
-	t.Parallel()
 	step := `      - run:
           shell: true
           sandbox_home: true
