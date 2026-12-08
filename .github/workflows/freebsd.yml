@@ -17,10 +17,11 @@ name: FreeBSD
 # run in later steps inside the same VM and are never retried, so a failing test
 # fails the run on its first failure.
 #
-# Only FreeBSD for now. OpenBSD and NetBSD take the same code paths in atago
-# (none of the three can hold a process group, see internal/runner/procgroup);
-# to add one, copy this job and use cross-platform-actions/action, as tornago's
-# openbsd.yml and netbsd.yml do.
+# Only FreeBSD for now. 64-bit FreeBSD follows process groups with wait6 and
+# the kern.proc.pgrp sysctl and starts pty programs through atago itself;
+# OpenBSD and NetBSD take the older code paths (see internal/runner/procgroup
+# and internal/runner/ptyrun). To add one, copy this job and use
+# cross-platform-actions/action, as tornago's openbsd.yml and netbsd.yml do.
 on:
   workflow_dispatch:
   schedule:
