@@ -34,9 +34,26 @@ func (m *mdDoc) BulletList(texts ...string) {
 	}
 }
 
-// CodeBlocks adds a fenced code block in lang.
+// CodeBlocks adds a fenced code block in lang. The fence is longer than every
+// backtick run in text, so a body that carries its own fence (a Markdown
+// fixture, a captured README) cannot close the block early.
 func (m *mdDoc) CodeBlocks(lang, text string) {
-	m.blocks = append(m.blocks, "```"+lang+"\n"+text+"\n```")
+	fence := strings.Repeat("`", max(3, longestBacktickRun(text)+1))
+	m.blocks = append(m.blocks, fence+lang+"\n"+text+"\n"+fence)
+}
+
+// longestBacktickRun returns the length of the longest run of backticks in s.
+func longestBacktickRun(s string) int {
+	longest, run := 0, 0
+	for i := range len(s) {
+		if s[i] != '`' {
+			run = 0
+			continue
+		}
+		run++
+		longest = max(longest, run)
+	}
+	return longest
 }
 
 // String joins the blocks one per line, with a blank line only where Markdown

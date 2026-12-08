@@ -39,16 +39,7 @@ func inlineCode(s string) string {
 	if !strings.Contains(s, "`") {
 		return "`" + s + "`"
 	}
-	longest, current := 0, 0
-	for _, r := range s {
-		if r == '`' {
-			current++
-			longest = max(longest, current)
-			continue
-		}
-		current = 0
-	}
-	fence := strings.Repeat("`", longest+1)
+	fence := strings.Repeat("`", longestBacktickRun(s)+1)
 	return fence + " " + s + " " + fence
 }
 
