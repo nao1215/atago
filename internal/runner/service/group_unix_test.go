@@ -114,7 +114,7 @@ func TestWaitExit_WaitsForEveryGroupMember(t *testing.T) {
 		t.Fatalf("Start() error = %v", err)
 	}
 	worker := readPID(t, filepath.Join(wd, "worker.pid"))
-	if err := p.Signal("TERM"); err != nil {
+	if _, err := p.Signal("TERM"); err != nil {
 		t.Fatalf("Signal(TERM) error = %v", err)
 	}
 	if p.WaitExit(500 * time.Millisecond) {
@@ -152,7 +152,7 @@ func TestExitStatus_ReportsHowTheLeaderEnded(t *testing.T) {
 				t.Fatalf("Start() error = %v", err)
 			}
 			defer p.Stop()
-			if err := p.Signal(tt.signal); err != nil {
+			if _, err := p.Signal(tt.signal); err != nil {
 				t.Fatalf("Signal() error = %v", err)
 			}
 			if !p.WaitExit(5 * time.Second) {

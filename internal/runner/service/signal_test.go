@@ -28,7 +28,7 @@ func TestSignal_TrapReceivesTERM(t *testing.T) {
 		t.Fatalf("Start() error = %v", err)
 	}
 	defer p.Stop()
-	if err := p.Signal("TERM"); err != nil {
+	if _, err := p.Signal("TERM"); err != nil {
 		t.Fatalf("Signal(TERM) error = %v", err)
 	}
 	if !p.WaitExit(5 * time.Second) {
@@ -68,7 +68,7 @@ func TestSignal_GroupDelivery(t *testing.T) {
 		t.Fatalf("Start() error = %v", err)
 	}
 	defer p.Stop()
-	if err := p.Signal("TERM"); err != nil {
+	if _, err := p.Signal("TERM"); err != nil {
 		t.Fatalf("Signal(TERM) error = %v", err)
 	}
 	deadline := time.Now().Add(5 * time.Second)
@@ -99,13 +99,13 @@ func TestSignal_KILLStopsATermIgnorer(t *testing.T) {
 		t.Fatalf("Start() error = %v", err)
 	}
 	defer p.Stop()
-	if err := p.Signal("TERM"); err != nil {
+	if _, err := p.Signal("TERM"); err != nil {
 		t.Fatalf("Signal(TERM) error = %v", err)
 	}
 	if p.WaitExit(300 * time.Millisecond) {
 		t.Fatal("TERM-ignoring service exited on TERM; the fixture is broken")
 	}
-	if err := p.Signal("KILL"); err != nil {
+	if _, err := p.Signal("KILL"); err != nil {
 		t.Fatalf("Signal(KILL) error = %v", err)
 	}
 	if !p.WaitExit(5 * time.Second) {
@@ -126,7 +126,7 @@ func TestSignal_AlreadyExited(t *testing.T) {
 	if !p.WaitExit(5 * time.Second) {
 		t.Fatal("echo service did not exit")
 	}
-	err = p.Signal("TERM")
+	_, err = p.Signal("TERM")
 	if err == nil || !strings.Contains(err.Error(), `service "gone" already exited`) {
 		t.Errorf("Signal on exited service = %v, want an already-exited error naming the service", err)
 	}
@@ -143,7 +143,7 @@ func TestSignal_UnknownName(t *testing.T) {
 		t.Fatalf("Start() error = %v", err)
 	}
 	defer p.Stop()
-	if err := p.Signal("WINCH"); err == nil || !strings.Contains(err.Error(), "accepted") {
+	if _, err := p.Signal("WINCH"); err == nil || !strings.Contains(err.Error(), "accepted") {
 		t.Errorf("Signal(WINCH) = %v, want an unknown-signal error listing the accepted set", err)
 	}
 }

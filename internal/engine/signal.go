@@ -34,7 +34,8 @@ func runSignal(sg *spec.Signal, st *store.Store, scenarioServices, suiteServices
 		return nil, diag.ServiceNotRunning.Errorf("signal step targets unknown service %q (no scenario or suite service with that name is running)", name)
 	}
 	sigName := spec.NormalizeSignalName(sg.Signal)
-	if err := proc.Signal(sigName); err != nil {
+	toLeader, err := proc.Signal(sigName)
+	if err != nil {
 		return nil, fmt.Errorf("signal step: %w", err)
 	}
 	if sg.Wait == nil {
@@ -53,7 +54,7 @@ func runSignal(sg *spec.Signal, st *store.Store, scenarioServices, suiteServices
 		}
 		return nil, diag.ServiceNotRunning.Errorf("service %q did not exit within %s after SIG%s", name, timeout, sigName)
 	}
-	if ck := signalExitCheck(sg.Wait.ExitCode, proc, name, sigName); ck != nil {
+	if ck := signalExitCheck(sg.Wait.ExitCode, proc, name, sigName, toLeader); ck != nil {
 		return []*assert.CheckResult{ck}, nil
 	}
 	return nil, nil
@@ -61,8 +62,9 @@ func runSignal(sg *spec.Signal, st *store.Store, scenarioServices, suiteServices
 
 // signalExitCheck judges the exit status of a service a signal step waited
 // for. It marks the status judged either way, so the scenario does not report
-// the same exit again as an unexpected one.
-func signalExitCheck(want *spec.ExitCode, proc *servicerunner.Proc, name, sigName string) *assert.CheckResult {
+// the same exit again as an unexpected one. toLeader is whether the signal
+// reached the process atago started (see Proc.Signal).
+func signalExitCheck(want *spec.ExitCode, proc *servicerunner.Proc, name, sigName string, toLeader bool) *assert.CheckResult {
 	e, ok := proc.ExitStatus()
 	if !ok {
 		return nil
@@ -81,15 +83,20 @@ func signalExitCheck(want *spec.ExitCode, proc *servicerunner.Proc, name, sigNam
 	}
 	// Without one, the service has to exit 0 or really die by the signal this
 	// step sent: a handler that exits 143 itself was not killed by SIGTERM,
-	// and a death by a signal an earlier step sent is not this shutdown.
+	// and a death by a signal an earlier step sent, or by any signal before
+	// this one was sent, is not this shutdown.
 	ck := &assert.CheckResult{
-		OK:       servicerunner.ShutDownBy(e, sigName),
+		OK:       servicerunner.ShutDownBy(e, sigName, toLeader),
 		Target:   string(spec.AssertExitCode),
 		Desc:     fmt.Sprintf("service %q shuts down cleanly after SIG%s", name, sigName),
 		Expected: fmt.Sprintf("exit code 0, or death by SIG%s", sigName),
 		Actual:   e.Desc,
 	}
-	if !ck.OK {
+	switch {
+	case ck.OK:
+	case !toLeader:
+		ck.Hint = fmt.Sprintf("the process atago started had already ended with %s before this step sent SIG%s, which reached only the processes it left in its group; if that status is part of its contract, state it with wait.exit_code", e.Desc, sigName)
+	default:
 		ck.Hint = fmt.Sprintf("the service ended with %s instead of a clean exit or a death by SIG%s; if that status is part of its contract, state it with wait.exit_code", e.Desc, sigName)
 	}
 	return ck
