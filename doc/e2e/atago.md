@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 830 scenarios
+100 suites · 831 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -891,13 +891,14 @@ Tags: `slow` (1)
   - [terminal_images succeeds through the CLI](#scenario-terminal_images-succeeds-through-the-cli)
   - [a picture crossing the panel border fails](#scenario-a-picture-crossing-the-panel-border-fails)
   - [maximum bounds cap the images and the frames](#scenario-maximum-bounds-cap-the-images-and-the-frames)
-- [atago self-hosting / step timeouts (suite default + escape hatch)](#atago-self-hosting--step-timeouts-suite-default--escape-hatch) — 11 scenarios
+- [atago self-hosting / step timeouts (suite default + escape hatch)](#atago-self-hosting--step-timeouts-suite-default--escape-hatch) — 12 scenarios
   - [suite.timeout kills a hanging step and the hint names it](#scenario-suitetimeout-kills-a-hanging-step-and-the-hint-names-it)
   - [a step timeout beats the suite timeout and the hint says run.timeout](#scenario-a-step-timeout-beats-the-suite-timeout-and-the-hint-says-runtimeout)
   - [timeout zero disables a short suite bound](#scenario-timeout-zero-disables-a-short-suite-bound)
   - [a killed step fails even when nothing asserts on it](#scenario-a-killed-step-fails-even-when-nothing-asserts-on-it)
   - [an assert that ignores the result does not mask the kill](#scenario-an-assert-that-ignores-the-result-does-not-mask-the-kill)
-  - [an assert on the killed result keeps the timeout observable](#scenario-an-assert-on-the-killed-result-keeps-the-timeout-observable)
+  - [timed_out true accepts a kill the spec means](#scenario-timed_out-true-accepts-a-kill-the-spec-means)
+  - [reading the killed result does not accept the kill](#scenario-reading-the-killed-result-does-not-accept-the-kill)
   - [timeout zero keeps an unasserted step green](#scenario-timeout-zero-keeps-an-unasserted-step-green)
   - [an invalid suite.timeout is a load-time error](#scenario-an-invalid-suitetimeout-is-a-load-time-error)
   - [a session outlived by its program says so instead of blaming the clock](#scenario-a-session-outlived-by-its-program-says-so-instead-of-blaming-the-clock)
@@ -15436,7 +15437,7 @@ scenarios:
   - name: assert stdout when the tool prints to stderr
     steps:
       - run: {shell: true, command: "printf 'boom: no such file\n' 1>&2; exit 1"}
-      - assert: {stdout: {contains: "boom"}}
+      - assert: {exit_code: 1, stdout: {contains: "boom"}}
 ```
 #### When
 ```shell
@@ -20713,7 +20714,7 @@ ${atago} run file_assert.atago.yaml
 - exit code is `1`
 - stdout contains `run completes before its timeout`, `run.timeout`
 
-### Scenario: an assert on the killed result keeps the timeout observable
+### Scenario: timed_out true accepts a kill the spec means
 _skipped on Windows_
 #### Given
 - Fixture file `observed.atago.yaml` is created.
@@ -20725,15 +20726,14 @@ version: "1"
 suite:
   name: observed
 scenarios:
-  - name: the assert inspects the timeout instead of ignoring it
+  - name: the assert says the kill is the outcome
     steps:
       - run:
           shell: true
           command: sleep 300
           timeout: 500ms
       - assert:
-          exit_code:
-            not: 0
+          timed_out: true
 ```
 #### When
 ```shell
@@ -20741,6 +20741,44 @@ ${atago} run observed.atago.yaml
 ```
 #### Then
 - exit code is `0`
+
+### Scenario: reading the killed result does not accept the kill
+_skipped on Windows_
+#### Given
+- Fixture file `read.atago.yaml` is created.
+
+#### Inputs
+_Fixture `read.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: read
+scenarios:
+  - name: a negative exit code check
+    steps:
+      - run:
+          shell: true
+          command: echo ready; sleep 300
+          timeout: 500ms
+      - assert:
+          exit_code:
+            not: 0
+  - name: the partial output
+    steps:
+      - run:
+          shell: true
+          command: echo ready; sleep 300
+          timeout: 500ms
+      - assert:
+… (truncated, 2 more lines)
+```
+#### When
+```shell
+${atago} run read.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `2 failed`, `assert timed_out: true after the step`
 
 ### Scenario: timeout zero keeps an unasserted step green
 _skipped on Windows_

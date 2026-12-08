@@ -47,6 +47,8 @@ func DescribeTarget(a *spec.Assert, target spec.AssertTarget) string {
 			return fmt.Sprintf("exit code is %d", *a.ExitCode.Equals)
 		}
 		return "exit code"
+	case spec.AssertTimedOut:
+		return "command " + TimedOutPhrase(*a.TimedOut)
 	case spec.AssertMock:
 		return DescribeMock(a.Mock, plainMockStyle)
 	case spec.AssertScreen:
@@ -228,4 +230,13 @@ var plainMockStyle = MockStyle{
 	Name:  func(s string) string { return s },
 	Route: func(s string) string { return s },
 	Count: func(n int) string { return fmt.Sprintf(" x%d", n) },
+}
+
+// TimedOutPhrase renders a timed_out assertion: whether the step was killed by
+// its timeout.
+func TimedOutPhrase(want bool) string {
+	if want {
+		return "is killed by its timeout"
+	}
+	return "exits before its timeout"
 }

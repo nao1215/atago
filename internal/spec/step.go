@@ -87,6 +87,7 @@ type AssertTarget string
 const (
 	AssertNone       AssertTarget = ""
 	AssertExitCode   AssertTarget = "exit_code"
+	AssertTimedOut   AssertTarget = "timed_out"
 	AssertStdout     AssertTarget = "stdout"
 	AssertStderr     AssertTarget = "stderr"
 	AssertFile       AssertTarget = "file"
@@ -119,6 +120,7 @@ var assertTargets = []struct {
 	set    func(*Assert) bool
 }{
 	{AssertExitCode, func(a *Assert) bool { return a.ExitCode != nil }},
+	{AssertTimedOut, func(a *Assert) bool { return a.TimedOut != nil }},
 	{AssertStdout, func(a *Assert) bool { return a.Stdout != nil }},
 	{AssertStderr, func(a *Assert) bool { return a.Stderr != nil }},
 	{AssertFile, func(a *Assert) bool { return a.File != nil }},

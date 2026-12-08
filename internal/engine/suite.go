@@ -253,14 +253,17 @@ func (x *suiteStepper) execRun(ctx context.Context, step *spec.Step, i int, sr *
 			return true
 		}
 	}
-	// The runner reports a timeout kill as a result, not an error, so without
-	// this a setup command that hung and was killed passed setup and every
-	// scenario ran against half-done initialization. Same rule as scenario
-	// run steps: an assert that inspects the killed result observes it.
-	if ck := timeoutKillCheck(r, x.steps, i); ck != nil {
-		x.e.recordChecks(x.rc.masker, []*assert.CheckResult{ck}, suiteArtifactScope(x.rc, x.label), i)
-		sr.Checks = append(sr.Checks, ck)
-		return true
+	// The runner reports a timeout kill and a non-zero exit as a result, not
+	// an error, so without these a setup command that hung or failed passed
+	// setup and every scenario ran against half-done initialization. Same
+	// rules as scenario run steps: timed_out: true accepts a kill, and an
+	// exit_code states a non-zero exit.
+	for _, ck := range []*assert.CheckResult{timeoutKillCheck(r, x.steps, i), unexpectedExitCheck(r, step.Run, x.steps, i)} {
+		if ck != nil {
+			x.e.recordChecks(x.rc.masker, []*assert.CheckResult{ck}, suiteArtifactScope(x.rc, x.label), i)
+			sr.Checks = append(sr.Checks, ck)
+			return true
+		}
 	}
 	return false
 }

@@ -434,29 +434,31 @@ scenarios:
 	}
 }
 
-// TestEngine_SuiteSetupObservedTimeoutPasses keeps the documented escape: an
-// assert that inspects the killed result makes the timeout an observed outcome,
-// exactly as in a scenario.
-func TestEngine_SuiteSetupObservedTimeoutPasses(t *testing.T) {
+// TestEngine_SuiteSetupTimedOutPasses keeps the escape for a kill setup means:
+// timed_out: true accepts it, exactly as in a scenario. An assert that only
+// reads the killed result, such as exit_code: -1, no longer does.
+func TestEngine_SuiteSetupTimedOutPasses(t *testing.T) {
 	t.Parallel()
-	src := `
+	for accept, want := range map[string]Status{"{timed_out: true}": StatusPassed, "{exit_code: -1}": StatusError} {
+		src := `
 version: "1"
 suite:
   name: s
   setup:
     - run: {shell: true, command: sleep 5, timeout: 200ms}
-    - assert: {exit_code: -1}
+    - assert: ` + accept + `
 scenarios:
   - name: needs setup
     steps:
       - run: {shell: true, command: echo ok}
 `
-	s, err := loader.LoadBytes("t.atago.yaml", []byte(src))
-	if err != nil {
-		t.Fatalf("load: %v", err)
-	}
-	res := New().Run(context.Background(), s, "t.atago.yaml")
-	if res.Status != StatusPassed {
-		t.Fatalf("status = %s, want passed (the timeout is asserted); setup=%+v", res.Status, res.Setup)
+		s, err := loader.LoadBytes("t.atago.yaml", []byte(src))
+		if err != nil {
+			t.Fatalf("load: %v", err)
+		}
+		res := New().Run(context.Background(), s, "t.atago.yaml")
+		if res.Status != want {
+			t.Errorf("%s: status = %s, want %s; setup=%+v", accept, res.Status, want, res.Setup)
+		}
 	}
 }

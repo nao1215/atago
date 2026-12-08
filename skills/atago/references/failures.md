@@ -47,13 +47,15 @@ Hint:
 FAILED  1 scenario: 0 passed, 1 failed, 0 errored, 0 skipped (3ms)
 ```
 
+A `run` step whose exit code no assert states has to exit 0. When it does not, the failure is on that step: `Step: run exits 0`, `Actual: exit code 3`, with the tail of its stderr. If the non-zero exit is the expected outcome, add `exit_code: 3` (or `{not: 0}`) to the assert after the step; otherwise fix the command. A step its timeout kills fails as `Step: run completes before its timeout` unless the assert after it says `timed_out: true`.
+
 Read it top down: the suite and scenario, the step that failed, the command it ran, then expected against actual. When a failed scenario has more failing checks than one, the last line counts them: `FAILED  10 scenarios (14 failed checks): ...`. Output of several lines is shown as a unified diff (`-expected +actual`). Decide which side is wrong. If the program is wrong, fix the program. If the expectation is wrong, fix the spec. Do not loosen the matcher until it passes.
 
 To see every command, its output, and each assertion verdict, run `atago run --verbose shout.atago.yaml`.
 
 Two more sections can follow a failure:
 
-- `Earlier step:` an earlier step exited non-zero and no `exit_code` assertion checks it. The block names the step and its exit code and shows the last 10 lines (at most 2 KB) of its stderr. That step is usually the cause; fix it first, or add `exit_code:` to it if the non-zero exit is expected.
+- `Earlier step:` an earlier `pty` step exited non-zero and no `exit_code` assertion checks it. The block names the step and its exit code and shows the last 10 lines (at most 2 KB) of its stderr. That step is usually the cause; fix it first, or add `exit_code:` to it if the non-zero exit is expected.
 - `no match in:` under `Actual:` a `json`/`yaml` path selected nothing; the first 500 bytes of the document follow, so compare the path with the keys that are really there.
 
 On a log (stderr is not a terminal) a run that writes nothing for 30 seconds prints `atago: 37/120 scenarios done, running: <name>, 1m30s elapsed` on stderr. It is progress, not a failure.

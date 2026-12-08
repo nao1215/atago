@@ -20,64 +20,28 @@ import (
 	"github.com/nao1215/atago/internal/store"
 )
 
-// assertReadsResult reports whether an assert inspects the runner result of the
-// step it follows, rather than something that step left behind. file, dir,
-// image, pdf, and mock targets read the filesystem or a mock server's log, so
-// they say nothing about whether the command itself finished.
+// timeoutKillCheck turns a timeout kill into a failing check, or returns nil
+// when the command exited on its own or an assert about it has timed_out.
 //
-// A target not listed here counts as not reading the result, which is the loud
-// direction: a new target added without updating this function leaves a timeout
-// kill failing rather than silently green.
-func assertReadsResult(a *spec.Assert) bool {
-	if a == nil {
-		return false
-	}
-	return a.ExitCode != nil || a.Stdout != nil || a.Stderr != nil ||
-		a.Status != nil || a.Header != nil || a.Body != nil ||
-		a.Rows != nil || a.GRPCStatus != nil || a.Message != nil ||
-		a.Value != nil || a.Screen != nil ||
-		a.Duration != nil || a.Changes != nil
-}
-
-// resultObserved reports whether an assert step inspects the result produced by
-// the step at index i. Only the assert steps before the next result-producing
-// step count: once another run/http/query/grpc/pty/cdp step lands, it replaces
-// the current result, so a later assert is looking at that one instead.
-func resultObserved(steps []spec.Step, i int) bool {
-	for k := i + 1; k < len(steps); k++ {
-		switch steps[k].Kind() {
-		case spec.StepAssert:
-			if assertReadsResult(steps[k].Assert) {
-				return true
-			}
-		case spec.StepRun, spec.StepHTTP, spec.StepQuery, spec.StepGRPC, spec.StepPTY, spec.StepCDP:
-			return false
-		case spec.StepFixture, spec.StepStore, spec.StepService, spec.StepSignal, spec.StepMockServer:
-			// Keep scanning: none of these replaces the current result, so an
-			// assert further down is still looking at the step at i.
-		}
-	}
-	return false
-}
-
-// timeoutKillCheck turns an unobserved timeout kill into a failing check, or
-// returns nil when the command exited on its own or an assert inspects it.
+// A timeout is a guard, not an outcome: issue #17 added the suite/built-in
+// defaults so "an unconfigured hanging command can no longer stall a run",
+// and a killed command that still reports passed delivers the same green
+// verdict as before, only later. A spec that means the kill says so with
+// `timed_out: true`; `timed_out: false` fails the kill as its own check.
+// Reading the killed result (its partial stdout, `exit_code: {not: 0}`) does
+// not accept it: the partial output of a hung command is not evidence that
+// the hang was intended.
 //
-// A timeout is a guard, not an outcome to observe: issue #17 added the
-// suite/built-in defaults so "an unconfigured hanging command can no longer
-// stall a run", and a killed command that still reports passed delivers the
-// same green verdict as before, only later. Asserting on the killed result
-// catches it — that is the documented way to treat a timeout as an observable
-// outcome, and it keeps working. But it requires the author to have anticipated
-// the hang, and the bare `run:` step a first-time user writes had nothing to
-// notice it.
-//
-// The escape hatch is unchanged: `timeout: "0"` at any level opts the step out,
-// and a step that is never killed never reaches this check. Target is
-// exit_code so the console failure block appends the captured output the
-// command produced before it was killed, which is usually where the hang shows.
+// `timeout: "0"` at any level opts the step out, and a step that is never
+// killed never reaches this check. Target is exit_code so the console failure
+// block appends the captured output the command produced before it was
+// killed, which is usually where the hang shows.
 func timeoutKillCheck(res *runner.Result, steps []spec.Step, i int) *assert.CheckResult {
-	if res == nil || !res.TimedOut || resultObserved(steps, i) {
+	if res == nil || !res.TimedOut {
+		return nil
+	}
+	o := spec.OutcomeAfter(steps, i)
+	if o.TimedOut {
 		return nil
 	}
 	source := res.TimeoutSource
@@ -85,6 +49,10 @@ func timeoutKillCheck(res *runner.Result, steps []spec.Step, i int) *assert.Chec
 		source = "run.timeout"
 	}
 	elapsed := res.Duration.Round(time.Millisecond)
+	accept := "assert timed_out: true after the step if the kill is the expected outcome"
+	if o.Read {
+		accept += " (an assert that only reads the killed result, such as its stdout or exit_code: {not: 0}, does not accept a kill)"
+	}
 	if i < len(steps) && steps[i].Kind() == spec.StepPTY {
 		// A pty step that gets here ran its whole session: a wait that never
 		// completed is reported as its own expect failure instead (see
@@ -98,7 +66,7 @@ func timeoutKillCheck(res *runner.Result, steps []spec.Step, i int) *assert.Chec
 			Desc:     "pty session leaves the program exited",
 			Expected: "the program to exit once the session ends",
 			Actual:   fmt.Sprintf("the session finished its actions and the program was still running %s later, so it was killed", elapsed),
-			Hint:     "a pty session does not close the program: send its quit key as the last action, and wait for the screen to show the program can take it (a dialog or prompt owns the keyboard until it closes). Raising the timeout does not help here, because the session already ran to the end",
+			Hint:     "a pty session does not close the program: send its quit key as the last action, and wait for the screen to show the program can take it (a dialog or prompt owns the keyboard until it closes). Raising the timeout does not help here, because the session already ran to the end; " + accept,
 		}
 	}
 	return &assert.CheckResult{
@@ -107,8 +75,31 @@ func timeoutKillCheck(res *runner.Result, steps []spec.Step, i int) *assert.Chec
 		Expected: "the command to exit on its own",
 		Actual:   fmt.Sprintf("the command timed out after %s and was killed", elapsed),
 		Hint: fmt.Sprintf(
-			"the command hit its %s after %s and was killed before exiting; raise the timeout if the command is merely slow, or set timeout: \"0\" to let it run unbounded",
-			source, elapsed),
+			"the command hit its %s after %s and was killed before exiting; raise the timeout if the command is merely slow, set timeout: \"0\" to let it run unbounded, or %s",
+			source, elapsed, accept),
+	}
+}
+
+// unexpectedExitCheck fails a run step that exited non-zero when nothing
+// states its exit code: no assert about it sets exit_code (or
+// timed_out: true), and no retry `until` does. A command that fails is a
+// failed step unless the spec says the failure is the outcome; otherwise a
+// prerequisite that broke is skipped over in silence.
+func unexpectedExitCheck(res *runner.Result, run *spec.Run, steps []spec.Step, i int) *assert.CheckResult {
+	if res == nil || res.TimedOut || res.ExitCode == 0 {
+		return nil
+	}
+	if run.UntilStatesExit() || spec.OutcomeAfter(steps, i).Exit {
+		return nil
+	}
+	return &assert.CheckResult{
+		Target:   string(spec.AssertExitCode),
+		Desc:     "run exits 0",
+		Expected: "exit code 0 (no assert states this step's exit code)",
+		Actual:   fmt.Sprintf("exit code %d", res.ExitCode),
+		Hint: fmt.Sprintf(
+			"a run step whose exit code no assert states has to exit 0; if %d is the expected outcome, add `exit_code: %d` (or `exit_code: {not: 0}`) to the assert after the step",
+			res.ExitCode, res.ExitCode),
 	}
 }
 
@@ -363,6 +354,9 @@ func (x *scenarioRun) execRunStep(ctx context.Context, steps []spec.Step, i int,
 		status = StatusFailed
 	}
 	if ck := timeoutKillCheck(r, steps, i); ck != nil {
+		status = x.fail(&sr, i, ck)
+	}
+	if ck := unexpectedExitCheck(r, step.Run, steps, i); ck != nil {
 		status = x.fail(&sr, i, ck)
 	}
 	return sr, status, false

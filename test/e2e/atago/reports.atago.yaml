@@ -303,7 +303,7 @@ scenarios:
               - name: assert stdout when the tool prints to stderr
                 steps:
                   - run: {shell: true, command: "printf 'boom: no such file\n' 1>&2; exit 1"}
-                  - assert: {stdout: {contains: "boom"}}
+                  - assert: {exit_code: 1, stdout: {contains: "boom"}}
       - run: {command: "${atago} run wrongstream.atago.yaml"}
       - assert:
           exit_code: 1

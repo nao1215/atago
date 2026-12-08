@@ -162,6 +162,8 @@ func checkTarget(a *spec.Assert, target spec.AssertTarget, res *runner.Result, e
 	switch target {
 	case spec.AssertExitCode:
 		return checkExitCode(a.ExitCode, res)
+	case spec.AssertTimedOut:
+		return checkTimedOut(*a.TimedOut, res)
 	case spec.AssertStdout:
 		// Two independent post-passes over a failing stream check, applied in the
 		// order they read best: where the text actually is (#347), then why this
@@ -321,6 +323,35 @@ func CheckExitCode(e *spec.ExitCode, code int) *CheckResult {
 	ck := checkExitCode(e, &runner.Result{ExitCode: code})
 	ck.Target = string(spec.AssertExitCode)
 	return ck
+}
+
+// checkTimedOut checks whether the command was killed by its timeout.
+func checkTimedOut(want bool, res *runner.Result) *CheckResult {
+	desc := fmt.Sprintf("assert timed_out: %t", want)
+	if res == nil {
+		return &CheckResult{Desc: desc, Hint: "no command has run in this scenario yet"}
+	}
+	if res.TimedOut == want {
+		return pass(desc)
+	}
+	if want {
+		return &CheckResult{
+			Desc:     desc,
+			Expected: "the command to be killed by its timeout",
+			Actual:   fmt.Sprintf("the command exited with code %d after %s", res.ExitCode, res.Duration.Round(time.Millisecond)),
+			Hint:     "the command finished before its timeout; lower the timeout, or drop timed_out: true if exiting is right",
+		}
+	}
+	source := res.TimeoutSource
+	if source == "" {
+		source = "run.timeout"
+	}
+	return &CheckResult{
+		Desc:     desc,
+		Expected: "the command to exit on its own",
+		Actual:   fmt.Sprintf("the command timed out after %s and was killed", res.Duration.Round(time.Millisecond)),
+		Hint:     fmt.Sprintf("the command hit its %s and was killed before exiting", source),
+	}
 }
 
 func checkExitCode(e *spec.ExitCode, res *runner.Result) *CheckResult {

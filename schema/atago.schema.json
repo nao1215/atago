@@ -2872,6 +2872,11 @@
         },
         {
           "required": [
+            "timed_out"
+          ]
+        },
+        {
+          "required": [
             "stdout"
           ]
         },
@@ -2959,7 +2964,11 @@
       "properties": {
         "exit_code": {
           "$ref": "#/$defs/exitCode",
-          "description": "Asserts the preceding command's exit status: a bare integer, `{not: N}`, or a documented set `{in: [0, 2]}`."
+          "description": "Asserts the preceding command's exit status: a bare integer, `{not: N}`, or a documented set `{in: [0, 2]}`. A run step that no assert states the exit code of has to exit 0."
+        },
+        "timed_out": {
+          "type": "boolean",
+          "description": "Whether the preceding run or pty step was killed by its timeout. A kill fails the step unless an assert about it says `timed_out: true`; reading the killed result (its stdout, `exit_code: {not: 0}`) does not accept it. `timed_out: true` also states the outcome, so the step need not exit 0; `timed_out: false` fails on a kill."
         },
         "stdout": {
           "$ref": "#/$defs/stream",

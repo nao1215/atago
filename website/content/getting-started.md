@@ -89,6 +89,8 @@ scenarios:
             empty: true
 ```
 
+A `run` step that no assert states the exit code of has to exit 0, so a failing command fails the step even when only its output is checked. A command that should fail says how with `exit_code: 2`, `exit_code: {not: 0}`, or `exit_code: {in: [1, 2]}` in the assert after it. A command that a timeout kills fails too, unless the assert after it says `timed_out: true`.
+
 `atago run` takes spec files and directories (searched recursively for `*.atago.yaml`; `*.atago.yml` works too). Each scenario runs in its own temporary directory, and progress prints one character per scenario (`.` pass, `F` fail, `E` error, `s` skip, `f` flaky, `x` XFAIL, `X` XPASS):
 
 ```shell

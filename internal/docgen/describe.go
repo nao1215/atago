@@ -197,6 +197,8 @@ func describeTarget(a *spec.Assert, target spec.AssertTarget) string {
 			return fmt.Sprintf("exit code is %s", code(fmt.Sprint(*a.ExitCode.Equals)))
 		}
 		return "exit code is checked"
+	case spec.AssertTimedOut:
+		return "the command " + assertdesc.TimedOutPhrase(*a.TimedOut)
 	case spec.AssertMock:
 		return describeMockAssert(a.Mock)
 	case spec.AssertScreen:

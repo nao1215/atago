@@ -157,7 +157,7 @@ scenarios:
               - "run completes before its timeout"
               - "run.timeout"
 
-  - name: an assert on the killed result keeps the timeout observable
+  - name: timed_out true accepts a kill the spec means
     skip:
       os: windows
     steps:
@@ -168,20 +168,61 @@ scenarios:
             suite:
               name: observed
             scenarios:
-              - name: the assert inspects the timeout instead of ignoring it
+              - name: the assert says the kill is the outcome
                 steps:
                   - run:
                       shell: true
                       command: sleep 300
                       timeout: 500ms
                   - assert:
-                      exit_code:
-                        not: 0
+                      timed_out: true
       - run:
           command: ${atago} run observed.atago.yaml
           timeout: 30s
       - assert:
           exit_code: 0
+
+  - name: reading the killed result does not accept the kill
+    skip:
+      os: windows
+    steps:
+      # exit_code {not: 0} and the partial stdout used to count as observing
+      # the kill. Neither says the hang was intended, so both fail now, and
+      # the failure names timed_out: true.
+      - fixture:
+          path: read.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: read
+            scenarios:
+              - name: a negative exit code check
+                steps:
+                  - run:
+                      shell: true
+                      command: echo ready; sleep 300
+                      timeout: 500ms
+                  - assert:
+                      exit_code:
+                        not: 0
+              - name: the partial output
+                steps:
+                  - run:
+                      shell: true
+                      command: echo ready; sleep 300
+                      timeout: 500ms
+                  - assert:
+                      stdout:
+                        contains: ready
+      - run:
+          command: ${atago} run read.atago.yaml
+          timeout: 30s
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "2 failed"
+              - "assert timed_out: true after the step"
 
   - name: timeout zero keeps an unasserted step green
     skip:
