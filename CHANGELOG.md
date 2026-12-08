@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-09
+
 ### Bug Fixes
 
 - On FreeBSD (amd64, arm64, riscv64), atago follows the process groups it creates, as it does on Linux and macOS: it waits for a command's exit without reaping it (`wait6` with `WNOWAIT`) and lists a group's members with the `kern.proc.pgrp` sysctl. A run step, a probe, or a launcher service that left a child in the background no longer leaves it running after the scenario; a service whose launcher starts the server and exits 0 becomes ready instead of failing with ATG4301; and a `signal:` step's `wait` ends when the whole group has exited, not when its leader has. OpenBSD, NetBSD, and 32-bit FreeBSD keep the previous behavior.
