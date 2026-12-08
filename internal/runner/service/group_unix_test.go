@@ -281,3 +281,67 @@ func TestStart_CancelWhileStartingIsRaceFree(t *testing.T) {
 		cancel()
 	}
 }
+
+// withoutGroupHold makes the services the test starts take the path of a
+// platform that cannot hold a process group (FreeBSD and the other BSDs). It
+// changes a package variable, so a test using it must not be parallel.
+func withoutGroupHold(t *testing.T) {
+	t.Helper()
+	prev := groupHoldable
+	groupHoldable = func() bool { return false }
+	t.Cleanup(func() { groupHoldable = prev })
+}
+
+// trappingLeader is a service whose leader traps sig and waits for a child in
+// the foreground, the way a shell running a pipeline does: it ends only once
+// the child does, so a signal that reaches the leader alone never ends it.
+func trappingLeader(sig string) string {
+	return `trap : ` + sig + `; sh -c 'echo $$ > child.pid; exec sleep 300'; echo child-ended`
+}
+
+// TestSignal_ReachesTheGroupWithoutHold proves a signal step reaches every
+// member of the group on a platform that cannot hold the group. v0.33.0 sent
+// it to the leader alone there, so a leader that traps INT and waits for its
+// child never ended (ATG4302 on FreeBSD).
+func TestSignal_ReachesTheGroupWithoutHold(t *testing.T) {
+	withoutGroupHold(t)
+	wd := t.TempDir()
+	svc := &spec.Service{Name: "pipeline", Shell: spec.Bool(true), Command: trappingLeader("INT")}
+	p, _, err := Start(context.Background(), svc, wd)
+	if err != nil {
+		t.Fatalf("Start() error = %v", err)
+	}
+	defer p.Stop()
+	child := readPID(t, filepath.Join(wd, "child.pid"))
+	if _, err := p.Signal("INT"); err != nil {
+		t.Fatalf("Signal(INT) error = %v", err)
+	}
+	if !mustWaitExit(t, p, 5*time.Second) {
+		t.Fatal("the service did not exit within 5s after SIGINT: the signal did not reach its child")
+	}
+	if !waitGone(child, 2*time.Second) {
+		t.Errorf("child %d survived SIGINT to the group", child)
+	}
+}
+
+// TestStop_StopsTheGroupWithoutHold proves teardown's SIGTERM reaches every
+// member of the group on a platform that cannot hold it. Sent to the leader
+// alone, it left the leader waiting, SIGKILL then ended only the leader, and
+// the child outlived atago.
+func TestStop_StopsTheGroupWithoutHold(t *testing.T) {
+	withoutGroupHold(t)
+	wd := t.TempDir()
+	svc := &spec.Service{Name: "pipeline", Shell: spec.Bool(true), Command: trappingLeader("TERM")}
+	p, _, err := Start(context.Background(), svc, wd)
+	if err != nil {
+		t.Fatalf("Start() error = %v", err)
+	}
+	child := readPID(t, filepath.Join(wd, "child.pid"))
+	got := p.Stop()
+	if !waitGone(child, 2*time.Second) {
+		t.Fatalf("child %d survived Stop", child)
+	}
+	if !got.Terminated || got.Killed {
+		t.Errorf("Stop() = %+v, want terminated by SIGTERM without SIGKILL", got)
+	}
+}
