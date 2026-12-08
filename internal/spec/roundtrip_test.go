@@ -153,6 +153,9 @@ func TestJSONAssert_YAMLRoundTrip(t *testing.T) {
 			// way, so a reloaded check carries the flag its YAML shows.
 			want.EqualsSet = in.HasEquals()
 			got := marshalReload(t, in)
+			// A reloaded check also remembers the digits it was written with
+			// (boundText); a check built in Go has none to compare.
+			got.boundText = [4]string{}
 			if !reflect.DeepEqual(want, got) {
 				t.Errorf("json check round-trip:\n in  = %+v\n got = %+v", want, got)
 			}
@@ -263,5 +266,24 @@ func TestGenerator_YAMLRoundTrip(t *testing.T) {
 				t.Errorf("generator round-trip:\n in  = %+v\n got = %+v", in, got)
 			}
 		})
+	}
+}
+
+// TestJSONAssert_BoundDigitsSurviveRoundTrip pins the S3 fix through a write:
+// a bound beyond 2^53 is marshaled with the digits it was read with, not as
+// its float, so a written spec still compares against the same number.
+func TestJSONAssert_BoundDigitsSurviveRoundTrip(t *testing.T) {
+	t.Parallel()
+	var in JSONAssert
+	if err := yaml.Unmarshal([]byte("path: $.n\ngte: 9007199254740993\nlt: 0.1\n"), &in); err != nil {
+		t.Fatal(err)
+	}
+	got := marshalReload(t, in)
+	var texts []string
+	for _, b := range got.Bounds() {
+		texts = append(texts, b.String())
+	}
+	if want := []string{"0.1", "9007199254740993"}; !reflect.DeepEqual(texts, want) {
+		t.Fatalf("bounds after round trip = %v, want %v", texts, want)
 	}
 }

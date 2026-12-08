@@ -170,11 +170,20 @@ func jsonCompare(desc, path string, nodes []any, bounds []spec.JSONBound) *Check
 	// that did not hold, as a duration assertion does.
 	labels := make([]string, len(bounds))
 	for i, b := range bounds {
-		labels[i] = fmt.Sprintf("%s %v", b.Symbol, b.Value)
+		labels[i] = fmt.Sprintf("%s %s", b.Symbol, b)
 	}
 	d := fmt.Sprintf("%s %s", desc, strings.Join(labels, " and "))
 	for i, b := range bounds {
-		cmp, ok := numericCmp(node, b.Value)
+		want, ok := b.Rat()
+		if !ok {
+			// The loader refuses a non-finite bound; this is a check built in
+			// Go. Fail it rather than compare against NaN, which used to panic.
+			return &CheckResult{
+				Desc: desc,
+				Hint: fmt.Sprintf("the %s bound %v is not a finite number, so nothing can be compared with it", b.Op, b.Value),
+			}
+		}
+		cmp, ok := numericCmp(node, want)
 		if !ok {
 			return &CheckResult{
 				Desc:     desc,
@@ -199,7 +208,7 @@ func jsonCompare(desc, path string, nodes []any, bounds []spec.JSONBound) *Check
 				Desc:     d,
 				Expected: fmt.Sprintf("%s %s", path, labels[i]),
 				Actual:   fmt.Sprintf("%s = %s", path, displayValue(node)),
-				Hint:     fmt.Sprintf("value at %s (%s) is not %s %v", path, displayValue(node), b.Op, b.Value),
+				Hint:     fmt.Sprintf("value at %s (%s) is not %s %s", path, displayValue(node), b.Op, b),
 			}
 		}
 	}
@@ -207,29 +216,62 @@ func jsonCompare(desc, path string, nodes []any, bounds []spec.JSONBound) *Check
 }
 
 // numericCmp returns the sign of node−want (−1, 0, +1) for a numeric ordering.
-// It prefers exact big.Int arithmetic so a JSON integer beyond 2^53 compares
-// exactly — the same precision equals uses — instead of collapsing distinct
-// values to the same float64; it falls back to float64 for fractional operands.
-// ok is false when node is not numeric (nor a numeric string).
-func numericCmp(node any, want float64) (int, bool) {
+// Both sides are exact rationals: a JSON integer beyond 2^53 and the authored
+// bound keep every digit, and a decimal such as 0.1 is the decimal, not the
+// binary float nearest it. ok is false when node is not numeric (nor a numeric
+// string), and for NaN, which is unordered: comparing it used to report
+// equality, so "NaN" passed both gte: 0 and lte: 0.
+func numericCmp(node any, want *big.Rat) (int, bool) {
 	if ni, ok := toBigInt(node); ok {
-		if wf := big.NewFloat(want); wf.IsInt() {
-			wi, _ := wf.Int(nil)
-			return ni.Cmp(wi), true
+		return new(big.Rat).SetInt(ni).Cmp(want), true
+	}
+	if s, ok := numericText(node); ok {
+		if r, ok := spec.ExactDecimal(s); ok {
+			return r.Cmp(want), true
 		}
 	}
 	nf, ok := toFloat(node)
+	if !ok || math.IsNaN(nf) {
+		return 0, false
+	}
+	// An infinity (a numeric string such as "Inf", or a number too large for a
+	// float64) lies beyond every bound, which the loader keeps finite.
+	if math.IsInf(nf, 0) {
+		if nf > 0 {
+			return 1, true
+		}
+		return -1, true
+	}
+	r, ok := spec.ExactDecimal(strconv.FormatFloat(nf, 'g', -1, 64))
 	if !ok {
 		return 0, false
 	}
-	switch {
-	case nf < want:
-		return -1, true
-	case nf > want:
-		return 1, true
-	default:
-		return 0, true
+	return r.Cmp(want), true
+}
+
+// numericText returns the decimal text a numeric node carries: the digits of
+// a json.Number or a numeric string as written, and the shortest form of a
+// float (so a 0.1 in the document compares as 0.1). ok is false for anything
+// else; the caller then falls back to the float conversion.
+func numericText(node any) (string, bool) {
+	switch t := node.(type) {
+	case json.Number:
+		return strings.TrimSpace(string(t)), true
+	case string:
+		return strings.TrimSpace(t), true
+	case float64:
+		if math.IsNaN(t) || math.IsInf(t, 0) {
+			return "", false
+		}
+		return strconv.FormatFloat(t, 'g', -1, 64), true
+	case float32:
+		f := float64(t)
+		if math.IsNaN(f) || math.IsInf(f, 0) {
+			return "", false
+		}
+		return strconv.FormatFloat(f, 'g', -1, 32), true
 	}
+	return "", false
 }
 
 func opSymbol(op string) string {

@@ -90,7 +90,7 @@ Bounds come in two families, chosen by what is bounded:
 - A count of things (`count`, `size`, the width and height of an image, the pages of a PDF, the entries of a directory, recorded images) is bounded with `min_*` and `max_*`. Both are inclusive: `min_count: 2` allows 2.
 - A compared value (a `json` or `yaml` number, a `duration`) is bounded with `gt`, `gte`, `lt`, and `lte`, so the author chooses whether the bound itself is allowed.
 
-In either family a lower and an upper bound may be set together to bound a range, for example `{path: $.ms, gte: 10, lt: 500}` or `{min_count: 1, max_count: 3}`. Two lower bounds or two upper bounds are refused.
+In either family a lower and an upper bound may be set together to bound a range, for example `{path: $.ms, gte: 10, lt: 500}` or `{min_count: 1, max_count: 3}`. Two lower bounds or two upper bounds are refused. A `json`/`yaml` bound is compared with the digits it is written with, so `gte: 9007199254740993` and `gt: 0.1` mean exactly those numbers rather than the nearest float; it must be finite (`.nan` and `.inf` are refused when the spec loads), and an observed `NaN` is not a number, so it fails every bound.
 
 ### Deprecated keys
 

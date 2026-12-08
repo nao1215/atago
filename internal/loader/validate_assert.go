@@ -472,17 +472,54 @@ func validateJSON(add addFunc, where string, j *spec.JSONAssert) {
 		n++
 	}
 	requireExactlyOne(add, where, "equals/matches/length/gt/gte/lt/lte/exists (a lower and an upper bound may be combined)", n)
-	if j.Gt != nil && j.Lt != nil && *j.Gt >= *j.Lt || j.Gt != nil && j.Lte != nil && *j.Gt >= *j.Lte ||
-		j.Gte != nil && j.Lt != nil && *j.Gte >= *j.Lt || j.Gte != nil && j.Lte != nil && *j.Gte > *j.Lte {
+	// YAML reads .nan and .inf as floats. NaN is unordered, so no value can
+	// satisfy or fail a bound against it (comparing with one used to panic),
+	// and an infinite bound states nothing a finite one cannot.
+	finite := true
+	for _, b := range j.Bounds() {
+		if _, ok := b.Rat(); !ok {
+			add(diag.OutOfRange, "%s.%s must be a finite number (got %v)", where, b.Op, b.Value)
+			finite = false
+		}
+	}
+	if finite && emptyJSONInterval(j.Bounds()) {
 		add(diag.EmptyInterval, "%s: the bounds %s leave no value, so nothing can satisfy them", where, boundsText(j))
 	}
+}
+
+// emptyJSONInterval reports whether a lower and an upper bound leave no value
+// between them. It compares the exact bounds, not their floats: two integers
+// beyond 2^53 that share a float64 still bound a non-empty range.
+func emptyJSONInterval(bounds []spec.JSONBound) bool {
+	var lower, upper *spec.JSONBound
+	for i := range bounds {
+		switch bounds[i].Op {
+		case "gt", "gte":
+			lower = &bounds[i]
+		case "lt", "lte":
+			upper = &bounds[i]
+		}
+	}
+	if lower == nil || upper == nil {
+		return false
+	}
+	lo, ok1 := lower.Rat()
+	hi, ok2 := upper.Rat()
+	if !ok1 || !ok2 {
+		return false
+	}
+	c := lo.Cmp(hi)
+	if lower.Op == "gte" && upper.Op == "lte" {
+		return c > 0
+	}
+	return c >= 0
 }
 
 // boundsText renders a json check's bounds for a message.
 func boundsText(j *spec.JSONAssert) string {
 	parts := []string{}
 	for _, b := range j.Bounds() {
-		parts = append(parts, fmt.Sprintf("%s %v", b.Symbol, b.Value))
+		parts = append(parts, fmt.Sprintf("%s %s", b.Symbol, b))
 	}
 	return strings.Join(parts, " and ")
 }

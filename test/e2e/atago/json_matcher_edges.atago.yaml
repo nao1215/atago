@@ -391,3 +391,68 @@ scenarios:
           exit_code: 2
           stderr:
             contains: "must set exactly one of equals/matches/length/gt/gte/lt/lte/exists"
+
+  # A NaN can neither satisfy nor fail a bound: a .nan bound is refused when the
+  # spec loads (comparing with it used to crash the run), and an observed "NaN"
+  # string is not a number, where it used to pass gte: 0 and lte: 0 at once.
+  - name: a NaN bound is refused when the spec loads
+    steps:
+      - fixture:
+          path: nanbound.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: nanbound}
+            scenarios:
+              - name: compares with NaN
+                steps:
+                  - run: {shell: true, command: 'printf ''{"n":1}'''}
+                  - assert: {stdout: {json: {path: "$.n", gte: .nan}}}
+      - run: {command: "${atago} run nanbound.atago.yaml"}
+      - assert:
+          exit_code: 2
+          stderr:
+            contains: "gte must be a finite number"
+
+  - name: an observed NaN string fails a numeric bound
+    steps:
+      - fixture:
+          path: nanvalue.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: nanvalue}
+            scenarios:
+              - name: NaN is not between -1 and 1
+                steps:
+                  - run: {shell: true, command: 'printf ''{"n":"NaN"}'''}
+                  - assert: {stdout: {json: {path: "$.n", gte: -1, lte: 1}}}
+      - run: {command: "${atago} run nanvalue.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "is not numeric"
+
+  # A bound keeps the digits the spec wrote: 9007199254740993 is not the float
+  # 9007199254740992 it would round to, so the value one below fails.
+  - name: a bound beyond 2^53 compares with its own digits
+    steps:
+      - fixture:
+          path: bigbound.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: bigbound}
+            scenarios:
+              - name: one below the bound
+                steps:
+                  - run: {shell: true, command: 'printf ''{"n":9007199254740992}'''}
+                  - assert: {stdout: {json: {path: "$.n", gte: 9007199254740993}}}
+              - name: the bound itself
+                steps:
+                  - run: {shell: true, command: 'printf ''{"n":9007199254740993}'''}
+                  - assert: {stdout: {json: {path: "$.n", gte: 9007199254740993}}}
+      - run: {command: "${atago} run bigbound.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains:
+              - "1 passed, 1 failed"
+              - "is not gte 9007199254740993"
