@@ -172,7 +172,10 @@ func (e *Engine) Run(ctx context.Context, s *spec.Spec, specPath string) *SuiteR
 		return res
 	}
 	if suiteRT != nil {
-		defer suiteRT.stop()
+		// After suite teardown (deferred below, so it runs first), stop what
+		// is still running and report a SIGKILL the stop needed as a suite
+		// teardown failure, which leaves the verdict alone.
+		defer func() { res.Teardown = append(res.Teardown, suiteRT.stop()...) }()
 		var setupOK bool
 		res.Setup, setupOK = e.runSuiteSteps(ctx, s.Suite.Setup, suiteRT, rc, true, "suite setup")
 		if !setupOK {

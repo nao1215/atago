@@ -60,13 +60,11 @@ func (rt *suiteRuntime) set(name, value string) {
 }
 
 // stop tears the suite runtime down: services in LIFO order (after suite
-// teardown has run — the caller sequences that), ssh connections, and the
-// scratch directory.
-func (rt *suiteRuntime) stop() {
-	for i := len(rt.services) - 1; i >= 0; i-- {
-		rt.services[i].Stop()
-	}
-	rt.groups.StopAll()
+// teardown has run — the caller sequences that), what suite steps left
+// running, ssh connections, and the scratch directory. It returns what the
+// stop had to kill, as teardown failures (see stopAndReport).
+func (rt *suiteRuntime) stop() []StepResult {
+	killed := stopAndReport(rt.services, rt.groups)
 	for i := len(rt.mocks) - 1; i >= 0; i-- {
 		rt.mocks[i].Stop()
 	}
@@ -76,6 +74,7 @@ func (rt *suiteRuntime) stop() {
 	if rt.dir != "" {
 		_ = os.RemoveAll(rt.dir)
 	}
+	return killed
 }
 
 // newSuiteRuntime prepares the suite scratch dir and store. It returns nil
