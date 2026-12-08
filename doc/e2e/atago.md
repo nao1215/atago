@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 824 scenarios
+100 suites · 825 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -631,8 +631,9 @@ Tags: `slow` (1)
   - [pty_repeat succeeds through the CLI](#scenario-pty_repeat-succeeds-through-the-cli)
   - [until exhaustion names the last allowed iteration](#scenario-until-exhaustion-names-the-last-allowed-iteration)
   - [failed repeated waits retain iteration and timing](#scenario-failed-repeated-waits-retain-iteration-and-timing)
-- [atago self-hosting / record (spec skeleton from an observed run)](#atago-self-hosting--record-spec-skeleton-from-an-observed-run) — 19 scenarios
+- [atago self-hosting / record (spec skeleton from an observed run)](#atago-self-hosting--record-spec-skeleton-from-an-observed-run) — 20 scenarios
   - [record then run round-trips green](#scenario-record-then-run-round-trips-green)
+  - [recorded arguments with quotes and backslashes replay unchanged](#scenario-recorded-arguments-with-quotes-and-backslashes-replay-unchanged)
   - [refusing to overwrite without --force](#scenario-refusing-to-overwrite-without---force)
   - [record --pty refuses an existing --out before driving the session](#scenario-record---pty-refuses-an-existing---out-before-driving-the-session)
   - [an observed stderr diagnostic is anchored, not dropped](#scenario-an-observed-stderr-diagnostic-is-anchored-not-dropped)
@@ -14344,6 +14345,26 @@ ${atago} run recorded.atago.yaml
   - stderr contains `wrote recorded.atago.yaml`
   - file `recorded.atago.yaml` contains `contains: atago`
 - after `${atago} run recorded.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `1 passed`
+
+### Scenario: recorded arguments with quotes and backslashes replay unchanged
+#### When
+```shell
+${atago} record --out apostrophe.atago.yaml -- ${atago} explain "O'Reilly notes.atago.yaml"
+${atago} run apostrophe.atago.yaml
+${atago} record --out backslash.atago.yaml -- ${atago} explain 'no such dir\'
+${atago} run backslash.atago.yaml
+```
+#### Then
+- after `${atago} record --out apostrophe.atago.yaml -- ${atago} explain "O'Reilly notes.atago.yaml"`:
+  - exit code is `0`
+- after `${atago} run apostrophe.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `1 passed`
+- after `${atago} record --out backslash.atago.yaml -- ${atago} explain 'no such dir\'`:
+  - exit code is `0`
+- after `${atago} run backslash.atago.yaml`:
   - exit code is `0`
   - stdout contains `1 passed`
 

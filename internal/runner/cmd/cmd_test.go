@@ -19,6 +19,7 @@ import (
 
 	"github.com/nao1215/atago/internal/security/securitytest"
 	"github.com/nao1215/atago/internal/spec"
+	"pgregory.net/rapid"
 )
 
 // customShell is a path that exists on neither platform, used to prove the
@@ -1240,4 +1241,69 @@ func TestRun_ParentCancelBeforeStartIsNotAStartFailure(t *testing.T) {
 	if strings.Contains(err.Error(), "failed to execute") {
 		t.Errorf("Run() error = %v; a cancel is not a start failure", err)
 	}
+}
+
+// TestJoinWindowsArgv_RoundTrip is a regression: the encoder `atago record`
+// uses on Windows was not the inverse of windowsFields, so a recorded command
+// did not replay with the argv it was recorded with. An apostrophe opened an
+// unclosed single-quoted group, a double-quoted path ending in a backslash read
+// its closing quote as `\"`, and a carriage return was left bare and split the
+// argument. TestWindowsJoin_Boundaries in internal/cli pinned the readable
+// shapes; they are kept here.
+func TestJoinWindowsArgv_RoundTrip(t *testing.T) {
+	t.Parallel()
+	cases := [][]string{
+		{`C:\Users\runner\atago.exe`, "version"},
+		{`C:\Program Files\tool.exe`, "run"},
+		{"tool", "O'Reilly"},
+		{"tool", `C:\Program Files\data\`},
+		{"tool", `C:\data\`, "next"},
+		{"tool", "a\rb"},
+		{"tool", "a\nb", "c\td", "e f"},
+		{"tool", ""},
+		{"tool", "", ""},
+		{"tool", `say "hi"`},
+		{"tool", `it's "quoted"`},
+		{"tool", `ends with quote and backslash "\`},
+		{"tool", `a\"b`},
+		{"tool", `'`, `"`, `\`, `\\`},
+		{"tool", `''`, `""`},
+		{"tool", `{"k":"v"}`},
+	}
+	for _, argv := range cases {
+		joined := JoinWindowsArgv(argv)
+		got, err := windowsFields(joined)
+		if err != nil {
+			t.Errorf("%q -> %q does not tokenize: %v", argv, joined, err)
+			continue
+		}
+		if !reflect.DeepEqual(got, argv) {
+			t.Errorf("round trip changed argv: %q -> %q -> %q", argv, joined, got)
+		}
+	}
+	// The readable shapes: a plain path stays bare, a spaced one is
+	// double-quoted with its backslashes as written.
+	if got := JoinWindowsArgv([]string{`C:\Users\runner\atago.exe`, "version"}); got != `C:\Users\runner\atago.exe version` {
+		t.Errorf("plain Windows path must pass through: %q", got)
+	}
+	if got := JoinWindowsArgv([]string{`C:\Program Files\tool.exe`, "run"}); got != `"C:\Program Files\tool.exe" run` {
+		t.Errorf("spaced path must be double-quoted verbatim: %q", got)
+	}
+}
+
+// TestJoinWindowsArgv_RoundTripProperty checks the same contract on generated
+// argv drawn from the characters windowsFields treats specially.
+func TestJoinWindowsArgv_RoundTripProperty(t *testing.T) {
+	t.Parallel()
+	rapid.Check(t, func(t *rapid.T) {
+		argv := rapid.SliceOfN(rapid.StringOfN(rapid.SampledFrom([]rune{'a', 'Z', '\\', '"', '\'', ' ', '\t', '\r', '\n', ':', 'é'}), 0, 8, -1), 1, 5).Draw(t, "argv")
+		joined := JoinWindowsArgv(argv)
+		got, err := windowsFields(joined)
+		if err != nil {
+			t.Fatalf("%q -> %q does not tokenize: %v", argv, joined, err)
+		}
+		if !reflect.DeepEqual(got, argv) {
+			t.Fatalf("round trip changed argv: %q -> %q -> %q", argv, joined, got)
+		}
+	})
 }
