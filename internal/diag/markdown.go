@@ -134,13 +134,14 @@ func entriesOf(all []Entry, exit int) []Entry {
 }
 
 // anchor is the heading anchor GitHub and Hugo both derive from an entry's
-// heading: lowercased, non-alphanumerics dropped, spaces hyphenated.
+// heading: lowercased, letters, digits, "-" and "_" kept, spaces hyphenated,
+// everything else dropped.
 func anchor(e Entry) string {
 	heading := fmt.Sprintf("%s — %s", e.Code, e.Summary)
 	var b strings.Builder
 	for _, r := range strings.ToLower(heading) {
 		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-':
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-', r == '_':
 			b.WriteRune(r)
 		case r == ' ':
 			b.WriteByte('-')

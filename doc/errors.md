@@ -41,7 +41,7 @@ Look a code up from the terminal with `atago explain ATG2201`, which prints this
 | [`ATG2108`](#atg2108--a-key-needs-another-key-that-is-not-set) | a key needs another key that is not set | 2 | v0.21.0 |
 | [`ATG2109`](#atg2109--the-spec-uses-a-deprecated-key) | the spec uses a deprecated key | none (warning) | v0.31.0 |
 | [`ATG2110`](#atg2110--a-matcher-says-little-or-nothing-about-its-target) | a matcher says little or nothing about its target | none (warning) | v0.31.0 |
-| [`ATG2111`](#atg2111--an-env-the-spec-writes-gives-a-sandboxhome-child-a-session-bus) | an env the spec writes gives a sandbox_home child a session bus | none (warning) | v0.33.0 |
+| [`ATG2111`](#atg2111--an-env-the-spec-writes-gives-a-sandbox_home-child-a-session-bus) | an env the spec writes gives a sandbox_home child a session bus | none (warning) | v0.33.0 |
 | [`ATG2201`](#atg2201--a-required-key-is-missing) | a required key is missing | 2 | v0.21.0 |
 | [`ATG2202`](#atg2202--a-list-that-must-hold-at-least-one-entry-is-empty) | a list that must hold at least one entry is empty | 2 | v0.21.0 |
 | [`ATG2203`](#atg2203--a-group-of-keys-that-needs-at-least-one-member-has-none) | a group of keys that needs at least one member has none | 2 | v0.21.0 |
