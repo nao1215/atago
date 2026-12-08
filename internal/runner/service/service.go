@@ -538,7 +538,7 @@ func (p *Proc) waitReady(ctx context.Context, r *spec.Ready, workdir string) (st
 		if _, _, err := net.SplitHostPort(r.Port); err != nil {
 			return "", diag.BadEndpoint.Errorf("invalid ready.port %q (use host:port, e.g. 127.0.0.1:8080 or :8080): %w", r.Port, err)
 		}
-		dialer := net.Dialer{Timeout: pollInterval}
+		dialer := readyPortDialer(timeout)
 		return "", p.poll(ctx, timeout, func() bool {
 			conn, err := dialer.DialContext(ctx, "tcp", r.Port)
 			if err != nil {
@@ -678,6 +678,25 @@ func (p *Proc) waitDelay(ctx context.Context, wait time.Duration, cappedByTimeou
 			return p.exitedEarly()
 		}
 	}
+}
+
+// readyPortAttempt bounds one ready.port connection attempt. It has to cover a
+// real round trip, not just loopback: a peer in a container or VM, or a loaded
+// CI machine, takes well over the poll interval to answer a SYN. A refused
+// connect still returns at once, so a longer bound does not slow the probe
+// while the service is starting.
+const readyPortAttempt = time.Second
+
+// readyPortDialer is the dialer a ready.port probe connects with, made when
+// the wait starts. One attempt gets readyPortAttempt, and no attempt runs past
+// the end of the readiness timeout.
+func readyPortDialer(timeout time.Duration) *net.Dialer {
+	d := &net.Dialer{Timeout: readyPortAttempt}
+	if timeout > 0 {
+		d.Deadline = time.Now().Add(timeout)
+		d.Timeout = min(d.Timeout, timeout)
+	}
+	return d
 }
 
 // poll calls check every pollInterval until it returns true, the service exits,

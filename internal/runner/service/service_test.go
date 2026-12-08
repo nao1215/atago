@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -687,5 +688,59 @@ func TestSyncBuffer_TotalWrittenIsMonotonic(t *testing.T) {
 	}
 	if prev != 50 {
 		t.Errorf("TotalWritten = %d, want 50 (every written byte counted)", prev)
+	}
+}
+
+// TestReadyPortDialer_ReachesAPeerBeyondFiveMilliseconds is the regression for
+// the ready.port probe giving each connection attempt the 5ms poll interval.
+// A peer whose round trip is longer than that (a service in a container or VM,
+// a loaded CI machine) never completed a connect inside one attempt, so the
+// probe ran out the whole readiness timeout against a listener that was up.
+// Under netem with a 20ms round trip the probe failed every attempt. Here the
+// dialer's control hook adds the same 20ms before the connect, which counts
+// against the attempt's timeout exactly as a slow handshake does.
+func TestReadyPortDialer_ReachesAPeerBeyondFiveMilliseconds(t *testing.T) {
+	t.Parallel()
+	var lc net.ListenConfig
+	ln, err := lc.Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			_ = c.Close()
+		}
+	}()
+	d := readyPortDialer(3 * time.Second)
+	d.ControlContext = func(context.Context, string, string, syscall.RawConn) error {
+		time.Sleep(20 * time.Millisecond)
+		return nil
+	}
+	conn, err := d.DialContext(context.Background(), "tcp", ln.Addr().String())
+	if err != nil {
+		t.Fatalf("a connect that takes 20ms failed: %v", err)
+	}
+	_ = conn.Close()
+}
+
+// TestReadyPortDialer_StaysWithinTheReadinessTimeout keeps the other side: one
+// attempt never outlasts a short readiness timeout.
+func TestReadyPortDialer_StaysWithinTheReadinessTimeout(t *testing.T) {
+	t.Parallel()
+	start := time.Now()
+	d := readyPortDialer(200 * time.Millisecond)
+	if d.Timeout > 200*time.Millisecond {
+		t.Errorf("per-attempt timeout = %s, want at most the 200ms readiness timeout", d.Timeout)
+	}
+	if d.Deadline.IsZero() || d.Deadline.After(start.Add(time.Second)) {
+		t.Errorf("deadline = %v, want the end of the 200ms readiness wait", d.Deadline)
+	}
+	if d := readyPortDialer(0); d.Timeout <= 0 {
+		t.Errorf("per-attempt timeout with an unbounded readiness wait = %s, want a positive bound", d.Timeout)
 	}
 }
