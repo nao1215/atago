@@ -85,6 +85,34 @@ scenarios:
           stdout:
             not_contains: unreached
 
+  - name: a setup command killed by its timeout fails setup (exit 4)
+    skip:
+      # sleep through a POSIX shell.
+      os: windows
+    steps:
+      - fixture:
+          path: hang.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: inner
+              setup:
+                - run: {shell: true, command: sleep 5, timeout: 200ms}
+            scenarios:
+              - name: needs setup
+                steps:
+                  - run: {shell: true, command: echo unreached}
+      - run:
+          command: ${atago} run hang.atago.yaml
+      - assert:
+          exit_code: 4
+          stdout:
+            contains:
+              - "suite setup"
+              - "timed out"
+              - "1 errored"
+            not_contains: unreached
+
   - name: a suite service starts once and its store reaches every scenario
     skip:
       # Same: the suite service writes through a shell redirect into

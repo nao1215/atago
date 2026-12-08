@@ -401,3 +401,62 @@ scenarios:
 		t.Errorf("setup err = %q, want the explained unresolved-reference diagnostic", msg)
 	}
 }
+
+// TestEngine_SuiteSetupTimeoutKillFails is the R11 regression: a suite.setup
+// command killed by its timeout used to pass setup, because the runner reports
+// a timed-out result with a nil error and the suite path never applied the
+// unobserved-timeout check the scenario path does. Every scenario then ran
+// against a half-done setup.
+func TestEngine_SuiteSetupTimeoutKillFails(t *testing.T) {
+	t.Parallel()
+	src := `
+version: "1"
+suite:
+  name: s
+  setup:
+    - run: {shell: true, command: sleep 5, timeout: 200ms}
+scenarios:
+  - name: needs setup
+    steps:
+      - run: {shell: true, command: echo ok}
+`
+	s, err := loader.LoadBytes("t.atago.yaml", []byte(src))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	res := New().Run(context.Background(), s, "t.atago.yaml")
+	if res.Status != StatusError {
+		t.Fatalf("status = %s, want error (setup command was killed by its timeout)", res.Status)
+	}
+	if len(res.Setup) != 1 || len(res.Setup[0].Checks) == 0 ||
+		!strings.Contains(res.Setup[0].Checks[0].Actual, "timed out") {
+		t.Fatalf("setup step should carry the timeout-kill check, got %+v", res.Setup)
+	}
+}
+
+// TestEngine_SuiteSetupObservedTimeoutPasses keeps the documented escape: an
+// assert that inspects the killed result makes the timeout an observed outcome,
+// exactly as in a scenario.
+func TestEngine_SuiteSetupObservedTimeoutPasses(t *testing.T) {
+	t.Parallel()
+	src := `
+version: "1"
+suite:
+  name: s
+  setup:
+    - run: {shell: true, command: sleep 5, timeout: 200ms}
+    - assert: {exit_code: -1}
+scenarios:
+  - name: needs setup
+    steps:
+      - run: {shell: true, command: echo ok}
+`
+	s, err := loader.LoadBytes("t.atago.yaml", []byte(src))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	res := New().Run(context.Background(), s, "t.atago.yaml")
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed (the timeout is asserted); setup=%+v", res.Status, res.Setup)
+	}
+}

@@ -123,7 +123,7 @@ func (e *Engine) runSuiteSteps(ctx context.Context, steps []spec.Step, rt *suite
 	// a scenario, so every Env built below it (asserts and `until` polls alike)
 	// carries it.
 	rc.snapshotWriter = rc.specPath + " / " + label
-	x := &suiteStepper{e: e, rt: rt, rc: rc, label: label}
+	x := &suiteStepper{e: e, rt: rt, rc: rc, label: label, steps: steps}
 	ctx = procgroup.WithRegistry(ctx, rt.groups)
 	ok := true
 
@@ -172,6 +172,9 @@ type suiteStepper struct {
 	rc      runConfig
 	label   string
 	current *runner.Result
+	// steps is the whole block, so a run step can tell whether a later assert
+	// observes its result (the timeout-kill rule needs to look ahead).
+	steps []spec.Step
 }
 
 // exec dispatches one suite step to its kind's executor and reports failure.
@@ -234,6 +237,15 @@ func (x *suiteStepper) execRun(ctx context.Context, step *spec.Step, i int, sr *
 		if !assert.AllOK(untilChecks) {
 			return true
 		}
+	}
+	// The runner reports a timeout kill as a result, not an error, so without
+	// this a setup command that hung and was killed passed setup and every
+	// scenario ran against half-done initialization. Same rule as scenario
+	// run steps: an assert that inspects the killed result observes it.
+	if ck := timeoutKillCheck(r, x.steps, i); ck != nil {
+		x.e.recordChecks(x.rc.masker, []*assert.CheckResult{ck}, suiteArtifactScope(x.rc, x.label), i)
+		sr.Checks = append(sr.Checks, ck)
+		return true
 	}
 	return false
 }
