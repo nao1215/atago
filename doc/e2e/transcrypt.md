@@ -35,9 +35,9 @@ Source: `test/e2e/thirdparty/transcrypt/transcrypt.atago.yaml`
 _only when `command -v transcrypt` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -57,13 +57,13 @@ transcrypt --version
 _only when `command -v transcrypt` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -100,20 +100,20 @@ aes-256-cbc
 _only when `command -v transcrypt` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `.gitattributes` is created.
 - Fixture file `secret.txt` is created.
 - Fixture file `public.txt` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `.gitattributes`:_
@@ -169,15 +169,15 @@ secret.txt
 _only when `command -v transcrypt` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -212,14 +212,14 @@ _expected stdout:_
 _only when `command -v transcrypt` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `.gitattributes` is created.
 - Fixture file `first.secret` is created.
 - Fixture file `second.secret` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `.gitattributes`:_
@@ -266,11 +266,11 @@ Source: `test/e2e/thirdparty/transcrypt/workflow.atago.yaml`
 _only when `command -v transcrypt` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -299,11 +299,11 @@ The repository has been successfully configured by transcrypt.
 _only when `command -v transcrypt` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -325,12 +325,12 @@ transcrypt -c aes-256-cbc -p the-wrong-password -y
 _only when `command -v transcrypt` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -357,10 +357,10 @@ git show HEAD:secret.txt
 _only when `command -v transcrypt` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell

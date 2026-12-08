@@ -183,8 +183,8 @@ Source: `test/e2e/thirdparty/git/sandbox_home.atago.yaml`
 ### Scenario: global user.name is written under the sandbox home and read back (POSIX)
 _skipped on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell

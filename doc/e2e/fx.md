@@ -77,7 +77,7 @@ _only when `fx --version` succeeds_
 #### Given
 - Fixture file `config.json` is created.
 - Fixture file `untouched.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `config.json`:_
@@ -101,8 +101,8 @@ fx config.json sortKeys save
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `config.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `config.json`:_
@@ -126,7 +126,7 @@ fx config.json sortKeys save
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `config.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `config.json`:_
@@ -145,7 +145,7 @@ fx config.json .a
 ### Scenario: save without a file argument fails and writes nothing
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -166,7 +166,7 @@ _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `real.json` is created.
 - Fixture file `link.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `real.json`:_
@@ -188,7 +188,7 @@ _only when `fx --version` succeeds_
 #### Given
 - Fixture file `.fxrc.js` is created.
 - Fixture file `data.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `.fxrc.js`:_
@@ -215,7 +215,7 @@ _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.atago-home/.fxrc.js` is created.
 - Fixture file `data.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `.atago-home/.fxrc.js`:_
@@ -253,7 +253,7 @@ Source: `test/e2e/thirdparty/fx/formats.atago.yaml`
 ### Scenario: --yaml parses YAML into the JSON model
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -273,7 +273,7 @@ fx --yaml .service.port
 ### Scenario: --toml parses TOML into the JSON model
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -294,7 +294,7 @@ fx --toml .package.name
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `config.yaml` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `config.yaml`:_
@@ -315,7 +315,7 @@ fx config.yaml .service.replicas
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `config.toml` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `config.toml`:_
@@ -335,7 +335,7 @@ fx config.toml .package.name
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `CONFIG.YAML` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `CONFIG.YAML`:_
@@ -355,7 +355,7 @@ fx CONFIG.YAML .service.name
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `payload.txt` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `payload.txt`:_
@@ -373,7 +373,7 @@ fx payload.txt .a
 ### Scenario: --raw treats each input line as a string
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -393,7 +393,7 @@ fx -r len
 ### Scenario: -s collects a stream of documents into one array
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -413,7 +413,7 @@ fx -s len
 ### Scenario: -rs combines raw lines into an array of strings
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -441,7 +441,7 @@ _expected stdout:_
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `loose.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `loose.json`:_
@@ -464,7 +464,7 @@ fx loose.json .port
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `loose.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `loose.json`:_
@@ -487,7 +487,7 @@ fx --strict loose.json .name
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `trailing.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `trailing.json`:_
@@ -508,7 +508,7 @@ fx --strict trailing.json .name
 ### Scenario: --raw and --yaml together are refused
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -527,7 +527,7 @@ fx --yaml --raw .
 ### Scenario: --yaml and --toml together are refused
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -547,7 +547,7 @@ fx --yaml --toml .
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `secret.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `secret.json`:_
@@ -566,9 +566,9 @@ fx secret.json .token toBase64 | fx -r fromBase64
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `source.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `source.json`:_
@@ -599,8 +599,8 @@ fx round_trip.yaml .
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `doc.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `doc.json`:_
@@ -637,7 +637,7 @@ _expected stdout:_
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `broken.yaml` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `broken.yaml`:_
@@ -659,7 +659,7 @@ fx broken.yaml .
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `broken.toml` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `broken.toml`:_
@@ -693,7 +693,7 @@ Source: `test/e2e/thirdparty/fx/fx.atago.yaml`
 ### Scenario: version prints a semantic version
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -707,7 +707,7 @@ fx --version
 ### Scenario: the identity reducer pretty-prints the document and keeps key order
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -735,7 +735,7 @@ _expected stdout:_
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `user.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `user.json`:_
@@ -754,7 +754,7 @@ fx user.json .profile.name
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `items.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `items.json`:_
@@ -772,7 +772,7 @@ fx items.json .items len
 ### Scenario: an arrow function transforms the document
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -799,7 +799,7 @@ _expected stdout:_
 ### Scenario: a missing key reports undefined on stderr and still exits 0
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -818,7 +818,7 @@ fx .nope
 ### Scenario: dereferencing through a missing key is a hard error
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -837,8 +837,8 @@ fx .a.b.c
 ### Scenario: exit() hands the reducer's own code to the shell
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -863,7 +863,7 @@ fx 'exit(0)'
 ### Scenario: invalid JSON fails loudly and keeps stdout clean
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -882,7 +882,7 @@ fx .
 ### Scenario: a missing input file fails before anything is printed
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -897,7 +897,7 @@ fx no-such.json .
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `empty.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -916,7 +916,7 @@ fx .
 ### Scenario: each document in a stream produces its own result
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -936,7 +936,7 @@ fx .n
 ### Scenario: filter drops documents from a stream instead of emitting them
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -964,8 +964,8 @@ _expected stdout:_
 _only when `fx --version` succeeds_
 #### Given
 - Fixture file `numbers.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `numbers.json`:_
@@ -989,7 +989,7 @@ fx numbers.json 'x => x'
 ### Scenario: piped output carries no terminal escapes
 _only when `fx --version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _stdin for `fx`:_
@@ -1008,7 +1008,7 @@ fx .
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `subdir/keep.txt` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `subdir/keep.txt`:_
@@ -1045,7 +1045,7 @@ Source: `test/e2e/thirdparty/fx/tui.atago.yaml`
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `viewer.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `viewer.json`:_
@@ -1063,7 +1063,7 @@ _Fixture `viewer.json`:_
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `viewer.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `viewer.json`:_
@@ -1081,7 +1081,7 @@ _Fixture `viewer.json`:_
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `viewer.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `viewer.json`:_
@@ -1100,7 +1100,7 @@ _Fixture `viewer.json`:_
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `viewer.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `viewer.json`:_
@@ -1119,7 +1119,7 @@ _Fixture `viewer.json`:_
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `viewer.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `viewer.json`:_
@@ -1137,7 +1137,7 @@ _Fixture `viewer.json`:_
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `viewer.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `viewer.json`:_
@@ -1155,7 +1155,7 @@ _Fixture `viewer.json`:_
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `viewer.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `viewer.json`:_
@@ -1172,7 +1172,7 @@ _Fixture `viewer.json`:_
 ### Scenario: with a terminal and no file, fx prints its usage instead of opening the viewer
 _only when `fx --version` succeeds · skipped on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell

@@ -32,11 +32,11 @@ Source: `test/e2e/thirdparty/mommy/mommy.atago.yaml`
 _only when `command -v mommy` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, MANPATH.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -61,11 +61,11 @@ _only when `command -v mommy` succeeds · skipped on Windows_
 #### Given
 - Fixture file `mommy.conf` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `mommy.conf`:_
@@ -111,9 +111,9 @@ _only when `command -v mommy` succeeds · skipped on Windows_
 #### Given
 - Fixture file `mommy.conf` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `mommy.conf`:_
@@ -153,9 +153,9 @@ _only when `command -v mommy` succeeds · skipped on Windows_
 #### Given
 - Fixture file `mommy.conf` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `mommy.conf`:_
@@ -192,7 +192,7 @@ _only when `command -v mommy` succeeds · skipped on Windows_
 #### Given
 - Fixture file `mommy.conf` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `mommy.conf`:_
@@ -218,7 +218,7 @@ _only when `sh -c "set -o pipefail"` succeeds · skipped on Windows_
 #### Given
 - Fixture file `mommy.conf` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `mommy.conf`:_
@@ -244,7 +244,7 @@ _only when `command -v mommy` succeeds · skipped when `sh -c "set -o pipefail"`
 #### Given
 - Fixture file `mommy.conf` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `mommy.conf`:_
@@ -265,7 +265,7 @@ _only when `command -v mommy` succeeds · skipped on Windows_
 #### Given
 - Fixture file `mommy.conf` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `mommy.conf`:_
@@ -293,9 +293,9 @@ _only when `command -v mommy` succeeds · skipped on Windows_
 #### Given
 - Fixture file `mommy.conf` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, MOMMY_COMPLIMENTS.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `mommy.conf`:_
@@ -329,13 +329,13 @@ _only when `command -v mommy` succeeds · skipped on Windows_
 #### Given
 - Fixture file `mommy.conf` is created.
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `mommy.conf`:_

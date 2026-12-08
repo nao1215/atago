@@ -36,13 +36,13 @@ Source: `test/e2e/thirdparty/git-secrets/git-secrets.atago.yaml`
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -74,13 +74,13 @@ secrets.patterns topsecret-[0-9]+
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `clean.txt` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `leaky.txt` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `clean.txt`:_
@@ -114,19 +114,19 @@ git secrets --scan leaky.txt
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `leaky.txt` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `.gitallowed` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `leaky.txt`:_
@@ -166,17 +166,17 @@ git secrets --scan leaky.txt
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `literal.txt` is created.
 - Fixture file `regexy.txt` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `literal.txt`:_
@@ -219,12 +219,12 @@ secrets.patterns a\.b\*c
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `src/nested/leaky.txt` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `src/nested/leaky.txt`:_
@@ -252,9 +252,9 @@ git secrets --scan -r src
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -278,9 +278,9 @@ grep: missing.txt: No such file or directory
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -299,11 +299,11 @@ git secrets --bogus
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -343,11 +343,11 @@ Source: `test/e2e/thirdparty/git-secrets/hooks.atago.yaml`
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -371,9 +371,9 @@ git secrets --install
 _only when `command -v git-secrets` succeeds · skipped on macOS_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
@@ -392,17 +392,17 @@ git secrets --install
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `clean.txt` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `leaky.txt` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `clean.txt`:_
@@ -445,12 +445,12 @@ A  leaky.txt
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `clean.txt` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `clean.txt`:_
@@ -478,16 +478,16 @@ git log --oneline
 _only when `command -v git-secrets` succeeds · skipped on Windows_
 #### Given
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Fixture file `leaky.txt` is created.
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 - Environment variables are set: LC_ALL, TERM.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### Inputs
 _Fixture `leaky.txt`:_

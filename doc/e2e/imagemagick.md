@@ -35,7 +35,7 @@ Source: `test/e2e/thirdparty/imagemagick/imagemagick.atago.yaml`
 ### Scenario: a conversion writes the requested format and nothing else
 _only when `convert -version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
 
 #### When
 ```shell
