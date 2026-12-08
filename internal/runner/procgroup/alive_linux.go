@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"strconv"
+	"sync/atomic"
 )
 
 // holdSupported is true where liveMember can tell the anchor and zombies
@@ -23,6 +24,7 @@ func liveMember(pgid, exclude int) bool {
 	if err != nil {
 		return true
 	}
+	afterListing(pgid)
 	want := []byte(strconv.Itoa(pgid))
 	skip := strconv.Itoa(exclude)
 	for _, e := range entries {
@@ -62,6 +64,7 @@ func leftAfterExit(pgid int) bool {
 	}
 	want := []byte(strconv.Itoa(pgid))
 	if last >= pgid && last-pgid <= directScanLimit {
+		afterListing(pgid)
 		// Few pids were handed out since the leader: read each of them, most
 		// of which are gone already, rather than list every process.
 		for pid := pgid + 1; pid <= last; pid++ {
@@ -75,6 +78,7 @@ func leftAfterExit(pgid int) bool {
 	if err != nil {
 		return true
 	}
+	afterListing(pgid)
 	for _, e := range entries {
 		pid, err := strconv.Atoi(e.Name())
 		if err != nil || !after(pid, pgid, last) {
@@ -119,4 +123,15 @@ func memberRunning(pid int, want []byte) bool {
 	}
 	state := fields[0]
 	return len(state) != 1 || (state[0] != 'Z' && state[0] != 'X')
+}
+
+// scanHook, when set, runs once a scan of group pgid has fixed the processes it
+// will read and before it reads them. Tests use it to change the group in that
+// window, which is where a fork can hide a member from the scan.
+var scanHook atomic.Pointer[func(pgid int)]
+
+func afterListing(pgid int) {
+	if h := scanHook.Load(); h != nil {
+		(*h)(pgid)
+	}
 }
