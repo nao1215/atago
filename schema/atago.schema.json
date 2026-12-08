@@ -3036,7 +3036,7 @@
         },
         "changes": {
           "$ref": "#/$defs/changesAssert",
-          "description": "Valid after a run/pty step: pins exactly which files that step created, modified, and deleted in the scenario workdir. Each set list is exhaustive in both directions."
+          "description": "Valid after a run/pty step: pins exactly which files that step created, modified, and deleted in the scenario workdir. Each set list is exhaustive in both directions. Files under `.atago-runtime`, the XDG_RUNTIME_DIR sandbox_home creates, are not part of the delta unless an entry is written under it; `.atago-home` is."
         }
       }
     },

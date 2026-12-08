@@ -1697,7 +1697,9 @@ On Linux, macOS and the BSDs `sandbox_home` also points `XDG_RUNTIME_DIR` at
 Secret Service, a desktop notification, or a single-instance hand-off does not
 find your session through that variable. An `env:` the spec writes (on the
 step, the scenario, the suite, or in `defaults`) can still set it, and atago
-warns (ATG2111) at that key unless the value mentions `${workdir}`.
+warns (ATG2111) at that key unless the value mentions `${workdir}`. A
+socket or lock a program keeps in `.atago-runtime` is not part of a
+`changes:` delta unless an entry names a path under it.
 Withholding the variable is not a
 wall around the bus: with `DISPLAY` kept, a D-Bus client on X11 can read the
 address from the display (the `_DBUS_SESSION_BUS_ADDRESS` property of the root
