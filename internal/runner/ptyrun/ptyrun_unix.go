@@ -74,19 +74,11 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 	// FreeBSD there is no such handle (tty is nil): the program opens the slave
 	// itself (see StartChild).
 	var ttyOnce sync.Once
-	releaseTTY := func() {
-		ttyOnce.Do(func() {
-			if tty != nil {
-				_ = tty.Close()
-			}
-		})
-	}
+	releaseTTY := func() { ttyOnce.Do(func() { _ = tty.Close() }) }
 	defer releaseTTY()
-	if tty != nil {
-		cmd.Stdin = tty
-		cmd.Stdout = tty
-		cmd.Stderr = tty
-	}
+	cmd.Stdin = tty
+	cmd.Stdout = tty
+	cmd.Stderr = tty
 
 	// Start draining before the child starts, so the reader is in place for a
 	// command that prints and exits at once. startTranscriptDrain does not return

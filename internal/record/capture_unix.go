@@ -67,19 +67,11 @@ func CapturePTY(command string, shell bool, in, out *os.File, timeout time.Durat
 	// still open when the session leader exits makes the kernel revoke the
 	// terminal and discard its unread output (see ptyrun.StartChild).
 	var ttyOnce sync.Once
-	releaseTTY := func() {
-		ttyOnce.Do(func() {
-			if tty != nil {
-				_ = tty.Close()
-			}
-		})
-	}
+	releaseTTY := func() { ttyOnce.Do(func() { _ = tty.Close() }) }
 	defer releaseTTY()
-	if tty != nil {
-		cmd.Stdin = tty
-		cmd.Stdout = tty
-		cmd.Stderr = tty
-	}
+	cmd.Stdin = tty
+	cmd.Stdout = tty
+	cmd.Stderr = tty
 	defer func() { _ = master.Close() }()
 
 	rec := PTYRecording{Command: command, Shell: shell, Rows: rows, Cols: cols}

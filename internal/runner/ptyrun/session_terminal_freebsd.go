@@ -58,7 +58,8 @@ func init() { //nolint:gochecknoinits // the trampoline has to take over before 
 // OpenSessionTerminal opens the terminal a pty step or `record --pty` runs its
 // program in, sized rows×cols. On FreeBSD only the master is opened, and tty
 // is nil: StartChild has the program open the slave itself (see the comment at
-// the top of this file). The master is non-blocking and owned by the runtime
+// the top of this file). A nil *os.File is safe to close, and StartChild
+// replaces cmd's standard streams, so callers handle tty as elsewhere. The master is non-blocking and owned by the runtime
 // poller, so closing it ends a read in flight, which a master whose slave was
 // never opened would otherwise wait in forever.
 func OpenSessionTerminal(rows, cols uint16) (master, tty *os.File, err error) {
@@ -95,7 +96,7 @@ type fiodgnameArg struct {
 func slaveName(fd int) (string, error) {
 	// _IOW('f', 120, struct fiodgname_arg)
 	const iocIn = 0x80000000
-	fiodgname := uintptr(iocIn | (unsafe.Sizeof(fiodgnameArg{})&0x1fff)<<16 | 'f'<<8 | 120)
+	fiodgname := iocIn | (unsafe.Sizeof(fiodgnameArg{})&0x1fff)<<16 | 'f'<<8 | 120
 	const bufLen = 64
 	buf := make([]byte, bufLen)
 	// #nosec G103 -- FIODGNAME writes the name into buf
