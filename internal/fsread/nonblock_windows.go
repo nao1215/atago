@@ -47,13 +47,19 @@ func openReadOnly(path string, _ int) (*os.File, error) {
 
 // longPath adds the \\?\ prefix os.Open would add to a path past the legacy
 // MAX_PATH limit, since CreateFile is called here without os's own rewriting.
+// The limit applies to the path CreateFile resolves, so a relative name is
+// measured with the working directory in front of it: a short name under a
+// deep working directory is past the limit too.
 func longPath(path string) string {
 	const legacyMax = 248 // CreateDirectory's limit, the one os also uses
-	if len(path) < legacyMax || strings.HasPrefix(path, `\\?\`) || strings.HasPrefix(path, `\\.\`) {
+	if strings.HasPrefix(path, `\\?\`) || strings.HasPrefix(path, `\\.\`) {
+		return path
+	}
+	if len(path) < legacyMax && filepath.IsAbs(path) {
 		return path
 	}
 	abs, err := filepath.Abs(path)
-	if err != nil {
+	if err != nil || len(abs) < legacyMax {
 		return path
 	}
 	if strings.HasPrefix(abs, `\\`) {
