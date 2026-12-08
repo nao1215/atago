@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-08
+
 ### Bug Fixes
 
 - On FreeBSD, OpenBSD, NetBSD, and the other POSIX platforms where atago cannot hold a process group, a `signal:` step, a service's teardown, and a canceled scenario send the signal to the service's whole process group again, as they did up to v0.32.1. In v0.33.0 they reached only the process atago started, so a leader that traps `INT` and waits for its child never exited and the step failed with ATG4302, and teardown's `SIGKILL` left the child running. The group id is not reserved on these platforms, so a signal sent just after the whole group exited could in rare cases reach a group that reused the id.
