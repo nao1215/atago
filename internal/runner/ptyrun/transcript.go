@@ -2,6 +2,7 @@ package ptyrun
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"sync"
@@ -160,15 +161,35 @@ type inputEncoder interface {
 // times > 1 repeats one key: each repeat is encoded on its own, so pressing Esc
 // three times is three Esc presses rather than one sequence of three ESC bytes,
 // and all of them still go out in one write, as a held key does.
-func (t *transcriptDrain) typeInput(b []byte, times int) error {
+//
+// The write gives up when ctx ends and returns ctx's error. A program that
+// stopped reading its input lets the terminal's input buffer fill, and a write
+// to the master then blocks until something reads or the terminal is closed;
+// the wait for writeMu blocks the same way behind a query answer stuck on that
+// buffer. Neither can be interrupted portably in place, so the write runs on
+// its own goroutine. The caller ends the session when ctx ends, and closing
+// the terminal releases that goroutine.
+func (t *transcriptDrain) typeInput(ctx context.Context, b []byte, times int) error {
 	if t.encodeInput != nil {
 		b = t.encodeInput(b)
 	}
 	if times > 1 {
 		b = bytes.Repeat(b, times)
 	}
-	_, err := t.write(b)
-	return err
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := t.write(b)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // growth returns a channel that is closed when the transcript next grows. Take

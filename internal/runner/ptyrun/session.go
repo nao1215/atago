@@ -118,7 +118,7 @@ func driveSession(ctx context.Context, p *spec.PTY, proc ptyProcess) (*runner.Re
 		case a.Resize != nil:
 			out = d.applyResize(i, a.Resize)
 		case a.Send != nil:
-			out = d.send(i, a.Send)
+			out = d.send(ctx, i, a.Send)
 		}
 		if out != nil {
 			return out.res, out.ef, out.err
@@ -649,7 +649,7 @@ func (d *sessionDriver) applyResize(i int, r *spec.PTYResize) *sessionOutcome {
 
 // send writes one send payload to the terminal, first refusing a paste or a
 // mouse event the program never asked to receive.
-func (d *sessionDriver) send(i int, s *spec.PTYSend) *sessionOutcome {
+func (d *sessionDriver) send(ctx context.Context, i int, s *spec.PTYSend) *sessionOutcome {
 	// A paste is only a paste if the program asked for one. Without the
 	// mode, the markers arrive as ordinary characters and the failure
 	// surfaces somewhere far away — as a REPL executing a pasted block
@@ -692,7 +692,19 @@ func (d *sessionDriver) send(i int, s *spec.PTYSend) *sessionOutcome {
 	if s.Key != "" && s.Times > 1 {
 		typed, times = (&spec.PTYSend{Key: s.Key}).Bytes(), s.Times
 	}
-	if werr := d.term.typeInput(typed, times); werr != nil {
+	if werr := d.term.typeInput(ctx, typed, times); werr != nil {
+		// The session ended while the write was still waiting for the
+		// program to read its input: a cancellation stops the scenario, and
+		// a spent budget is the same timed-out session a wait reports.
+		switch {
+		case errors.Is(ctx.Err(), context.Canceled):
+			return d.canceled(ctx)
+		case ctx.Err() != nil:
+			return d.abort(&ExpectFailure{Check: &assert.CheckResult{
+				Desc: fmt.Sprintf("session[%d] send", i),
+				Hint: "the session timeout elapsed while the send was still being written; the program stopped reading its input",
+			}})
+		}
 		return d.failHard(diag.PTYFailed.Errorf("pty: send: %w", werr))
 	}
 	d.echoes = append(d.echoes, echoSpan{at: at, echo: EchoOf(sent), mode: mode, partial: -1})

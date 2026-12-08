@@ -59,7 +59,7 @@ func (d *sessionDriver) repeatBody(ctx context.Context, index, iteration int, st
 			return d.abort(&ExpectFailure{Check: &assert.CheckResult{Desc: label, Hint: "session timeout during repeat"}})
 		}
 		if a.Send != nil {
-			out = d.send(i, a.Send)
+			out = d.send(ctx, i, a.Send)
 		} else if a.ExpectScreen != nil {
 			out = d.timedScreen(ctx, label, a.ExpectScreen)
 		}
