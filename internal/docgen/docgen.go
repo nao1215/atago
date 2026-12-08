@@ -391,7 +391,7 @@ func givenBullets(sc *spec.Scenario) []string {
 
 // sandboxHomeBullet is the Given bullet for a step that runs with an isolated
 // home (sandbox_home, #71).
-const sandboxHomeBullet = "The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus)."
+const sandboxHomeBullet = "The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld)."
 
 // clearedEnvBullet renders the hermetic-environment Given bullet shared by run
 // and pty steps (#16).

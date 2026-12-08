@@ -1682,11 +1682,19 @@ scenarios:
 Full spec: [hermetic_env](../examples/hermetic_env.atago.yaml)
 
 On Linux, macOS and the BSDs `sandbox_home` also points `XDG_RUNTIME_DIR` at
-`${workdir}/.atago-runtime` (mode 0700) and leaves `DBUS_SESSION_BUS_ADDRESS`
-out, so a login that stores a token through the Secret Service, a desktop
-notification, or a single-instance hand-off cannot reach your own session.
+`${workdir}/.atago-runtime` (mode 0700) and leaves the inherited
+`DBUS_SESSION_BUS_ADDRESS` out, so a login that stores a token through the
+Secret Service, a desktop notification, or a single-instance hand-off does not
+find your session through that variable. An `env:` the spec writes (on the
+step, the scenario, the suite, or in `defaults`) can still set it, and atago
+warns (ATG2111) at that key unless the value mentions `${workdir}`.
+Withholding the variable is not a
+wall around the bus: with `DISPLAY` kept, a D-Bus client on X11 can read the
+address from the display (the `_DBUS_SESSION_BUS_ADDRESS` property of the root
+window), and on macOS a launchd-aware client can ask launchd for it.
 `DISPLAY` and `WAYLAND_DISPLAY` stay, for specs that drive a clipboard or a
-window; set them to `""` in `env:` when the program must not see them. A
+window; setting them to `""` in `env:` gives them empty values, which keeps an
+X11 client off the display. A
 service takes the same key (`services[].sandbox_home`, or
 `defaults.service.sandbox_home`), so a server started for the scenario does not
 read or write your `~/.config` either.

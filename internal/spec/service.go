@@ -40,7 +40,7 @@ type Service struct {
 	PassEnv []string `yaml:"pass_env,omitempty"`
 	// SandboxHome gives the service the isolated home a run step's
 	// sandbox_home does (${workdir}/.atago-home, the XDG directories, its own
-	// runtime directory, no session bus), so a server started for a scenario
+	// runtime directory, no inherited DBUS_SESSION_BUS_ADDRESS), so a server started for a scenario
 	// does not read or write the user's own configuration. A pointer so an
 	// authored `sandbox_home: false` beats a defaulted true.
 	SandboxHome *bool `yaml:"sandbox_home,omitempty"`

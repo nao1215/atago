@@ -249,7 +249,7 @@
             },
             "sandbox_home": {
               "type": "boolean",
-              "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). On Linux, macOS and the BSDs XDG_RUNTIME_DIR points at its own ${workdir}/.atago-runtime (mode 0700) and DBUS_SESSION_BUS_ADDRESS is not passed on, so a keyring write or a notification cannot reach the host session. DISPLAY and WAYLAND_DISPLAY are kept; set them empty in env to drop them. Precedence: step env > sandbox > pass_env > host; composes with clear_env."
+              "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). On Linux, macOS and the BSDs XDG_RUNTIME_DIR points at its own ${workdir}/.atago-runtime (mode 0700) and the inherited DBUS_SESSION_BUS_ADDRESS is not passed on (a D-Bus client can still find the bus through the X11 display or launchd). An env the spec writes can still set it, and the loader warns (ATG2111) where one does unless the value mentions ${workdir}. DISPLAY and WAYLAND_DISPLAY are kept; setting them to \"\" in env gives them empty values. Precedence: step env > sandbox > pass_env > host; composes with clear_env."
             }
           }
         },
@@ -1668,7 +1668,7 @@
         },
         "sandbox_home": {
           "type": "boolean",
-          "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). On Linux, macOS and the BSDs XDG_RUNTIME_DIR points at its own ${workdir}/.atago-runtime (mode 0700) and DBUS_SESSION_BUS_ADDRESS is not passed on, so a keyring write or a notification cannot reach the host session. DISPLAY and WAYLAND_DISPLAY are kept; set them empty in env to drop them. Precedence: step env > sandbox > pass_env > host; composes with clear_env."
+          "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). On Linux, macOS and the BSDs XDG_RUNTIME_DIR points at its own ${workdir}/.atago-runtime (mode 0700) and the inherited DBUS_SESSION_BUS_ADDRESS is not passed on (a D-Bus client can still find the bus through the X11 display or launchd). An env the spec writes can still set it, and the loader warns (ATG2111) where one does unless the value mentions ${workdir}. DISPLAY and WAYLAND_DISPLAY are kept; setting them to \"\" in env gives them empty values. Precedence: step env > sandbox > pass_env > host; composes with clear_env."
         },
         "stdin": {
           "description": "Standard input for the command (#18): a plain string (inline text), {file: path} (workdir-relative, path-confined), or {base64: data} for binary bytes.",
