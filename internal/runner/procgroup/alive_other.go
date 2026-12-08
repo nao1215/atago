@@ -1,9 +1,10 @@
-//go:build !windows && !linux && !darwin
+//go:build !windows && !linux && !darwin && !(freebsd && (amd64 || arm64 || riscv64))
 
 package procgroup
 
-// holdSupported is false here: nothing portable lists a group's members, so
-// the anchor could not be told apart from them, and atago holds no group.
+// holdSupported is false here (OpenBSD, NetBSD, 32-bit FreeBSD): atago does
+// not read these platforms' process sysctl, so the anchor could not be told
+// apart from the group's members, and atago holds no group.
 const holdSupported = false
 
 // liveMember answers for platforms without /proc or the process sysctl atago

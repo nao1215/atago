@@ -65,8 +65,8 @@ func startAnchor(pgid int) (*os.Process, *os.File, error) {
 }
 
 // Holdable reports whether this platform can hold a group (see Hold): true on
-// Linux and macOS, false on the other POSIX platforms, where Hold always
-// returns the group unheld.
+// Linux, macOS and 64-bit FreeBSD, false on the other POSIX platforms, where
+// Hold always returns the group unheld.
 func Holdable() bool { return holdSupported }
 
 // Prepare readies cmd before it is started. Nothing is needed on POSIX: the

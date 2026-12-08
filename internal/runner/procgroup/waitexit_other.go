@@ -1,4 +1,4 @@
-//go:build !windows && !linux && !darwin
+//go:build !windows && !linux && !darwin && !(freebsd && (amd64 || arm64 || riscv64))
 
 package procgroup
 
