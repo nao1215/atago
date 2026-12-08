@@ -256,6 +256,14 @@ scenarios:
 	}
 }
 
+// TestEngine_ServiceCrashMidScenarioFails crashes the service while the step
+// runs, and the step does not end before the crash was reaped. The service
+// used to crash on a 0.2s timer while the step slept 1s; on a loaded runner
+// the crash could land after the step had ended, outside any step, and the
+// scenario rightly passed. Here the step starts the crash and then waits
+// until the service's pid is gone: `kill -0` succeeds on a zombie, so the pid
+// disappears only once atago's Wait reaped it, and the grace after that
+// covers the goroutine that publishes the exit.
 func TestEngine_ServiceCrashMidScenarioFails(t *testing.T) {
 	t.Parallel()
 	res := runSpec(t, `
@@ -267,10 +275,12 @@ scenarios:
     services:
       - name: server
         shell: true
-        command: "echo booted; sleep 0.2; kill -SEGV $$"
+        command: "echo $$ > server.pid; echo booted; while [ ! -e crash ]; do sleep 0.02; done; kill -SEGV $$"
         ready: {log: booted}
     steps:
-      - run: {command: sleep 1}
+      - run:
+          shell: true
+          command: "touch crash; while kill -0 $(cat server.pid) 2>/dev/null; do sleep 0.02; done; sleep 0.2"
 `)
 	sc := &res.Scenarios[0]
 	if res.Status != StatusFailed {
