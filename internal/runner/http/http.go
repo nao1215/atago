@@ -152,13 +152,15 @@ func (r *Runner) Do(ctx context.Context, h *spec.HTTP) (*runner.Result, error) {
 
 	start := time.Now()
 	resp, err := client.Do(req)
-	elapsed := time.Since(start)
 	if err != nil {
 		return nil, diag.ConnectFailed.Errorf("http %s %s: %w", method, target, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	// The duration runs until the last byte of the body: a server that sends
+	// its headers at once and streams the body for seconds took seconds.
 	data, err := io.ReadAll(resp.Body)
+	elapsed := time.Since(start)
 	if err != nil {
 		return nil, diag.ResponseUnreadable.Errorf("reading response body from %s %s: %w", method, target, err)
 	}

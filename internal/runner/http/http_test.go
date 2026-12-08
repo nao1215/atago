@@ -314,6 +314,37 @@ func TestRunner_Do_TimeoutErrors(t *testing.T) {
 	}
 }
 
+// TestRunner_Do_DurationCoversTheBody is a regression: the duration stopped
+// when the headers arrived, so a server that answered at once and streamed its
+// body for seconds passed a short `duration: {lt: ...}`. The step lasts until
+// the whole response is read.
+func TestRunner_Do_DurationCoversTheBody(t *testing.T) {
+	t.Parallel()
+	const bodyDelay = 300 * time.Millisecond
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, "head ")
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		time.Sleep(bodyDelay)
+		_, _ = io.WriteString(w, "tail")
+	}))
+	defer srv.Close()
+
+	r := New(Config{BaseURL: srv.URL})
+	res, err := r.Do(context.Background(), &spec.HTTP{Method: "GET", Path: "/stream"})
+	if err != nil {
+		t.Fatalf("Do() error = %v", err)
+	}
+	if string(res.Body) != "head tail" {
+		t.Fatalf("body = %q, want the whole stream", res.Body)
+	}
+	if res.Duration < bodyDelay {
+		t.Errorf("Duration = %v, want at least %v: the body was still arriving", res.Duration, bodyDelay)
+	}
+}
+
 func boolPtr(b bool) *bool { return &b }
 
 // TestRunner_Do_MultipartUpload proves form fields and a workdir file arrive as
