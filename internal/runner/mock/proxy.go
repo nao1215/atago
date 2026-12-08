@@ -134,7 +134,7 @@ func (s *Server) proxyStatus(r *http.Request, status int) {
 func (s *Server) serveProxy(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	index := len(s.records)
-	rec := Record{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: r.Header.Clone()}
+	rec := Record{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: recordedHeader(r)}
 	if r.Body != nil && r.Body != http.NoBody && r.ContentLength != 0 {
 		rec.BodyIncomplete = bodyNotDrained
 	}

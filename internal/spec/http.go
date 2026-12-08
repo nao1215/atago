@@ -1,5 +1,7 @@
 package spec
 
+import "github.com/nao1215/atago/internal/yaml"
+
 // HTTP issues an HTTP request (post-MVP).
 type HTTP struct {
 	Runner string            `yaml:"runner,omitempty"`
@@ -7,6 +9,11 @@ type HTTP struct {
 	Path   string            `yaml:"path"`
 	Header map[string]string `yaml:"header,omitempty"`
 	JSON   any               `yaml:"json,omitempty"`
+	// JSONSet records that the `json` key was written, which is the only way
+	// to tell `json: null` (send the JSON document null) from an omitted key
+	// (no payload): both decode JSON to a nil interface. Read it through
+	// HasJSON.
+	JSONSet bool `yaml:"-"`
 	// Body sends a raw string payload verbatim (default Content-Type
 	// text/plain, overridable via Header) — for text-first APIs such as metrics
 	// exposition or message publishing. The payload fields (JSON, Body,
@@ -48,3 +55,52 @@ type FilePart struct {
 	// the file content, falling back to application/octet-stream).
 	ContentType string `yaml:"content_type,omitempty"`
 }
+
+// HasJSON reports whether the request carries a `json:` payload, `json: null`
+// included.
+func (h *HTTP) HasJSON() bool { return h.JSON != nil || h.JSONSet }
+
+// UnmarshalYAML decodes the mapping strictly with the plain struct rules and
+// records whether `json` was present.
+func (h *HTTP) UnmarshalYAML(node *yaml.Node) error {
+	type plain HTTP // no UnmarshalYAML, so the default decode applies
+	var p plain
+	if err := yaml.Decode(node, &p, true); err != nil {
+		return err
+	}
+	*h = HTTP(p)
+	h.JSONSet = hasKey(node, "json")
+	return nil
+}
+
+// MarshalYAML writes `json: null` when the key was set to null; the default
+// struct marshal drops it (omitempty cannot see the difference).
+func (h HTTP) MarshalYAML() (any, error) {
+	type plain HTTP
+	p := plain(h)
+	if h.JSONSet && h.JSON == nil {
+		p.JSON = yamlNull{}
+	}
+	return p, nil
+}
+
+// hasKey reports whether a mapping node has the key, including one a merge
+// key brought in.
+func hasKey(node *yaml.Node, key string) bool {
+	if node == nil || node.Kind != yaml.MappingNode {
+		return false
+	}
+	for _, pair := range node.Pairs {
+		if pair.Key != nil && pair.Key.Value == key {
+			return true
+		}
+	}
+	return false
+}
+
+// yamlNull marshals as YAML null. Put in an interface field it survives
+// omitempty, which a nil interface does not.
+type yamlNull struct{}
+
+// MarshalYAML implements yaml.Marshaler.
+func (yamlNull) MarshalYAML() (any, error) { return nil, nil } //nolint:nilnil // null is the value

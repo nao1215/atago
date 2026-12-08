@@ -314,6 +314,37 @@ func TestRunner_Do_TimeoutErrors(t *testing.T) {
 	}
 }
 
+// TestRunner_Do_DurationCoversTheBody is a regression: the duration stopped
+// when the headers arrived, so a server that answered at once and streamed its
+// body for seconds passed a short `duration: {lt: ...}`. The step lasts until
+// the whole response is read.
+func TestRunner_Do_DurationCoversTheBody(t *testing.T) {
+	t.Parallel()
+	const bodyDelay = 300 * time.Millisecond
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, "head ")
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		time.Sleep(bodyDelay)
+		_, _ = io.WriteString(w, "tail")
+	}))
+	defer srv.Close()
+
+	r := New(Config{BaseURL: srv.URL})
+	res, err := r.Do(context.Background(), &spec.HTTP{Method: "GET", Path: "/stream"})
+	if err != nil {
+		t.Fatalf("Do() error = %v", err)
+	}
+	if string(res.Body) != "head tail" {
+		t.Fatalf("body = %q, want the whole stream", res.Body)
+	}
+	if res.Duration < bodyDelay {
+		t.Errorf("Duration = %v, want at least %v: the body was still arriving", res.Duration, bodyDelay)
+	}
+}
+
 func boolPtr(b bool) *bool { return &b }
 
 // TestRunner_Do_MultipartUpload proves form fields and a workdir file arrive as
@@ -584,5 +615,49 @@ func TestTransportKeepsIdleConnectionsPerHost(t *testing.T) {
 	}
 	if tr.Proxy == nil {
 		t.Error("the clone lost the proxy-from-environment setting")
+	}
+}
+
+// TestRunner_Do_HostHeaderIsSent is a regression: a `Host` entry under
+// `header:` went into Request.Header, which Go ignores for Host, so the
+// request reached the server's default virtual host.
+func TestRunner_Do_HostHeaderIsSent(t *testing.T) {
+	t.Parallel()
+	gotHost := make(chan string, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotHost <- r.Host
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	r := New(Config{BaseURL: srv.URL})
+	if _, err := r.Do(context.Background(), &spec.HTTP{Method: "GET", Path: "/", Header: map[string]string{"host": "tenant.example"}}); err != nil {
+		t.Fatalf("Do() error = %v", err)
+	}
+	if got := <-gotHost; got != "tenant.example" {
+		t.Errorf("server saw Host %q, want %q", got, "tenant.example")
+	}
+}
+
+// TestRunner_Do_JSONNullIsSent is a regression: `json: null` decoded like an
+// omitted key, so the request went out with an empty body and no JSON
+// content type instead of the document null.
+func TestRunner_Do_JSONNullIsSent(t *testing.T) {
+	t.Parallel()
+	type seen struct{ body, contentType string }
+	got := make(chan seen, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got <- seen{string(b), r.Header.Get("Content-Type")}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	r := New(Config{BaseURL: srv.URL})
+	if _, err := r.Do(context.Background(), &spec.HTTP{Method: "POST", Path: "/", JSONSet: true}); err != nil {
+		t.Fatalf("Do() error = %v", err)
+	}
+	if s := <-got; s.body != "null" || s.contentType != "application/json" {
+		t.Errorf("server saw body %q with content type %q, want null as application/json", s.body, s.contentType)
 	}
 }

@@ -277,7 +277,7 @@ func listFiles(root string) ([]string, error) {
 // records, which is the machine that replays.
 func shellJoin(args []string) string {
 	if runtime.GOOS == "windows" {
-		return windowsJoin(args)
+		return runnercmd.JoinWindowsArgv(args)
 	}
 	return posixJoin(args)
 }
@@ -295,23 +295,6 @@ func posixJoin(args []string) string {
 			continue
 		}
 		out[i] = "'" + strings.ReplaceAll(a, "'", `'\''`) + "'"
-	}
-	return strings.Join(out, " ")
-}
-
-// windowsJoin double-quotes tokens the native tokenizer would split or
-// mis-read. Windows argv splitting breaks only on whitespace (the shell
-// metacharacters go-shellwords honors are not argv boundaries there), and
-// backslashes are literal, so a path like C:\tool.exe passes through and only
-// whitespace/quote-bearing tokens need wrapping.
-func windowsJoin(args []string) string {
-	out := make([]string, len(args))
-	for i, a := range args {
-		if a != "" && !strings.ContainsAny(a, " \t\n\"") {
-			out[i] = a
-			continue
-		}
-		out[i] = `"` + strings.ReplaceAll(a, `"`, `\"`) + `"`
 	}
 	return strings.Join(out, " ")
 }

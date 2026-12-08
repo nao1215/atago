@@ -386,6 +386,63 @@ func TestScan_UnreadableFileStillTracked(t *testing.T) {
 	}
 }
 
+// TestDiff_UnreadableDirectoryIsUnscanned is a regression: a directory the scan
+// could not list was skipped in silence, so a step that created a file in a new
+// directory and then removed the directory's read permission reported no change
+// at all, and `changes: {created: []}` passed. The directory is reported as
+// unscanned, in both directions, and what was under it is not invented as
+// created or deleted.
+func TestDiff_UnreadableDirectoryIsUnscanned(t *testing.T) {
+	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix file modes; chmod 000 does not deny listing on Windows")
+	}
+	if os.Geteuid() == 0 {
+		t.Skip("root bypasses mode 000 read permission")
+	}
+	root := t.TempDir()
+	write(t, root, "keep.txt", "k")
+	pre, err := Scan(root)
+	if err != nil {
+		t.Fatalf("pre scan: %v", err)
+	}
+	write(t, root, "hidden/new.txt", "planted")
+	hidden := filepath.Join(root, "hidden")
+	if err := os.Chmod(hidden, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(hidden, 0o755) })
+	post, err := Scan(root)
+	if err != nil {
+		t.Fatalf("post scan: %v", err)
+	}
+	got := Diff(pre, post)
+	if !reflect.DeepEqual(got.Unscanned, []string{"hidden"}) {
+		t.Errorf("unscanned = %v, want [hidden]: an unlisted directory must not read as no change", got.Unscanned)
+	}
+	if len(got.Created)+len(got.Modified)+len(got.Deleted) != 0 {
+		t.Errorf("delta = %+v, want nothing invented under the unscanned directory", got)
+	}
+	// Readable before, unreadable after: the files under it are unknown, not deleted.
+	if err := os.Chmod(hidden, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	open, err := Scan(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(hidden, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	if rev := Diff(open, post); len(rev.Deleted) != 0 || !reflect.DeepEqual(rev.Unscanned, []string{"hidden"}) {
+		t.Errorf("readable→unreadable delta = %+v, want hidden unscanned and nothing deleted", rev)
+	}
+	// Unreadable in both: still unscanned, since its contents may have changed.
+	if stable := Diff(post, post); !reflect.DeepEqual(stable.Unscanned, []string{"hidden"}) {
+		t.Errorf("unreadable-in-both unscanned = %v, want [hidden]", stable.Unscanned)
+	}
+}
+
 // TestDiff_FileReplacedByDirectoryAndReverse covers a name changing kind: a file
 // replaced by a directory of the same name deletes the file and creates the
 // directory's contents, and the reverse deletes the contents and creates the

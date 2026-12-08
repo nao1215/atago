@@ -35,6 +35,8 @@ jobs:
             target: FuzzValuesEqual
           - pkg: ./internal/assert
             target: FuzzChangesGlob
+          - pkg: ./internal/assert
+            target: FuzzParsePDF
           - pkg: ./internal/snapshot
             target: FuzzNormalize
           - pkg: ./internal/record

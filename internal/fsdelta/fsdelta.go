@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/nao1215/atago/internal/fskind"
 	"github.com/nao1215/atago/internal/fsread"
@@ -57,23 +58,35 @@ const symlinkPrefix = "symlink:"
 // never collide with a 64-char hex digest.
 const kindPrefix = "kind:"
 
+// unscannedDir marks a directory the scan could not list (no read or search
+// permission). What lies under it is unknown, so Diff reports the directory as
+// Unscanned rather than letting its contents read as unchanged, created, or
+// deleted. It ends in ':' and so never collides with a 64-char hex digest.
+const unscannedDir = "dir:unreadable"
+
 // Scan walks root and fingerprints every entry except directories, keyed by its
 // forward-slash path relative to root. It is best-effort about individual
 // files: one that cannot be opened or read is recorded by sentinel rather than
 // failing the whole scan, so a transient permission quirk never turns a delta
-// assertion into an engine error. A nil root scan (root missing) returns an
+// assertion into an engine error. A directory it cannot list is recorded under
+// its own path (the root as ".") so the delta reports it as unscanned. A nil root scan (root missing) returns an
 // empty snapshot.
 func Scan(root string) (Snapshot, error) {
 	snap := Snapshot{}
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			// A directory we cannot descend is skipped, not fatal: the scan
-			// still reports every file it could reach. Returning nil here is
-			// deliberate — a per-entry error must not abort the whole scan.
-			if d != nil && d.IsDir() {
-				return fs.SkipDir
+			// still reports every file it could reach, and records the
+			// directory so Diff can say the delta under it is unknown.
+			// Returning nil here is deliberate — a per-entry error must not
+			// abort the whole scan.
+			if d == nil || !d.IsDir() {
+				return nil
 			}
-			return nil
+			if rel, rerr := filepath.Rel(root, path); rerr == nil && !os.IsNotExist(walkErr) {
+				snap[filepath.ToSlash(rel)] = unscannedDir
+			}
+			return fs.SkipDir
 		}
 		if d.IsDir() {
 			return nil
@@ -173,27 +186,66 @@ type Delta struct {
 	Created  []string
 	Modified []string
 	Deleted  []string
+	// Unscanned lists the directories (forward-slash, relative to the root, the
+	// root itself as ".") that either snapshot could not list. Nothing is
+	// reported under them: their contents are unknown, not unchanged.
+	Unscanned []string
 }
 
 // Diff compares pre against post: a path in post but not pre is Created, a path
 // in both whose hash changed is Modified, and a path in pre but not post is
-// Deleted. Paths whose hash is unchanged are untouched and reported nowhere.
+// Deleted. Paths whose hash is unchanged are untouched and reported nowhere. A
+// directory either snapshot could not list is Unscanned, and paths under it are
+// left out of the other three lists.
 func Diff(pre, post Snapshot) Delta {
 	var d Delta
-	for p, postHash := range post {
-		if preHash, ok := pre[p]; !ok {
+	unscanned := map[string]bool{}
+	for _, snap := range []Snapshot{pre, post} {
+		for p, fp := range snap {
+			if fp == unscannedDir {
+				unscanned[p] = true
+			}
+		}
+	}
+	for p := range unscanned {
+		d.Unscanned = append(d.Unscanned, p)
+	}
+	hidden := func(p string) bool {
+		for dir := range unscanned {
+			if dir == "." || strings.HasPrefix(p, dir+"/") {
+				return true
+			}
+		}
+		return false
+	}
+	// lookup treats an unscanned-directory record as no entry: a file that a
+	// directory of the same name replaced was deleted, and the reverse created.
+	lookup := func(s Snapshot, p string) (string, bool) {
+		fp, ok := s[p]
+		return fp, ok && fp != unscannedDir
+	}
+	for p := range post {
+		postHash, ok := lookup(post, p)
+		if !ok || hidden(p) {
+			continue
+		}
+		if preHash, ok := lookup(pre, p); !ok {
 			d.Created = append(d.Created, p)
 		} else if preHash != postHash {
 			d.Modified = append(d.Modified, p)
 		}
 	}
 	for p := range pre {
-		if _, ok := post[p]; !ok {
+		if _, ok := lookup(pre, p); !ok || hidden(p) {
+			continue
+		}
+		if _, ok := lookup(post, p); !ok {
 			d.Deleted = append(d.Deleted, p)
 		}
 	}
 	sort.Strings(d.Created)
 	sort.Strings(d.Modified)
 	sort.Strings(d.Deleted)
+	sort.Strings(d.Unscanned)
 	return d
 }

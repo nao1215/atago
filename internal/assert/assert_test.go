@@ -2600,6 +2600,77 @@ func TestCheckSnapshot_ConflictingUpdateFails(t *testing.T) {
 	}
 }
 
+// TestCheckSnapshot_AliasedPathConflicts is a regression: the claim was keyed
+// by the path's spelling, so two scenarios naming one golden through an in-root
+// directory link (`goldens/r.snap` and `alias/r.snap`) each passed their update
+// and the second silently overwrote the first, leaving the next verify run red.
+// Both spellings name one file, so they are one claim, counted once.
+func TestCheckSnapshot_AliasedPathConflicts(t *testing.T) {
+	t.Parallel()
+	specDir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(specDir, "goldens"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("goldens", filepath.Join(specDir, "alias")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	writes := NewSnapshotWrites()
+	alpha := Env{SpecDir: specDir, Workdir: specDir, UpdateSnapshots: true, SnapshotWrites: writes, Writer: "s.atago.yaml / alpha"}
+	beta := Env{SpecDir: specDir, Workdir: specDir, UpdateSnapshots: true, SnapshotWrites: writes, Writer: "s.atago.yaml / beta"}
+
+	if cr := checkSnapshot("d", "stdout", "goldens/s.snap", []byte("same\n"), alpha); !cr.OK {
+		t.Fatalf("the first write should pass: %+v", cr)
+	}
+	if cr := checkSnapshot("d", "stdout", "alias/s.snap", []byte("same\n"), beta); !cr.OK {
+		t.Fatalf("identical content through the alias should pass: %+v", cr)
+	}
+	if got := writes.Count(); got != 1 {
+		t.Errorf("Count() = %d, want 1: both spellings name one golden", got)
+	}
+	if cr := checkSnapshot("d", "stdout", "goldens/r.snap", []byte("same\n"), alpha); !cr.OK {
+		t.Fatalf("the first write should pass: %+v", cr)
+	}
+	conflict := checkSnapshot("d", "stdout", "alias/r.snap", []byte("other\n"), beta)
+	if conflict.OK {
+		t.Fatal("a conflicting rewrite through a directory alias was accepted")
+	}
+	if !strings.Contains(conflict.Hint, "already written in this run") {
+		t.Errorf("hint = %q, want the cross-scenario conflict wording", conflict.Hint)
+	}
+	got, err := os.ReadFile(filepath.Join(specDir, "goldens", "r.snap"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "same\n" {
+		t.Errorf("golden = %q, want the first writer's content", got)
+	}
+}
+
+// TestCheckSnapshot_CaseAliasConflicts covers the case-insensitive filesystems
+// (Windows, default macOS): `R.snap` and `r.snap` are one file there, so a
+// conflicting write under the other spelling must be refused. On a
+// case-sensitive filesystem they are two files and both writes are fine.
+func TestCheckSnapshot_CaseAliasConflicts(t *testing.T) {
+	t.Parallel()
+	specDir := t.TempDir()
+	writes := NewSnapshotWrites()
+	alpha := Env{SpecDir: specDir, Workdir: specDir, UpdateSnapshots: true, SnapshotWrites: writes, Writer: "s.atago.yaml / alpha"}
+	beta := Env{SpecDir: specDir, Workdir: specDir, UpdateSnapshots: true, SnapshotWrites: writes, Writer: "s.atago.yaml / beta"}
+
+	if cr := checkSnapshot("d", "stdout", "r.snap", []byte("from-alpha\n"), alpha); !cr.OK {
+		t.Fatalf("the first write should pass: %+v", cr)
+	}
+	_, statErr := os.Stat(filepath.Join(specDir, "R.snap"))
+	caseInsensitive := statErr == nil
+	cr := checkSnapshot("d", "stdout", "R.snap", []byte("from-beta\n"), beta)
+	if caseInsensitive && cr.OK {
+		t.Fatal("a conflicting rewrite under another letter case was accepted on a case-insensitive filesystem")
+	}
+	if !caseInsensitive && !cr.OK {
+		t.Fatalf("R.snap and r.snap are two files on a case-sensitive filesystem, got conflict: %+v", cr)
+	}
+}
+
 func TestCheckSnapshot_Lifecycle(t *testing.T) {
 	t.Parallel()
 	specDir := t.TempDir()

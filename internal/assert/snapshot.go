@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"os"
 	"sync"
 
 	"github.com/nao1215/atago/internal/security"
@@ -45,6 +46,9 @@ type snapshotClaim struct {
 	// wording — which claims one scenario is arguing with itself — does not
 	// apply.
 	shared bool
+	// file identifies the golden once it was written, so another spelling of
+	// the same file finds this claim.
+	file os.FileInfo
 }
 
 // NewSnapshotWrites returns an empty recorder for one run.
@@ -52,24 +56,47 @@ func NewSnapshotWrites() *SnapshotWrites {
 	return &SnapshotWrites{claimed: map[string]snapshotClaim{}, written: map[string]bool{}}
 }
 
-// claim records that path is being written with data by writer. ok is false
-// when the path was already claimed in this run with different content, in
-// which case sameWriter reports whether the earlier claim came from this same
-// scenario. A nil recorder claims everything: direct API use and the retry
-// `until` context have no run to scope the writes to.
-func (w *SnapshotWrites) claim(path string, data []byte, writer string) (ok, sameWriter bool) {
+// snapshotConflict says why a write was refused.
+type snapshotConflict int
+
+const (
+	noConflict snapshotConflict = iota
+	// conflictOther: another scenario (or an unnamed writer) already wrote
+	// different content to the file.
+	conflictOther
+	// conflictSameWriter: this scenario's own earlier attempt wrote different
+	// content, which is nondeterministic output rather than a shared path.
+	conflictSameWriter
+)
+
+// write claims path for data on behalf of writer and, when the claim holds,
+// runs do to put the golden on disk. A path already claimed in this run with
+// different content is refused without calling do. A nil recorder claims
+// everything: direct API use and the retry `until` context have no run to
+// scope the writes to.
+//
+// The claim is keyed by the file, not by the spelling: an in-root directory
+// link (`alias/r.snap` for `goldens/r.snap`) or another letter case on a
+// case-insensitive filesystem names a golden already claimed, and is judged
+// against that claim. Claim and write happen under one lock so a second
+// spelling claimed while the first write is in flight still sees the file.
+func (w *SnapshotWrites) write(path string, data []byte, writer string, do func() error) (snapshotConflict, error) {
 	if w == nil {
-		return true, false
+		return noConflict, do()
 	}
 	sum := sha256.Sum256(data)
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	prev, seen := w.claimed[path]
+	key := w.claimKey(path)
+	prev, seen := w.claimed[key]
 	if seen && prev.sum != sum {
 		// An unnamed writer is not evidence of anything: outside a run there is
 		// no identity to compare, so the clash keeps the general wording rather
 		// than claiming two unnamed writers are the same scenario.
-		return false, writer != "" && !prev.shared && prev.writer == writer
+		if writer != "" && !prev.shared && prev.writer == writer {
+			return conflictSameWriter, nil
+		}
+		return conflictOther, nil
 	}
 	// The first claimant keeps the path. An identical re-claim by someone else
 	// marks it shared rather than taking it over, so a later conflict is read
@@ -78,20 +105,41 @@ func (w *SnapshotWrites) claim(path string, data []byte, writer string) (ok, sam
 	if seen {
 		next.writer = prev.writer
 		next.shared = prev.shared || prev.writer != writer
+		next.file = prev.file
 	}
-	w.claimed[path] = next
-	return true, false
+	w.claimed[key] = next
+	if err := do(); err != nil {
+		return noConflict, err
+	}
+	// A write may replace the file, so the identity is taken after each one.
+	if fi, err := os.Stat(path); err == nil {
+		next.file = fi
+		w.claimed[key] = next
+	}
+	// Counting written files rather than claims keeps a failed write out of
+	// the total.
+	w.written[key] = true
+	return noConflict, nil
 }
 
-// markWritten records that path's golden actually reached disk. Counting these
-// rather than the claims keeps a failed write out of the total.
-func (w *SnapshotWrites) markWritten(path string) {
-	if w == nil {
-		return
+// claimKey returns the key path is claimed under: the key of an earlier claim
+// whose file path names, else path itself. Callers hold w.mu.
+func (w *SnapshotWrites) claimKey(path string) string {
+	if _, ok := w.claimed[path]; ok {
+		return path
 	}
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.written[path] = true
+	fi, err := os.Stat(path)
+	if err != nil {
+		// Nothing on disk yet, so no earlier write can be this file: every
+		// write happens under the lock and records its file before releasing it.
+		return path
+	}
+	for key, c := range w.claimed {
+		if c.file != nil && os.SameFile(fi, c.file) {
+			return key
+		}
+	}
+	return path
 }
 
 // Count reports how many distinct golden files this run rewrote. It names
@@ -124,23 +172,23 @@ func checkSnapshot(desc, label, snapPath string, data []byte, env Env) *CheckRes
 		// Claim the path with the bytes that would land on disk, so a second
 		// scenario writing different content to it is refused rather than
 		// overwriting the first — which the next verify run would then fail on.
-		if ok, sameWriter := env.SnapshotWrites.claim(path, snapshot.Normalize(data, opt), env.Writer); !ok {
+		conflict, err := env.SnapshotWrites.write(path, snapshot.Normalize(data, opt), env.Writer, func() error {
+			return snapshot.Update(env.SpecDir, path, data, opt)
+		})
+		switch conflict {
+		case conflictSameWriter:
 			// A scenario colliding with its OWN earlier claim is not a shared path:
 			// a --repeat iteration or a --retry-failed attempt produced different
 			// output from the one before it, and pointing at a second scenario sends
 			// the reader looking for one that does not exist.
-			hint := fmt.Sprintf("snapshot %q was already written in this run with different content; two scenarios cannot share one snapshot path unless they produce identical output, or every update run leaves the next verify run failing", snapPath)
-			if sameWriter {
-				hint = fmt.Sprintf("snapshot %q changed between attempts of this scenario: an earlier iteration or retry wrote different content, so the snapshotted output is not deterministic for this input and no golden can pin it", snapPath)
-			}
-			return &CheckResult{Desc: desc, Hint: hint}
+			return &CheckResult{Desc: desc, Hint: fmt.Sprintf("snapshot %q changed between attempts of this scenario: an earlier iteration or retry wrote different content, so the snapshotted output is not deterministic for this input and no golden can pin it", snapPath)}
+		case conflictOther:
+			return &CheckResult{Desc: desc, Hint: fmt.Sprintf("snapshot %q was already written in this run with different content; two scenarios cannot share one snapshot path unless they produce identical output, or every update run leaves the next verify run failing", snapPath)}
+		case noConflict:
 		}
-		if err := snapshot.Update(env.SpecDir, path, data, opt); err != nil {
+		if err != nil {
 			return &CheckResult{Desc: desc, Hint: fmt.Sprintf("could not write snapshot %q: %v", snapPath, err)}
 		}
-		// The run-level tally of rewrites lives in the recorder (markWritten
-		// above); the check itself only says so in its label.
-		env.SnapshotWrites.markWritten(path)
 		return pass(desc + " (updated)")
 	}
 

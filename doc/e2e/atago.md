@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 819 scenarios
+100 suites · 825 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -34,8 +34,9 @@ Tags: `slow` (1)
   - [an upload action without a file fails validation (exit 2)](#scenario-an-upload-action-without-a-file-fails-validation-exit-2)
   - [a download action without a click selector fails validation (exit 2)](#scenario-a-download-action-without-a-click-selector-fails-validation-exit-2)
   - [a navigate to a denied host is a policy violation (exit 6)](#scenario-a-navigate-to-a-denied-host-is-a-policy-violation-exit-6)
-- [atago self-hosting / changes (workdir delta assertions)](#atago-self-hosting--changes-workdir-delta-assertions) — 24 scenarios
+- [atago self-hosting / changes (workdir delta assertions)](#atago-self-hosting--changes-workdir-delta-assertions) — 25 scenarios
   - [a generator touches exactly the files it should (POSIX)](#scenario-a-generator-touches-exactly-the-files-it-should-posix)
+  - [an unreadable directory fails the changes assertion (POSIX)](#scenario-an-unreadable-directory-fails-the-changes-assertion-posix)
   - [an unexpected creation breaks the exact contract (POSIX)](#scenario-an-unexpected-creation-breaks-the-exact-contract-posix)
   - [stdout_to counts as created, and modified nothing holds (portable)](#scenario-stdout_to-counts-as-created-and-modified-nothing-holds-portable)
   - [ignore expands ${name} like the categories beside it (portable)](#scenario-ignore-expands-name-like-the-categories-beside-it-portable)
@@ -342,7 +343,7 @@ Tags: `slow` (1)
   - [repeat surfaces flakiness that a single run would miss](#scenario-repeat-surfaces-flakiness-that-a-single-run-would-miss)
   - [a gated-out scenario reports no repeat rate](#scenario-a-gated-out-scenario-reports-no-repeat-rate)
   - [repeat and retry-failed are mutually exclusive](#scenario-repeat-and-retry-failed-are-mutually-exclusive)
-- [atago self-hosting / forall generated scenarios (#656)](#atago-self-hosting--forall-generated-scenarios-656) — 7 scenarios
+- [atago self-hosting / forall generated scenarios (#656)](#atago-self-hosting--forall-generated-scenarios-656) — 8 scenarios
   - [forall expands into one scenario per generated row](#scenario-forall-expands-into-one-scenario-per-generated-row)
   - [the generated values are the same on every machine](#scenario-the-generated-values-are-the-same-on-every-machine)
   - [runs is an upper bound because duplicate rows are dropped](#scenario-runs-is-an-upper-bound-because-duplicate-rows-are-dropped)
@@ -350,6 +351,7 @@ Tags: `slow` (1)
   - [the examples an author names are the first instances](#scenario-the-examples-an-author-names-are-the-first-instances)
   - [an unknown generator is a load error, not a silent default](#scenario-an-unknown-generator-is-a-load-error-not-a-silent-default)
   - [a failing generated input is shrunk to the smallest one that still fails](#scenario-a-failing-generated-input-is-shrunk-to-the-smallest-one-that-still-fails)
+  - [a range up to the largest int still samples between its bounds](#scenario-a-range-up-to-the-largest-int-still-samples-between-its-bounds)
 - [atago self-hosting / grpc runner](#atago-self-hosting--grpc-runner) — 3 scenarios
   - [a grpc runner without a target fails validation (exit 2)](#scenario-a-grpc-runner-without-a-target-fails-validation-exit-2)
   - [a grpc step naming an undeclared runner fails validation (exit 2)](#scenario-a-grpc-step-naming-an-undeclared-runner-fails-validation-exit-2)
@@ -523,7 +525,7 @@ Tags: `slow` (1)
   - [an empty matrix row list is a load-time error](#scenario-an-empty-matrix-row-list-is-a-load-time-error)
   - [rows that expand to the same name are rejected as duplicates](#scenario-rows-that-expand-to-the-same-name-are-rejected-as-duplicates)
   - [a row that leaves a referenced name unbound is a load-time error](#scenario-a-row-that-leaves-a-referenced-name-unbound-is-a-load-time-error)
-- [atago self-hosting / mock http server (offline API-client testing)](#atago-self-hosting--mock-http-server-offline-api-client-testing) — 11 scenarios
+- [atago self-hosting / mock http server (offline API-client testing)](#atago-self-hosting--mock-http-server-offline-api-client-testing) — 12 scenarios
   - [count, header, and body-json asserts pass against a real client](#scenario-count-header-and-body-json-asserts-pass-against-a-real-client)
   - [a route payload can name its own server](#scenario-a-route-payload-can-name-its-own-server)
   - [a query matcher checks the parameters the client sent](#scenario-a-query-matcher-checks-the-parameters-the-client-sent)
@@ -535,6 +537,7 @@ Tags: `slow` (1)
   - [a failing count summarizes the recorded requests](#scenario-a-failing-count-summarizes-the-recorded-requests)
   - [an unknown mock name in an assert is a load-time error](#scenario-an-unknown-mock-name-in-an-assert-is-a-load-time-error)
   - [a route that can never answer is a load-time error](#scenario-a-route-that-can-never-answer-is-a-load-time-error)
+  - [a Host header and json null reach the wire](#scenario-a-host-header-and-json-null-reach-the-wire)
 - [atago self-hosting / combined stream matchers](#atago-self-hosting--combined-stream-matchers) — 6 scenarios
   - [contains and not_contains hold together](#scenario-contains-and-not_contains-hold-together)
   - [matches and not_matches hold together](#scenario-matches-and-not_matches-hold-together)
@@ -564,12 +567,13 @@ Tags: `slow` (1)
   - [a dir assert addresses a nested tree and child by forward-slash path](#scenario-a-dir-assert-addresses-a-nested-tree-and-child-by-forward-slash-path)
   - [equals_file compares two files addressed by forward-slash paths](#scenario-equals_file-compares-two-files-addressed-by-forward-slash-paths)
   - [a redirect path may not escape the workdir via a nested traversal](#scenario-a-redirect-path-may-not-escape-the-workdir-via-a-nested-traversal)
-- [atago self-hosting / pdf assertion](#atago-self-hosting--pdf-assertion) — 5 scenarios
+- [atago self-hosting / pdf assertion](#atago-self-hosting--pdf-assertion) — 6 scenarios
   - [pdf assertions cover page count, metadata, and text](#scenario-pdf-assertions-cover-page-count-metadata-and-text)
   - [a non-pdf file fails the pdf target](#scenario-a-non-pdf-file-fails-the-pdf-target)
   - [metadata is found inside a compressed object stream](#scenario-metadata-is-found-inside-a-compressed-object-stream)
   - [a wrong expectation still fails against compressed metadata](#scenario-a-wrong-expectation-still-fails-against-compressed-metadata)
   - [a stream that ends without a newline does not swallow the next object](#scenario-a-stream-that-ends-without-a-newline-does-not-swallow-the-next-object)
+  - [page count and text come from the document structure](#scenario-page-count-and-text-come-from-the-document-structure)
 - [atago self-hosting / peak_rss](#atago-self-hosting--peak_rss) — 2 scenarios
   - [peak_rss succeeds through the CLI](#scenario-peak_rss-succeeds-through-the-cli)
   - [a one-byte budget fails with the measured RSS](#scenario-a-one-byte-budget-fails-with-the-measured-rss)
@@ -627,8 +631,9 @@ Tags: `slow` (1)
   - [pty_repeat succeeds through the CLI](#scenario-pty_repeat-succeeds-through-the-cli)
   - [until exhaustion names the last allowed iteration](#scenario-until-exhaustion-names-the-last-allowed-iteration)
   - [failed repeated waits retain iteration and timing](#scenario-failed-repeated-waits-retain-iteration-and-timing)
-- [atago self-hosting / record (spec skeleton from an observed run)](#atago-self-hosting--record-spec-skeleton-from-an-observed-run) — 19 scenarios
+- [atago self-hosting / record (spec skeleton from an observed run)](#atago-self-hosting--record-spec-skeleton-from-an-observed-run) — 20 scenarios
   - [record then run round-trips green](#scenario-record-then-run-round-trips-green)
+  - [recorded arguments with quotes and backslashes replay unchanged](#scenario-recorded-arguments-with-quotes-and-backslashes-replay-unchanged)
   - [refusing to overwrite without --force](#scenario-refusing-to-overwrite-without---force)
   - [record --pty refuses an existing --out before driving the session](#scenario-record---pty-refuses-an-existing---out-before-driving-the-session)
   - [an observed stderr diagnostic is anchored, not dropped](#scenario-an-observed-stderr-diagnostic-is-anchored-not-dropped)
@@ -796,8 +801,9 @@ Tags: `slow` (1)
   - [updating a snapshot is deterministic](#scenario-updating-a-snapshot-is-deterministic)
   - [a real content change still fails the snapshot](#scenario-a-real-content-change-still-fails-the-snapshot)
   - [a missing golden names the update flag](#scenario-a-missing-golden-names-the-update-flag)
-- [atago self-hosting / snapshots](#atago-self-hosting--snapshots) — 4 scenarios
+- [atago self-hosting / snapshots](#atago-self-hosting--snapshots) — 5 scenarios
   - [two scenarios writing different content to one snapshot path fail the update](#scenario-two-scenarios-writing-different-content-to-one-snapshot-path-fail-the-update)
+  - [a directory link to the same golden is the same snapshot path](#scenario-a-directory-link-to-the-same-golden-is-the-same-snapshot-path)
   - [the rewrite count covers teardown and the suite lifecycle](#scenario-the-rewrite-count-covers-teardown-and-the-suite-lifecycle)
   - [a red run still reports the goldens it rewrote](#scenario-a-red-run-still-reports-the-goldens-it-rewrote)
   - [a clash with the scenario's own earlier attempt names the attempt](#scenario-a-clash-with-the-scenarios-own-earlier-attempt-names-the-attempt)
@@ -1559,6 +1565,36 @@ printf 'theme: dark\n' > config.yaml && rm stale.html && mkdir -p site/assets &&
 #### Then
 - exit code is `0`
 - the step changed exactly created `site/index.html`, `site/assets/*.css`, modified `config.yaml`, deleted `stale.html`
+
+### Scenario: an unreadable directory fails the changes assertion (POSIX)
+_skipped on Windows · skipped when `test "$(id -u)" = 0` succeeds_
+#### Given
+- Fixture file `hidden.atago.yaml` is created.
+
+#### Inputs
+_Fixture `hidden.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: hidden
+scenarios:
+  - name: hides a created file
+    steps:
+      - run:
+          shell: true
+          command: "mkdir hidden && echo x > hidden/new.txt && chmod 000 hidden"
+      - assert:
+          changes: {created: [], modified: [], deleted: []}
+    teardown:
+      - run: {shell: true, command: "chmod 755 hidden"}
+```
+#### When
+```shell
+${atago} run hidden.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `directory "hidden" could not be read`
 
 ### Scenario: an unexpected creation breaks the exact contract (POSIX)
 _skipped on Windows_
@@ -8571,6 +8607,34 @@ ${atago} run --report json limit.atago.yaml
   - exit code is `1`
   - stdout at `$.suites[0].scenarios[1].name` equals `numbers below 37 [n=1000]`; at `$.suites[0].scenarios[1].shrink.original.n` equals `1000`; at `$.suites[0].scenarios[1].shrink.smallest.n` equals `37`; at `$.suites[0].scenarios[1].shrink.capped` equals `false`; at `$.suites[0].scenarios[0].shrink` does not exist
 
+### Scenario: a range up to the largest int still samples between its bounds
+#### Given
+- Fixture file `wide.atago.yaml` is created.
+
+#### Inputs
+_Fixture `wide.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: wide
+scenarios:
+  - name: takes a number
+    forall:
+      vars:
+        n: {type: int, min: 0, max: 9223372036854775807}
+      runs: 6
+    steps:
+      - run: {command: "echo ${n}"}
+      - assert: {exit_code: 0}
+```
+#### When
+```shell
+${atago} run --report junit wide.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout contains `tests="6"`
+
 ## atago self-hosting / grpc runner
 Source: `test/e2e/atago/grpc.atago.yaml`
 ### Scenario: a grpc runner without a target fails validation (exit 2)
@@ -12350,6 +12414,45 @@ ${atago} run query.atago.yaml
   - exit code is `2`
   - stderr contains `must not contain a query string`
 
+### Scenario: a Host header and json null reach the wire
+#### Given
+- Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `client.atago.yaml` is created.
+
+#### Inputs
+_Fixture `client.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: client
+runners:
+  api:
+    type: http
+    base_url: ${api.url}
+scenarios:
+  - name: send null to a virtual host
+    steps:
+      - http:
+          runner: api
+          method: POST
+          path: /v1/reset
+          header: { Host: tenant.example }
+          json: null
+      - assert:
+          status: 204
+      - http:
+          runner: api
+… (truncated, 6 more lines)
+```
+#### When
+```shell
+${atago} run client.atago.yaml
+```
+#### Then
+- exit code is `0`
+- mock `api` received `/v1/reset` exactly 1 time(s)
+- mock `api` received `/v1/reset`
+
 ## atago self-hosting / combined stream matchers
 Source: `test/e2e/atago/multi_matcher.atago.yaml`
 ### Scenario: contains and not_contains hold together
@@ -12964,6 +13067,39 @@ ${atago} run nonewline.atago.yaml
 #### Then
 - exit code is `0`
 - stdout contains `PASSED`
+
+### Scenario: page count and text come from the document structure
+#### Given
+- Fixture file `drawn.pdf` is created.
+
+#### Inputs
+_Fixture `drawn.pdf`:_
+```text
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 53 >>
+stream
+BT /F1 12 Tf (/Type /Page) Tj (not drawn) /F2 9 Tf ET
+endstream
+endobj
+trailer
+<< /Root 1 0 R >>
+%%EOF
+```
+#### Then
+- pdf `drawn.pdf` 1 page, text contains `/Type /Page`, does not contain `not drawn`
+
+#### Generated artifacts
+- `drawn.pdf`
 
 ## atago self-hosting / peak_rss
 Source: `test/e2e/atago/peak_rss.atago.yaml`
@@ -14209,6 +14345,26 @@ ${atago} run recorded.atago.yaml
   - stderr contains `wrote recorded.atago.yaml`
   - file `recorded.atago.yaml` contains `contains: atago`
 - after `${atago} run recorded.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `1 passed`
+
+### Scenario: recorded arguments with quotes and backslashes replay unchanged
+#### When
+```shell
+${atago} record --out apostrophe.atago.yaml -- ${atago} explain "O'Reilly notes.atago.yaml"
+${atago} run apostrophe.atago.yaml
+${atago} record --out backslash.atago.yaml -- ${atago} explain 'no such dir\'
+${atago} run backslash.atago.yaml
+```
+#### Then
+- after `${atago} record --out apostrophe.atago.yaml -- ${atago} explain "O'Reilly notes.atago.yaml"`:
+  - exit code is `0`
+- after `${atago} run apostrophe.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `1 passed`
+- after `${atago} record --out backslash.atago.yaml -- ${atago} explain 'no such dir\'`:
+  - exit code is `0`
+- after `${atago} run backslash.atago.yaml`:
   - exit code is `0`
   - stdout contains `1 passed`
 
@@ -18441,6 +18597,40 @@ ${atago} run --parallel 1 shared_golden.atago.yaml
   - exit code is `0`
   - stdout contains `2 passed`
   - stdout does not contain `2 snapshots updated`
+
+### Scenario: a directory link to the same golden is the same snapshot path
+_skipped on Windows_
+#### Given
+- Fixture file `alias.atago.yaml` is created.
+
+#### Inputs
+_Fixture `alias.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: alias
+scenarios:
+  - name: alpha
+    steps:
+      - run: {shell: true, command: "echo from-alpha"}
+      - assert: {stdout: {snapshot: goldens/r.snap}}
+  - name: beta
+    steps:
+      - run: {shell: true, command: "echo from-beta"}
+      - assert: {stdout: {snapshot: alias/r.snap}}
+```
+#### When
+```shell
+mkdir goldens && ln -s goldens alias
+${atago} run --parallel 1 --update-snapshots alias.atago.yaml
+```
+#### Then
+- after `mkdir goldens && ln -s goldens alias`:
+  - exit code is `0`
+- after `${atago} run --parallel 1 --update-snapshots alias.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `already written in this run with different content`
+  - file `goldens/r.snap` equals exact bytes
 
 ### Scenario: the rewrite count covers teardown and the suite lifecycle
 #### Given

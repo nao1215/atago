@@ -44,6 +44,38 @@ scenarios:
             deleted:
               - stale.html
 
+  # Regression: a directory the scan could not list was skipped in silence, so
+  # a step that hid what it created behind a mode-000 directory passed
+  # `created: []`. The delta is incomplete, and the assertion says so.
+  - name: an unreadable directory fails the changes assertion (POSIX)
+    skip:
+      os: windows
+      # root lists a mode-000 directory anyway, so nothing is hidden.
+      command: 'test "$(id -u)" = 0'
+    steps:
+      - fixture:
+          path: hidden.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: hidden
+            scenarios:
+              - name: hides a created file
+                steps:
+                  - run:
+                      shell: true
+                      command: "mkdir hidden && echo x > hidden/new.txt && chmod 000 hidden"
+                  - assert:
+                      changes: {created: [], modified: [], deleted: []}
+                teardown:
+                  - run: {shell: true, command: "chmod 755 hidden"}
+      - run:
+          command: ${atago} run hidden.atago.yaml
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: 'directory "hidden" could not be read'
+
   - name: an unexpected creation breaks the exact contract (POSIX)
     skip:
       os: windows

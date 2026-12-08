@@ -455,6 +455,47 @@ func windowsFields(command string) ([]string, error) {
 	return fields, nil
 }
 
+// JoinWindowsArgv renders args as one command string that windowsFields
+// splits back into args, so a command `atago record` writes on Windows replays
+// with the argv it was recorded with. Each argument takes the most readable
+// form that windowsFields reads back exactly:
+//
+//   - bare, when it is non-empty and holds no whitespace and no quote;
+//   - double-quoted, when it holds no `"` and does not end in a backslash,
+//     since inside double quotes only `\"` is special;
+//   - single-quoted, when it holds no `'`, since nothing is special inside;
+//   - otherwise single-quoted runs joined by `"'"` for each apostrophe, which
+//     windowsFields concatenates into one argument.
+func JoinWindowsArgv(args []string) string {
+	out := make([]string, len(args))
+	for i, a := range args {
+		out[i] = quoteWindowsArg(a)
+	}
+	return strings.Join(out, " ")
+}
+
+// quoteWindowsArg quotes one argument for JoinWindowsArgv.
+func quoteWindowsArg(a string) string {
+	switch {
+	case a != "" && !strings.ContainsAny(a, " \t\r\n\"'"):
+		return a
+	case !strings.Contains(a, `"`) && !strings.HasSuffix(a, `\`):
+		return `"` + a + `"`
+	case !strings.Contains(a, "'"):
+		return "'" + a + "'"
+	}
+	var b strings.Builder
+	for i, part := range strings.Split(a, "'") {
+		if i > 0 {
+			b.WriteString(`"'"`)
+		}
+		if part != "" {
+			b.WriteString("'" + part + "'")
+		}
+	}
+	return b.String()
+}
+
 // isFieldSpace reports whether r separates argv fields outside quotes. It matches
 // go-shellwords' whitespace set (space, tab, carriage return, newline) so the
 // no-shell tokenizer agrees with POSIX on where fields begin and end.

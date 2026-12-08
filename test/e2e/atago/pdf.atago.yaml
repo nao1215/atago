@@ -148,3 +148,39 @@ scenarios:
           exit_code: 0
           stdout:
             contains: PASSED
+
+  # Regression: the page count searched every byte for `/Type /Page`, and the
+  # text was every string literal of every stream. A one-page PDF that draws
+  # "/Type /Page" counted two pages, and a string the page never shows
+  # satisfied a text check.
+  - name: page count and text come from the document structure
+    steps:
+      - fixture:
+          path: drawn.pdf
+          content: |
+            %PDF-1.4
+            1 0 obj
+            << /Type /Catalog /Pages 2 0 R >>
+            endobj
+            2 0 obj
+            << /Type /Pages /Kids [3 0 R] /Count 1 >>
+            endobj
+            3 0 obj
+            << /Type /Page /Parent 2 0 R /Contents 4 0 R >>
+            endobj
+            4 0 obj
+            << /Length 53 >>
+            stream
+            BT /F1 12 Tf (/Type /Page) Tj (not drawn) /F2 9 Tf ET
+            endstream
+            endobj
+            trailer
+            << /Root 1 0 R >>
+            %%EOF
+      - assert:
+          pdf:
+            path: drawn.pdf
+            pages: 1
+            text:
+              contains: /Type /Page
+              not_contains: not drawn

@@ -207,6 +207,26 @@ func TestCheckChanges_NoDelta(t *testing.T) {
 	}
 }
 
+// TestCheckChanges_UnscannedDirectoryFails is a regression: a directory the
+// scan could not list made an exhaustive `changes:` pass on a delta that was
+// missing everything under it. An ignore glob that covers the directory still
+// takes it out of the assertion.
+func TestCheckChanges_UnscannedDirectoryFails(t *testing.T) {
+	t.Parallel()
+	empty := &spec.ChangesAssert{Created: list(), Modified: list(), Deleted: list()}
+	got := checkChanges(empty, changesResult(fsdelta.Delta{Unscanned: []string{"hidden"}}), Env{})
+	if got.OK {
+		t.Fatal("an unscanned directory passed an exhaustive changes assertion")
+	}
+	if !strings.Contains(got.Hint, `directory "hidden" could not be read`) || !strings.Contains(got.Actual, "unreadable directories [hidden]") {
+		t.Errorf("hint = %q, actual = %q, want both to name the unreadable directory", got.Hint, got.Actual)
+	}
+	ignored := &spec.ChangesAssert{Ignore: spec.StringList{"hidden/**"}, Created: list()}
+	if got := checkChanges(ignored, changesResult(fsdelta.Delta{Unscanned: []string{"hidden"}}), Env{}); !got.OK {
+		t.Errorf("an ignored unreadable directory should pass: %+v", got)
+	}
+}
+
 // TestCheckChanges_UntrackedKindHint covers the other way an unmatched entry
 // reads as a lie: the path is right there in the workdir, but as something a
 // delta does not track. fsdelta scans regular files and symlinks, so a directory

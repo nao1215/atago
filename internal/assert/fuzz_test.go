@@ -90,3 +90,22 @@ func exceedsJSONNodeBudget(root any, budget int) bool {
 	}
 	return false
 }
+
+// FuzzParsePDF feeds arbitrary bytes after the PDF header to the PDF reader.
+// It must return for every input without panicking: the file under test is
+// untrusted output of the program being tested.
+func FuzzParsePDF(f *testing.F) {
+	for _, seed := range []string{
+		minimalPDF,
+		twoPagePDF,
+		hexStringPDF,
+		"%PDF-1.4\nstream\nBT [(a) -2 (b)] TJ (c) ' ET\nendstream",
+		"%PDF-1.4\nstream\nBI /W 1 ID \x00(\xff EI Q\nendstream",
+		"%PDF-1.4\n(unclosed <hex % comment",
+	} {
+		f.Add([]byte(seed))
+	}
+	f.Fuzz(func(_ *testing.T, data []byte) {
+		_ = parsePDF(append([]byte("%PDF-1.4\n"), data...))
+	})
+}

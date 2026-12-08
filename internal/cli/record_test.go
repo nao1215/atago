@@ -102,16 +102,3 @@ func TestPTYExitCode(t *testing.T) {
 		t.Errorf("non-positive timeout message %q missing %q", defaulted.String(), want)
 	}
 }
-
-// TestWindowsJoin_Boundaries proves windowsJoin leaves a whitespace-free path
-// verbatim (the e2e-windows regression this fixes: single quotes had been
-// treated as part of the filename) while quoting whitespace-bearing tokens.
-func TestWindowsJoin_Boundaries(t *testing.T) {
-	t.Parallel()
-	if got := windowsJoin([]string{`C:\Users\runner\atago.exe`, "version"}); got != `C:\Users\runner\atago.exe version` {
-		t.Errorf("plain Windows path must pass through: %q", got)
-	}
-	if got := windowsJoin([]string{`C:\Program Files\tool.exe`, "run"}); got != `"C:\Program Files\tool.exe" run` {
-		t.Errorf("spaced path must be double-quoted verbatim (backslashes literal): %q", got)
-	}
-}

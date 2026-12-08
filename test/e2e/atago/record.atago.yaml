@@ -28,6 +28,35 @@ scenarios:
           stdout:
             contains: "1 passed"
 
+  # Regression (Windows): the recorded command was quoted with a scheme the
+  # Windows tokenizer did not read back, so an apostrophe opened an unclosed
+  # single-quoted group, a double-quoted path ending in a backslash read its
+  # closing quote as an escape, and the replay failed to parse the command.
+  # The arguments here name files that do not exist, so the recorded behavior
+  # is the diagnostic that quotes them back.
+  - name: recorded arguments with quotes and backslashes replay unchanged
+    steps:
+      - run:
+          command: ${atago} record --out apostrophe.atago.yaml -- ${atago} explain "O'Reilly notes.atago.yaml"
+      - assert:
+          exit_code: 0
+      - run:
+          command: ${atago} run apostrophe.atago.yaml
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: "1 passed"
+      - run:
+          command: ${atago} record --out backslash.atago.yaml -- ${atago} explain 'no such dir\'
+      - assert:
+          exit_code: 0
+      - run:
+          command: ${atago} run backslash.atago.yaml
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: "1 passed"
+
   - name: refusing to overwrite without --force
     steps:
       - fixture:

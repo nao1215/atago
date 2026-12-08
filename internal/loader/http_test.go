@@ -48,6 +48,17 @@ func TestLoadBytes_HTTPValidation(t *testing.T) {
 			wantMsg: "sets json and body; a request has one payload",
 		},
 		{
+			// json: null is a payload too: it sends the document null.
+			name:    "http step with json null and body is rejected",
+			src:     "version: \"1\"\nsuite:\n  name: x\nscenarios:\n  - name: a\n    steps:\n      - http:\n          runner: api\n          method: POST\n          path: /x\n          json: null\n          body: \"raw\"",
+			wantMsg: "sets json and body; a request has one payload",
+		},
+		{
+			name:    "mock route with json null and body is rejected",
+			src:     "version: \"1\"\nsuite:\n  name: x\nscenarios:\n  - name: a\n    mock_servers:\n      - name: m\n        routes:\n          - {method: GET, path: /, json: null, body: hi}\n    steps:\n      - run: {command: echo}",
+			wantMsg: "set at most one of json/body/body_file",
+		},
+		{
 			name:    "valid http step + status assert",
 			src:     "version: \"1\"\nsuite:\n  name: x\nrunners:\n  api:\n    type: http\n    base_url: http://localhost:8080\nscenarios:\n  - name: a\n    steps:\n      - http:\n          runner: api\n          method: GET\n          path: /x\n      - assert:\n          status: 200",
 			wantMsg: "",

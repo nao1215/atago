@@ -3,13 +3,17 @@ package grpc
 import (
 	"context"
 	"errors"
+	"net"
+	"strings"
 	"testing"
 	"time"
 
-	"strings"
-
 	"github.com/k1LoW/grpcstub"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 )
 
@@ -225,5 +229,100 @@ func TestReflectionFailure_BlamesTheRightThing(t *testing.T) {
 				t.Errorf("reflection hint present = %v, want %v: %s", hasHint, c.wantHint, got)
 			}
 		})
+	}
+}
+
+// slowHealth answers grpc.health.v1.Health/Check after delay. It is a compiled
+// service, so a test server can serve it and reflection without grpcstub's
+// global proto registration.
+type slowHealth struct {
+	healthpb.UnimplementedHealthServer
+
+	delay time.Duration
+}
+
+func (h slowHealth) Check(context.Context, *healthpb.HealthCheckRequest) (*healthpb.HealthCheckResponse, error) {
+	time.Sleep(h.delay)
+	return &healthpb.HealthCheckResponse{Status: healthpb.HealthCheckResponse_SERVING}, nil
+}
+
+// startHealthServer serves slowHealth and server reflection on a loopback
+// port. With token set, every call (reflection included) must carry
+// `authorization: <token>` or it fails Unauthenticated, like a server that
+// guards its whole surface.
+func startHealthServer(t *testing.T, delay time.Duration, token string) string {
+	t.Helper()
+	authorized := func(ctx context.Context) error {
+		if token == "" {
+			return nil
+		}
+		md, _ := metadata.FromIncomingContext(ctx)
+		if got := md.Get("authorization"); len(got) != 1 || got[0] != token {
+			return status.Error(codes.Unauthenticated, "missing or wrong authorization")
+		}
+		return nil
+	}
+	srv := grpc.NewServer(
+		grpc.UnaryInterceptor(func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
+			if err := authorized(ctx); err != nil {
+				return nil, err
+			}
+			return next(ctx, req)
+		}),
+		grpc.StreamInterceptor(func(srv any, ss grpc.ServerStream, _ *grpc.StreamServerInfo, next grpc.StreamHandler) error {
+			if err := authorized(ss.Context()); err != nil {
+				return err
+			}
+			return next(srv, ss)
+		}),
+	)
+	healthpb.RegisterHealthServer(srv, slowHealth{delay: delay})
+	reflection.Register(srv)
+	lis, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = srv.Serve(lis) }()
+	t.Cleanup(srv.Stop)
+	return lis.Addr().String()
+}
+
+// TestInvoke_DurationIsTheCall is a regression: a gRPC result never carried a
+// duration, so `duration: {lt: ...}` after a grpc step compared against zero and
+// passed however slow the call was.
+func TestInvoke_DurationIsTheCall(t *testing.T) {
+	t.Parallel()
+	const delay = 300 * time.Millisecond
+	r, err := Open(Config{Target: startHealthServer(t, delay, ""), Timeout: 10 * time.Second})
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	t.Cleanup(func() { _ = r.Close() })
+	out, err := r.Invoke(context.Background(), "grpc.health.v1.Health/Check", nil, nil)
+	if err != nil {
+		t.Fatalf("Invoke: %v", err)
+	}
+	if out.Duration < delay {
+		t.Errorf("Duration = %v, want at least %v: the handler took that long", out.Duration, delay)
+	}
+}
+
+// TestInvoke_HeadersReachReflection is a regression: the step's headers were
+// attached after the method was resolved, so a server that authenticates
+// reflection as well as its methods refused the lookup and the call never ran.
+func TestInvoke_HeadersReachReflection(t *testing.T) {
+	t.Parallel()
+	const token = "Bearer s3cret"
+	r, err := Open(Config{Target: startHealthServer(t, 0, token), Timeout: 10 * time.Second})
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	t.Cleanup(func() { _ = r.Close() })
+	out, err := r.Invoke(context.Background(), "grpc.health.v1.Health/Check", map[string]string{"authorization": token}, nil)
+	if err != nil {
+		t.Fatalf("Invoke with a valid authorization header: %v", err)
+	}
+	if out.GRPCStatus != 0 {
+		t.Errorf("status = %d, want 0 (OK)", out.GRPCStatus)
 	}
 }

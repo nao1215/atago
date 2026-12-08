@@ -118,6 +118,12 @@ func (r *Runner) Do(ctx context.Context, h *spec.HTTP) (*runner.Result, error) {
 		req.Header.Set("Content-Type", contentType)
 	}
 	for k, v := range h.Header { // explicit headers win over the default content-type
+		// Go sends Request.Host and ignores a Host entry in the header map,
+		// so an authored Host would otherwise never reach the server.
+		if http.CanonicalHeaderKey(k) == "Host" {
+			req.Host = v
+			continue
+		}
 		req.Header.Set(k, v)
 	}
 
@@ -152,13 +158,15 @@ func (r *Runner) Do(ctx context.Context, h *spec.HTTP) (*runner.Result, error) {
 
 	start := time.Now()
 	resp, err := client.Do(req)
-	elapsed := time.Since(start)
 	if err != nil {
 		return nil, diag.ConnectFailed.Errorf("http %s %s: %w", method, target, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	// The duration runs until the last byte of the body: a server that sends
+	// its headers at once and streams the body for seconds took seconds.
 	data, err := io.ReadAll(resp.Body)
+	elapsed := time.Since(start)
 	if err != nil {
 		return nil, diag.ResponseUnreadable.Errorf("reading response body from %s %s: %w", method, target, err)
 	}
@@ -240,7 +248,7 @@ func (r *Runner) encodeBody(h *spec.HTTP) (io.Reader, string, error) {
 		return bytes.NewReader(data), detectContentType(data), nil
 	case h.Body != "":
 		return strings.NewReader(h.Body), "text/plain; charset=utf-8", nil
-	case h.JSON != nil:
+	case h.HasJSON():
 		b, err := json.Marshal(h.JSON)
 		if err != nil {
 			return nil, "", diag.PayloadFailed.Errorf("encoding json body: %w", err)

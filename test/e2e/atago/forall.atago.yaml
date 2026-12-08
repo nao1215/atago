@@ -245,3 +245,30 @@ scenarios:
               - {path: "$.suites[0].scenarios[1].shrink.smallest.n", equals: "37"}
               - {path: "$.suites[0].scenarios[1].shrink.capped", equals: false}
               - {path: "$.suites[0].scenarios[0].shrink", exists: false}
+
+  # Regression: an int range wider than an int can count overflowed the
+  # sampler, every draw was the lower bound, and `runs: 6` made the two
+  # boundary scenarios only.
+  - name: a range up to the largest int still samples between its bounds
+    steps:
+      - fixture:
+          path: wide.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: wide
+            scenarios:
+              - name: takes a number
+                forall:
+                  vars:
+                    n: {type: int, min: 0, max: 9223372036854775807}
+                  runs: 6
+                steps:
+                  - run: {command: "echo ${n}"}
+                  - assert: {exit_code: 0}
+      - run:
+          command: ${atago} run --report junit wide.atago.yaml
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: 'tests="6"'

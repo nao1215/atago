@@ -2480,7 +2480,7 @@
           "description": "Response status code (default 200)."
         },
         "json": {
-          "description": "Inline response document, marshaled with Content-Type: application/json. Its strings take ${name} expansion when the scenario starts, so a response can link back to the mock itself with ${<name>.url}."
+          "description": "Inline response document, marshaled with Content-Type: application/json. `json: null` answers the four-byte document null. Its strings take ${name} expansion when the scenario starts, so a response can link back to the mock itself with ${<name>.url}."
         },
         "body": {
           "type": [
@@ -2687,7 +2687,7 @@
               "boolean"
             ]
           },
-          "description": "Request headers."
+          "description": "Request headers. A `Host` entry sets the Host the request carries, for a server that routes by virtual host."
         },
         "json": true,
         "body": {
@@ -3026,7 +3026,7 @@
     "changesAssert": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Pins the exact workdir delta of the immediately preceding run/pty step (#70): which files it created, modified, and deleted. Each set field is EXHAUSTIVE in both directions (every observed path must match an entry, every entry must match a path), so `modified: []` asserts \"modified nothing\". An omitted field is unconstrained. Regular files and symlinks are tracked; directories are not (an empty directory is not a file the delta reasons about). A symlink is compared by the target it names, so planting one is a creation, retargeting it is a modification, and a dangling link is still visible. Entries are workdir-relative doublestar globs, always /-separated: a single `*` stays within one path segment while `**` crosses `/` at any depth (`site/**` covers the whole tree, `dist/**/*.css` composes with a suffix). A backslash escapes a literal metacharacter (`\\[`, `\\?`, `\\*`) — `a\\[1\\].txt` matches the file `a[1].txt`; the escape is portable because entries are always /-separated.",
+      "description": "Pins the exact workdir delta of the immediately preceding run/pty step (#70): which files it created, modified, and deleted. Each set field is EXHAUSTIVE in both directions (every observed path must match an entry, every entry must match a path), so `modified: []` asserts \"modified nothing\". An omitted field is unconstrained. Regular files and symlinks are tracked; directories are not (an empty directory is not a file the delta reasons about). A directory atago cannot list before or after the step fails the assertion, since what changed under it is unknown, unless an `ignore` glob covers it. A symlink is compared by the target it names, so planting one is a creation, retargeting it is a modification, and a dangling link is still visible. Entries are workdir-relative doublestar globs, always /-separated: a single `*` stays within one path segment while `**` crosses `/` at any depth (`site/**` covers the whole tree, `dist/**/*.css` composes with a suffix). A backslash escapes a literal metacharacter (`\\[`, `\\?`, `\\*`) — `a\\[1\\].txt` matches the file `a[1].txt`; the escape is portable because entries are always /-separated.",
       "minProperties": 1,
       "properties": {
         "created": {
@@ -3120,7 +3120,7 @@
         "pages": {
           "type": "integer",
           "minimum": 0,
-          "description": "Asserts the exact page count."
+          "description": "Asserts the exact page count: the page objects in the file and in FlateDecode object streams. A PDF in which atago finds no page object fails every page check, naming that, instead of reporting 0."
         },
         "min_pages": {
           "type": "integer",
@@ -3145,7 +3145,7 @@
         },
         "text": {
           "$ref": "#/$defs/stream",
-          "description": "Applies the stream matchers to the text extracted from the PDF's content streams. `text` is the extracted PDF text here; on a cdp action it captures an element's text, and on a store file it captures the whole file."
+          "description": "Applies the stream matchers to the text extracted from the PDF's content streams: the strings the text-showing operators (Tj, TJ, ', \") draw, from uncompressed and FlateDecode content. A content stream in another encoding fails the check, naming the filter. `text` is the extracted PDF text here; on a cdp action it captures an element's text, and on a store file it captures the whole file."
         }
       }
     },
