@@ -10,6 +10,7 @@ import (
 
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/spec"
+	"github.com/ohler55/ojg/jp"
 )
 
 func validateAssert(add addFunc, where string, a *spec.Assert, mockNames map[string]bool) {
@@ -441,6 +442,14 @@ func validateJSONChecks(add addFunc, where string, list spec.JSONChecks) {
 func validateJSON(add addFunc, where string, j *spec.JSONAssert) {
 	if j.Path == "" {
 		add(diag.RequiredKey, "%s.path is required", where)
+	} else if !strings.Contains(j.Path, "${") {
+		// Parsed here as store and json_lines paths are: an invalid path used
+		// to reach the matcher, and inside a mock where filter it excluded
+		// every request and let count: 0 pass. A path built from ${name} is
+		// only known when the step runs, where the matcher reports it.
+		if _, err := jp.ParseString(j.Path); err != nil {
+			add(diag.BadFormat, "%s.path %q is not a valid JSON path: %v", where, j.Path, err)
+		}
 	}
 	n := 0
 	if j.HasEquals() {
