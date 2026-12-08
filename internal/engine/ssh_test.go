@@ -258,3 +258,88 @@ scenarios:
 		t.Fatalf("LoadBytes() error = %v, want an undeclared-runner validation error", err)
 	}
 }
+
+// TestEngine_SSHTimeoutZeroDisablesTheBound is the regression for an explicit
+// `timeout: "0"` on an ssh run step: the local runner reads it as "no bound",
+// but the ssh path armed a zero-length deadline, so moving a command to a
+// remote runner turned an unbounded command into one canceled at once.
+func TestEngine_SSHTimeoutZeroDisablesTheBound(t *testing.T) {
+	t.Parallel()
+	addr := sshTestServer(t)
+	src := fmt.Sprintf(`
+version: "1"
+suite:
+  name: ssh
+  timeout: 100ms
+runners:
+  box:
+    type: ssh
+    host: %s
+    user: tester
+    password: secret
+    insecure_host_key: true
+    timeout: 100ms
+scenarios:
+  - name: timeout zero runs the remote command to completion
+    steps:
+      - run:
+          runner: box
+          command: sleep 400ms
+          timeout: "0"
+      - assert:
+          exit_code: 0
+`, addr)
+	res := runSpec(t, src)
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios[0].Steps)
+	}
+	if run := res.Scenarios[0].Steps[0].Run; run == nil || run.TimedOut {
+		t.Fatalf("step result = %+v, want the command to run unbounded", run)
+	}
+}
+
+// TestEngine_SSHRunFollowsTheTimeoutChain proves an ssh run step is bounded
+// like a local one: with no step or runner timeout, suite.timeout applies,
+// and the fired bound names it. Before, only the step's own timeout reached
+// a remote command, so suite.timeout, defaults.run.timeout and the built-in
+// default all left it unbounded.
+func TestEngine_SSHRunFollowsTheTimeoutChain(t *testing.T) {
+	t.Parallel()
+	addr := sshTestServer(t)
+	src := fmt.Sprintf(`
+version: "1"
+suite:
+  name: ssh
+  timeout: 300ms
+runners:
+  box:
+    type: ssh
+    host: %s
+    user: tester
+    password: secret
+    insecure_host_key: true
+scenarios:
+  - name: suite timeout bounds the remote command
+    steps:
+      - run:
+          runner: box
+          command: sleep 10s
+      - assert:
+          exit_code: {not: 0}
+`, addr)
+	start := time.Now()
+	res := runSpec(t, src)
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios[0].Steps)
+	}
+	run := res.Scenarios[0].Steps[0].Run
+	if run == nil || !run.TimedOut {
+		t.Fatalf("step result = %+v, want TimedOut", run)
+	}
+	if run.TimeoutSource != "suite.timeout" {
+		t.Errorf("TimeoutSource = %q, want %q", run.TimeoutSource, "suite.timeout")
+	}
+	if elapsed := time.Since(start); elapsed > 5*time.Second {
+		t.Errorf("the run took %s; suite.timeout was 300ms", elapsed)
+	}
+}
