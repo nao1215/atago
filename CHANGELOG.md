@@ -30,7 +30,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - `timeout: "0"` on an ssh run step disables the bound, as it does for a local one. It armed a zero-length deadline, so the remote command was killed at once.
 - An ssh runner's `known_hosts` is read like the other files a spec names: a named pipe or device there fails the step at once instead of blocking the dial.
 - A `signal:` step's `wait` ends when the run is canceled. A service whose worker ignored the signal held a canceled run for the whole `wait.timeout` before teardown could stop it.
-- A `cdp` `download:` that the browser cancels (the connection failed, or the server ended the body early) fails the step at once. Only a completed download was noticed, so the step waited for the browser runner's `timeout`, and forever without one.
+- A `cdp` `download:` that the browser cancels (the connection failed, or the server ended the body early) fails the step at once. Only a completed download was noticed, so the step waited for the browser runner's `timeout`, and forever without one. On Windows, a suggested filename of `/` falls back to the download's GUID as it does elsewhere, instead of naming the file `\`.
 - `services[].ready.port` gives each connection attempt up to 1s (never past `ready.timeout`). Each attempt had 5ms, so a listener with a longer round trip, such as one in a container or a VM, never became ready.
 
 ## [0.32.1] - 2026-12-02

@@ -236,7 +236,7 @@ func downloadFinalName(guid, suggested string) string {
 		suggested = guid
 	}
 	final := filepath.Base(suggested)
-	if final == "." || final == "/" || final == "" {
+	if final == "." || final == string(filepath.Separator) || final == "" {
 		final = guid
 	}
 	return final

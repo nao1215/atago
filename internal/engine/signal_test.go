@@ -122,7 +122,7 @@ scenarios:
 }
 
 // TestEngine_SignalWaitEndsWithTheRun is the regression for a signal wait that
-// ignored cancellation. The service's worker ignores TERM, so the wait would
+// ignored cancellation. The service ignores TERM, so the wait would
 // run for its whole timeout; Ctrl-C must cut it short and let teardown stop
 // the service, instead of holding the run until the wait's hour is up.
 func TestEngine_SignalWaitEndsWithTheRun(t *testing.T) {
@@ -139,7 +139,7 @@ scenarios:
     services:
       - name: stubborn
         shell: true
-        command: "sh -c 'trap \"\" TERM; while :; do sleep 0.1; done' & echo ready; wait"
+        command: "trap '' TERM; echo ready; while :; do sleep 0.1; done"
         ready: {log: ready, timeout: 5s}
     steps:
       - signal:
