@@ -36,13 +36,39 @@ const szomb = 5
 // size query and its read (ENOMEM).
 const sysctlAttempts = 3
 
+// emptyScans is how many scans in a row must find no running member before
+// a group counts as gone.
+const emptyScans = 2
+
 // liveMember asks the kernel for the members of pgid (the kern.proc.pgrp
 // sysctl, which lists zombies too) and reports whether one of them is neither
-// a zombie nor exclude (the group's anchor, or 0). The kernel collects the
-// list with the group locked, and a fork joins the group under the same lock,
-// so the list is a snapshot no member can hide from. When the sysctl fails
-// there is nothing better to ask, so the group counts as alive.
+// a zombie nor exclude (the group's anchor, or 0). The kernel walks the
+// process table one hash bucket at a time and drops its locks between
+// buckets, so one list is not a snapshot: a member can fork a child into a
+// bucket the walk already passed and exit before the walk reaches its own.
+// The group therefore counts as gone only after emptyScans scans in a row
+// find no running member; a child forked during one scan is listed by the
+// next. When the sysctl fails there is nothing better to ask, so the group
+// counts as alive.
 func liveMember(pgid, exclude int) bool {
+	return anyRunning(func() ([]byte, error) { return groupRecords(pgid) }, exclude)
+}
+
+// anyRunning reports whether one of emptyScans scans finds a running member,
+// stopping at the first that does. A failed scan counts as alive.
+func anyRunning(scan func() ([]byte, error), exclude int) bool {
+	for range emptyScans {
+		buf, err := scan()
+		if err != nil || runningMember(buf, exclude) {
+			return true
+		}
+	}
+	return false
+}
+
+// groupRecords reads the kinfo_proc records of pgid, retrying when the group
+// grew between the sysctl's size query and its read (ENOMEM).
+func groupRecords(pgid int) ([]byte, error) {
 	var buf []byte
 	var err error
 	for range sysctlAttempts {
@@ -51,10 +77,7 @@ func liveMember(pgid, exclude int) bool {
 			break
 		}
 	}
-	if err != nil {
-		return true
-	}
-	return runningMember(buf, exclude)
+	return buf, err
 }
 
 // runningMember walks the kinfo_proc records in buf and reports whether one

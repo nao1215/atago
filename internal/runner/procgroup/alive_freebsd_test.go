@@ -92,3 +92,38 @@ func TestLiveMember_MatchesTheKernelLayout(t *testing.T) {
 		t.Error("liveMember() = false for the test's own group")
 	}
 }
+
+// A child forked into a bucket the first scan had passed shows in the next
+// scan, so one empty scan does not make the group gone.
+func TestAnyRunning_NeedsTwoEmptyScans(t *testing.T) {
+	t.Parallel()
+
+	const size, sleeping = 1088, 3
+	zombieLeader := kinfoRecord(size, 10, szomb)
+	child := kinfoRecord(size, 11, sleeping)
+	scans := [][]byte{zombieLeader, append(append([]byte(nil), zombieLeader...), child...)}
+	calls := 0
+	scan := func() ([]byte, error) {
+		buf := scans[min(calls, len(scans)-1)]
+		calls++
+		return buf, nil
+	}
+	if !anyRunning(scan, 0) {
+		t.Fatal("a member that appeared in the second scan was missed")
+	}
+	if calls != 2 {
+		t.Fatalf("scanned %d times, want 2", calls)
+	}
+
+	calls = 0
+	if anyRunning(func() ([]byte, error) { calls++; return zombieLeader, nil }, 0) {
+		t.Fatal("a group of zombies counted as alive")
+	}
+	if calls != emptyScans {
+		t.Fatalf("a gone group was scanned %d times, want %d", calls, emptyScans)
+	}
+
+	if !anyRunning(func() ([]byte, error) { return nil, unix.EPERM }, 0) {
+		t.Fatal("a failed scan counted as gone")
+	}
+}
