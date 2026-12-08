@@ -75,7 +75,7 @@ type junitSkipped struct {
 	Message string `xml:"message,attr"`
 }
 
-func buildJUnit(results []*engine.SuiteResult, allowXPass bool, loadFailures []LoadFailure, emptySelection string) junitTestsuites {
+func buildJUnit(results []*engine.SuiteResult, allowFlaky, allowXPass bool, loadFailures []LoadFailure, emptySelection string) junitTestsuites {
 	root := junitTestsuites{}
 	// A selection --ci refused ran nothing; like a load failure it belongs to no
 	// suite, so it gets one errored testcase of its own instead of an empty,
@@ -124,10 +124,18 @@ func buildJUnit(results []*engine.SuiteResult, allowXPass bool, loadFailures []L
 				tc.Skipped = &junitSkipped{Message: sc.SkipReason}
 				ts.Skipped++
 			case engine.StatusFlaky:
-				tc.FlakyFailure = &junitMessage{
-					Message: flakyMessage(sc),
-					Body:    detailText(sc),
+				if allowFlaky {
+					// --allow-flaky makes the run green, so the case is green
+					// too, with the instability in JUnit's "worth surfacing,
+					// not a failure" slot.
+					tc.FlakyFailure = &junitMessage{Message: flakyMessage(sc), Body: detailText(sc)}
+					break
 				}
+				// Without the flag a flaky scenario fails the run, so it fails
+				// here too: a CI system that reads only this file must not show
+				// a green test for a run that exited non-zero.
+				tc.Failure = &junitMessage{Message: flakyMessage(sc) + flakyRejectedSuffix, Body: detailText(sc)}
+				ts.Failures++
 			case engine.StatusXFail:
 				// pytest's convention, and the only one JUnit XML can express: an
 				// expected failure is a skipped testcase carrying its reason. A

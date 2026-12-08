@@ -10,6 +10,7 @@ import (
 	"github.com/nao1215/atago/internal/runner"
 	runnercmd "github.com/nao1215/atago/internal/runner/cmd"
 	"github.com/nao1215/atago/internal/runner/ptyrun"
+	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 	"github.com/nao1215/atago/internal/store"
 )
@@ -17,7 +18,7 @@ import (
 // runPTY executes a pty step (#8): expand ${name} in the command and session,
 // compose the process environment (scenario env layered under the step's own,
 // both expanded), and drive the terminal session in the scenario workdir.
-func (e *Engine) runPTY(ctx context.Context, p *spec.PTY, st *store.Store, scenarioEnv map[string]string, workdir, specDir string) (*runner.Result, *ptyrun.ExpectFailure, error) {
+func (e *Engine) runPTY(ctx context.Context, p *spec.PTY, st *store.Store, scenarioEnv map[string]string, workdir, specDir string, masker *security.Masker) (*runner.Result, *ptyrun.ExpectFailure, error) {
 	// Guard every session entry against a live unresolved ${name}/${env:NAME}
 	// before any terminal I/O (#78): otherwise st.Expand leaves the reference
 	// verbatim and it would be TYPED into the program (or matched literally by an
@@ -60,6 +61,9 @@ func (e *Engine) runPTY(ctx context.Context, p *spec.PTY, st *store.Store, scena
 		merged["TERM"] = "xterm-256color"
 	}
 	c.Env = merged
+	// Register a secret-named variable's expanded value before the session
+	// starts, so the transcript and screen checks it produces are masked.
+	masker.AddFromEnv(c.Env)
 	// sandbox_home (#71) redirects the pty child's home under ${workdir}/.atago-home.
 	var sandbox map[string]string
 	if c.SandboxHomeEnabled() {

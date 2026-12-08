@@ -8,6 +8,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/spec"
@@ -49,7 +50,17 @@ func CheckHost(allow []string, hostport string) error {
 const minSecretLen = 4
 
 // Masker replaces known secret values with a fixed placeholder.
+//
+// A Masker built by NewMaskerForSpec also knows the secret NAMES, so the engine
+// can register a value that only exists at run time — a secret-named env var
+// whose value comes from ${name} expansion of a captured token — through
+// AddFromEnv. One Masker is shared by every scenario of a spec, which run in
+// parallel, so its value set is guarded.
 type Masker struct {
+	names []string
+
+	mu     sync.RWMutex
+	seen   map[string]bool
 	values []string
 }
 
@@ -60,35 +71,69 @@ type Masker struct {
 // a report or --verbose dump just because the program under test emitted it with
 // the other line ending than the one the secret was declared with.
 func NewMasker(values []string) *Masker {
-	seen := map[string]bool{}
-	var v []string
-	add := func(x string) {
-		if len(x) >= minSecretLen && !seen[x] {
-			seen[x] = true
-			v = append(v, x)
+	m := &Masker{seen: map[string]bool{}}
+	m.add(values)
+	return m
+}
+
+// add registers values (and their alternate line-ending forms). The caller
+// holds m.mu for writing, or owns m exclusively. It builds a new slice instead
+// of growing and re-sorting the old one in place, because Mask iterates the
+// slice it read under the read lock after releasing it.
+func (m *Masker) add(values []string) {
+	next := append([]string(nil), m.values...)
+	put := func(x string) {
+		if len(x) >= minSecretLen && !m.seen[x] {
+			m.seen[x] = true
+			next = append(next, x)
 		}
 	}
 	for _, x := range values {
 		if len(x) < minSecretLen {
 			continue
 		}
-		add(x)
+		put(x)
 		// Mask the alternate line-ending form too. Normalize to LF first so a
 		// value with mixed or CRLF endings still yields a stable LF and CRLF pair.
 		lf := strings.ReplaceAll(strings.ReplaceAll(x, "\r\n", "\n"), "\r", "\n")
 		if lf != x {
-			add(lf)
+			put(lf)
 		}
 		if crlf := strings.ReplaceAll(lf, "\n", "\r\n"); crlf != x {
-			add(crlf)
+			put(crlf)
 		}
 	}
 	// Order the values longest-first for deterministic, stable output. Mask now
 	// unions the byte ranges of every occurrence over the original string, so
 	// correctness no longer depends on order (a substring or an overlapping
 	// secret is masked regardless), but a stable order keeps output reproducible.
-	sort.SliceStable(v, func(i, j int) bool { return len(v[i]) > len(v[j]) })
-	return &Masker{values: v}
+	sort.SliceStable(next, func(i, j int) bool { return len(next[i]) > len(next[j]) })
+	m.values = next
+}
+
+// AddFromEnv registers the values of the secret-named entries of env, the
+// environment a command, service, or pty session is about to receive after
+// ${name} expansion. NewMaskerForSpec can only see the authored text, so a
+// `API_TOKEN: "${captured}"` entry contributed the literal "${captured}" while
+// the process got the real token, and its output, the checks, the failure
+// artifacts, and updated snapshots carried it verbatim. Call it before the
+// process starts so everything it produces is masked. Safe for concurrent use.
+func (m *Masker) AddFromEnv(env map[string]string) {
+	if m == nil || len(m.names) == 0 || len(env) == 0 {
+		return
+	}
+	var vals []string
+	for _, name := range m.names {
+		if v, ok := env[name]; ok && len(v) >= minSecretLen {
+			vals = append(vals, v)
+		}
+	}
+	if len(vals) == 0 {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.add(vals)
 }
 
 // NewMaskerForSpec collects secret values for a spec from the process
@@ -102,6 +147,7 @@ func NewMaskerForSpec(s *spec.Spec) *Masker {
 	if len(s.Secrets) == 0 {
 		return NewMasker(nil)
 	}
+
 	var vals []string
 	for _, name := range s.Secrets {
 		if v := os.Getenv(name); v != "" {
@@ -149,11 +195,20 @@ func NewMaskerForSpec(s *spec.Spec) *Masker {
 		collectSteps(sc.Steps)
 		collectSteps(sc.Teardown)
 	}
-	return NewMasker(vals)
+	m := NewMasker(vals)
+	m.names = append([]string(nil), s.Secrets...)
+	return m
 }
 
 // Empty reports whether the masker has nothing to mask.
-func (m *Masker) Empty() bool { return m == nil || len(m.values) == 0 }
+func (m *Masker) Empty() bool {
+	if m == nil {
+		return true
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return len(m.values) == 0
+}
 
 // Mask replaces every known secret value in s with "***". It marks the byte
 // ranges of every secret occurrence over the ORIGINAL string in one pass, then
@@ -166,9 +221,12 @@ func (m *Masker) Mask(s string) string {
 	if m.Empty() {
 		return s
 	}
+	m.mu.RLock()
+	values := m.values
+	m.mu.RUnlock()
 	covered := make([]bool, len(s))
 	masked := false
-	for _, v := range m.values {
+	for _, v := range values {
 		for i := 0; ; {
 			j := strings.Index(s[i:], v)
 			if j < 0 {

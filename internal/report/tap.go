@@ -13,7 +13,7 @@ import (
 // `ok`/`not ok` line per scenario across every suite, numbered from 1; failures
 // and errors carry a YAML diagnostic block, and skips use the `# SKIP` directive.
 // Rendered by Render (FormatTAP).
-func writeTAP(w io.Writer, results []*engine.SuiteResult, loadFailures []LoadFailure, snapsUpdated int, emptySelection string) error {
+func writeTAP(w io.Writer, results []*engine.SuiteResult, allowFlaky bool, loadFailures []LoadFailure, snapsUpdated int, emptySelection string) error {
 	var b strings.Builder
 	total := len(loadFailures)
 	if emptySelection != "" {
@@ -59,13 +59,7 @@ func writeTAP(w io.Writer, results []*engine.SuiteResult, loadFailures []LoadFai
 			case engine.StatusSkipped:
 				fmt.Fprintf(&b, "ok %d - %s # SKIP %s\n", n, name, tapInline(sc.SkipReason))
 			case engine.StatusFlaky:
-				// A scenario that was unstable but green (a retry recovery or a
-				// partial --repeat) is green for the verdict, matching the exit
-				// code, console, gha, and junit. Emit a passing point so a TAP
-				// consumer agrees, and keep the instability visible in the
-				// diagnostic rather than hiding it.
-				fmt.Fprintf(&b, "ok %d - %s\n", n, name)
-				writeTAPDiagnostic(&b, flakyMessage(sc), detailText(sc))
+				writeTAPFlaky(&b, n, name, sc, allowFlaky)
 			case engine.StatusXFail:
 				// This is what TAP's TODO directive is for: a point that is
 				// allowed to fail because the work is known to be outstanding.
@@ -125,28 +119,63 @@ func writeTAP(w io.Writer, results []*engine.SuiteResult, loadFailures []LoadFai
 	return err
 }
 
+// writeTAPFlaky writes the point for a scenario that was unstable (a retry
+// recovery or a partial --repeat). It fails the run unless --allow-flaky
+// accepts it, so the point follows the exit code: ok only when accepted. The
+// instability stays in the diagnostic either way.
+func writeTAPFlaky(b *strings.Builder, n int, name string, sc *engine.ScenarioResult, allowFlaky bool) {
+	if allowFlaky {
+		fmt.Fprintf(b, "ok %d - %s\n", n, name)
+		writeTAPDiagnostic(b, flakyMessage(sc), detailText(sc))
+		return
+	}
+	fmt.Fprintf(b, "not ok %d - %s\n", n, name)
+	writeTAPDiagnostic(b, flakyMessage(sc)+flakyRejectedSuffix, detailText(sc))
+}
+
 // writeTAPDiagnostic emits the YAML block a TAP 13 consumer reads for a failed
-// point. The message and body are indented and any `...` terminator inside the
-// body is defanged so it cannot close the block early.
+// point. The message and body are indented one level deeper than the `---`
+// and `...` markers, so a `...` line inside the body cannot close the block.
 func writeTAPDiagnostic(b *strings.Builder, message, body string) {
 	b.WriteString("  ---\n")
 	// The message is a double-quoted YAML scalar, where `#` is an ordinary
 	// character — so flatten and fold control bytes, but do NOT apply tapInline's
 	// `#`→`\#` directive escaping (that is only for the bare ok/not-ok line).
 	// Running it here and then %q would inject a spurious backslash the consumer
-	// decodes back into the message.
-	fmt.Fprintf(b, "  message: %q\n", tapFlatten(message))
+	// decodes back into the message. Go's quoting escapes are all YAML
+	// double-quoted escapes too (\n, \t, \x, \u, \U).
+	fmt.Fprintf(b, "  message: %q\n", yamlSafe(tapFlatten(message)))
 	if body != "" {
-		b.WriteString("  data: |\n")
-		for _, line := range strings.Split(body, "\n") {
-			// The literal block is copied verbatim into the reader's YAML, so a
-			// raw control byte from captured output (an ANSI escape, a bell)
-			// would make the diagnostic unparseable. Tab survives; the rest
-			// becomes U+FFFD.
-			fmt.Fprintf(b, "    %s\n", sanitizeControlBytes(line))
+		body = yamlSafe(body)
+		if strings.ContainsAny(body, "\u2028\u2029") {
+			// A YAML 1.1 reader takes U+2028/U+2029 as line breaks, so inside a
+			// literal block they start an unindented line that ends the block.
+			// A double-quoted scalar carries them as \u escapes instead.
+			fmt.Fprintf(b, "  data: %q\n", body)
+		} else {
+			// The explicit indentation indicator (2, relative to `data:`) keeps
+			// a body whose first line starts with spaces from setting a deeper
+			// indentation that the next, shallower line would then break.
+			b.WriteString("  data: |2\n")
+			for _, line := range strings.Split(body, "\n") {
+				fmt.Fprintf(b, "    %s\n", line)
+			}
 		}
 	}
 	b.WriteString("  ...\n")
+}
+
+// yamlSafe makes text safe to place in a YAML scalar. A raw control byte from
+// captured output (an ANSI escape, a bell) and the noncharacters U+FFFE and
+// U+FFFF are outside YAML's printable set and make the whole diagnostic
+// unparseable; they become U+FFFD. Tab and newline survive.
+func yamlSafe(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == 0xFFFE || r == 0xFFFF {
+			return '\uFFFD'
+		}
+		return r
+	}, sanitizeControlBytes(s))
 }
 
 // tapDescription builds a test point description, escaping the `#` that would

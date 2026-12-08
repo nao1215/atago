@@ -2,7 +2,10 @@ package assert
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
+
+	"github.com/ohler55/ojg/jp"
 
 	"github.com/nao1215/atago/internal/plural"
 	"github.com/nao1215/atago/internal/runner/mock"
@@ -23,6 +26,13 @@ func checkMock(m *spec.MockAssert, env Env) *CheckResult {
 	if !ok {
 		return &CheckResult{Desc: desc, Hint: fmt.Sprintf("no mock server named %q is running", m.Name)}
 	}
+	// A predicate that cannot be evaluated is a broken spec, not a request
+	// that does not match. Filtering with it excluded every request, so
+	// count: 0 passed whatever the CLI sent. Checked before filtering, so it
+	// fails with no request recorded too.
+	if problem := mockWhereProblem(m.Where); problem != "" {
+		return &CheckResult{Desc: desc, Hint: "the where filter cannot be evaluated: " + problem}
+	}
 
 	var matched []mock.Record
 	selected := make([]bool, len(records))
@@ -32,6 +42,11 @@ func checkMock(m *spec.MockAssert, env Env) *CheckResult {
 		}
 		if m.Method != "" && !strings.EqualFold(r.Method, m.Method) {
 			continue
+		}
+		// A body filter over a partial capture cannot say whether the request
+		// matches: the part it would match on may be the part not recorded.
+		if m.Where != nil && m.Where.Body != nil && r.BodyIncomplete != "" {
+			return incompleteBodyCheck(desc, fmt.Sprintf("request %d", i+1), r, "the where body filter cannot decide whether it matches")
 		}
 		if m.Where != nil && !mockWhereHolds(m.Where, r, env) {
 			continue
@@ -91,6 +106,55 @@ func mockWhereHolds(w *spec.MockWhere, r mock.Record, env Env) bool {
 	return true
 }
 
+// mockWhereProblem returns why a `where` filter cannot be evaluated — an
+// invalid regexp or JSONPath, which the loader cannot see when the text comes
+// from ${name} expansion — or "" when every matcher in it is well formed.
+func mockWhereProblem(w *spec.MockWhere) string {
+	if w == nil {
+		return ""
+	}
+	for _, hm := range []struct {
+		label string
+		m     *spec.HeaderMatch
+	}{{"header", w.Header}, {"query", w.Query}} {
+		if hm.m != nil && hm.m.Matches != nil {
+			if _, err := regexp.Compile(*hm.m.Matches); err != nil {
+				return fmt.Sprintf("%s %s matches: invalid regexp %q: %v", hm.label, hm.m.Name, *hm.m.Matches, err)
+			}
+		}
+	}
+	b := w.Body
+	if b == nil {
+		return ""
+	}
+	for _, re := range []struct {
+		key string
+		v   *string
+	}{{"matches", b.Matches}, {"not_matches", b.NotMatches}} {
+		if re.v != nil {
+			if _, err := regexp.Compile(*re.v); err != nil {
+				return fmt.Sprintf("body %s: invalid regexp %q: %v", re.key, *re.v, err)
+			}
+		}
+	}
+	for _, checks := range []struct {
+		key  string
+		list spec.JSONChecks
+	}{{"json", b.JSON}, {"yaml", b.YAML}} {
+		for _, j := range checks.list {
+			if _, err := jp.ParseString(j.Path); err != nil {
+				return fmt.Sprintf("body %s path %q is not a valid JSON path: %v", checks.key, j.Path, err)
+			}
+			if j.Matches != nil {
+				if _, err := regexp.Compile(*j.Matches); err != nil {
+					return fmt.Sprintf("body %s matches: invalid regexp %q: %v", checks.key, *j.Matches, err)
+				}
+			}
+		}
+	}
+	return ""
+}
+
 // mockCountHolds reports whether n matching requests satisfy the count bounds.
 func mockCountHolds(m *spec.MockAssert, n int) bool {
 	if m.Count != nil && n != *m.Count {
@@ -144,11 +208,27 @@ func checkMockRequestMatchers(m *spec.MockAssert, desc string, matched []mock.Re
 		}
 	}
 	if m.Body != nil {
+		if last.BodyIncomplete != "" {
+			return incompleteBodyCheck(desc, "the last matching request", last, "the body matchers cannot judge it")
+		}
 		if cr := checkStream("mock request body", m.Body, last.Body, true, env); !cr.OK {
 			return cr
 		}
 	}
 	return nil
+}
+
+// incompleteBodyCheck fails a body check on a request whose body was not
+// recorded whole. Judging the prefix would pass not_contains and equals-style
+// checks on bytes the request never ended with, and exclude it from a where
+// filter it matches.
+func incompleteBodyCheck(desc, which string, r mock.Record, consequence string) *CheckResult {
+	return &CheckResult{
+		Desc:     desc,
+		Expected: "the complete request body",
+		Actual:   fmt.Sprintf("%s %s with %d recorded body bytes", r.Method, r.Path, len(r.Body)),
+		Hint:     fmt.Sprintf("%s: %s; %s", which, r.BodyIncomplete, consequence),
+	}
 }
 
 // mockFilterLabel names the path/method filter, and which `where` matchers

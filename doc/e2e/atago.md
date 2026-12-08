@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 808 scenarios
+100 suites · 817 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -336,8 +336,9 @@ Tags: `slow` (1)
   - [fixture.mtime pins the modification time](#scenario-fixturemtime-pins-the-modification-time)
   - [only.env skips when the variable is unset](#scenario-onlyenv-skips-when-the-variable-is-unset)
   - [skip.env runs when the variable is unset](#scenario-skipenv-runs-when-the-variable-is-unset)
-- [atago self-hosting / flaky tooling (--repeat, --retry-failed)](#atago-self-hosting--flaky-tooling---repeat---retry-failed) — 4 scenarios
+- [atago self-hosting / flaky tooling (--repeat, --retry-failed)](#atago-self-hosting--flaky-tooling---repeat---retry-failed) — 5 scenarios
   - [retry-failed recovers a flaky scenario and reports it loudly](#scenario-retry-failed-recovers-a-flaky-scenario-and-reports-it-loudly)
+  - [machine reports fail a flaky scenario unless --allow-flaky accepts it](#scenario-machine-reports-fail-a-flaky-scenario-unless---allow-flaky-accepts-it)
   - [repeat surfaces flakiness that a single run would miss](#scenario-repeat-surfaces-flakiness-that-a-single-run-would-miss)
   - [a gated-out scenario reports no repeat rate](#scenario-a-gated-out-scenario-reports-no-repeat-rate)
   - [repeat and retry-failed are mutually exclusive](#scenario-repeat-and-retry-failed-are-mutually-exclusive)
@@ -411,7 +412,7 @@ Tags: `slow` (1)
   - [a json list fails the inner spec when one listed path mismatches](#scenario-a-json-list-fails-the-inner-spec-when-one-listed-path-mismatches)
   - [a stdout json list against a JSON-producing command](#scenario-a-stdout-json-list-against-a-json-producing-command)
   - [a yaml list asserts several paths on one document](#scenario-a-yaml-list-asserts-several-paths-on-one-document)
-- [atago self-hosting / json matcher boundary values](#atago-self-hosting--json-matcher-boundary-values) — 22 scenarios
+- [atago self-hosting / json matcher boundary values](#atago-self-hosting--json-matcher-boundary-values) — 25 scenarios
   - [an array element is addressable by index](#scenario-an-array-element-is-addressable-by-index)
   - [a top-level array reports its length](#scenario-a-top-level-array-reports-its-length)
   - [an empty array has length zero](#scenario-an-empty-array-has-length-zero)
@@ -434,6 +435,9 @@ Tags: `slow` (1)
   - [exists false passes on an absent path and exists true accepts null](#scenario-exists-false-passes-on-an-absent-path-and-exists-true-accepts-null)
   - [exists false fails and shows the value the path selected](#scenario-exists-false-fails-and-shows-the-value-the-path-selected)
   - [exists cannot be combined with a value matcher](#scenario-exists-cannot-be-combined-with-a-value-matcher)
+  - [a NaN bound is refused when the spec loads](#scenario-a-nan-bound-is-refused-when-the-spec-loads)
+  - [an observed NaN string fails a numeric bound](#scenario-an-observed-nan-string-fails-a-numeric-bound)
+  - [a bound beyond 2^53 compares with its own digits](#scenario-a-bound-beyond-253-compares-with-its-own-digits)
 - [atago self-hosting / hints for look-alike keys and relative paths](#atago-self-hosting--hints-for-look-alike-keys-and-relative-paths) — 3 scenarios
   - [a key from another block is refused with the name this block takes](#scenario-a-key-from-another-block-is-refused-with-the-name-this-block-takes)
   - [a workdir path that names a file beside the spec says how to copy it in](#scenario-a-workdir-path-that-names-a-file-beside-the-spec-says-how-to-copy-it-in)
@@ -519,11 +523,13 @@ Tags: `slow` (1)
   - [an empty matrix row list is a load-time error](#scenario-an-empty-matrix-row-list-is-a-load-time-error)
   - [rows that expand to the same name are rejected as duplicates](#scenario-rows-that-expand-to-the-same-name-are-rejected-as-duplicates)
   - [a row that leaves a referenced name unbound is a load-time error](#scenario-a-row-that-leaves-a-referenced-name-unbound-is-a-load-time-error)
-- [atago self-hosting / mock http server (offline API-client testing)](#atago-self-hosting--mock-http-server-offline-api-client-testing) — 9 scenarios
+- [atago self-hosting / mock http server (offline API-client testing)](#atago-self-hosting--mock-http-server-offline-api-client-testing) — 11 scenarios
   - [count, header, and body-json asserts pass against a real client](#scenario-count-header-and-body-json-asserts-pass-against-a-real-client)
   - [a route payload can name its own server](#scenario-a-route-payload-can-name-its-own-server)
   - [a query matcher checks the parameters the client sent](#scenario-a-query-matcher-checks-the-parameters-the-client-sent)
   - [where filters which requests count and min/max bound them](#scenario-where-filters-which-requests-count-and-minmax-bound-them)
+  - [an invalid where filter fails instead of matching nothing](#scenario-an-invalid-where-filter-fails-instead-of-matching-nothing)
+  - [a body check on a body larger than the capture limit fails](#scenario-a-body-check-on-a-body-larger-than-the-capture-limit-fails)
   - [a failing where count marks the requests that matched](#scenario-a-failing-where-count-marks-the-requests-that-matched)
   - [contradictory mock count bounds are load-time errors](#scenario-contradictory-mock-count-bounds-are-load-time-errors)
   - [a failing count summarizes the recorded requests](#scenario-a-failing-count-summarizes-the-recorded-requests)
@@ -641,7 +647,7 @@ Tags: `slow` (1)
   - [a recorded secret placeholder replays green with the env set and is guarded when unset](#scenario-a-recorded-secret-placeholder-replays-green-with-the-env-set-and-is-guarded-when-unset)
   - [a raw-mode (TUI) keystroke is recorded literally, not as a secret](#scenario-a-raw-mode-tui-keystroke-is-recorded-literally-not-as-a-secret)
   - [record --pty of a never-exiting program times out instead of hanging](#scenario-record---pty-of-a-never-exiting-program-times-out-instead-of-hanging)
-- [atago self-hosting / report formats agree on outcomes](#atago-self-hosting--report-formats-agree-on-outcomes) — 11 scenarios
+- [atago self-hosting / report formats agree on outcomes](#atago-self-hosting--report-formats-agree-on-outcomes) — 12 scenarios
   - [json report carries per-scenario verdicts and a failures array](#scenario-json-report-carries-per-scenario-verdicts-and-a-failures-array)
   - [junit report tallies tests, failures, skipped, and errors](#scenario-junit-report-tallies-tests-failures-skipped-and-errors)
   - [tap report emits the plan, a not ok line, and a SKIP directive](#scenario-tap-report-emits-the-plan-a-not-ok-line-and-a-skip-directive)
@@ -653,6 +659,7 @@ Tags: `slow` (1)
   - [an errored step is counted as an error, not a failure, across formats](#scenario-an-errored-step-is-counted-as-an-error-not-a-failure-across-formats)
   - [a failed teardown surfaces in junit, tap, and gha without changing the verdict](#scenario-a-failed-teardown-surfaces-in-junit-tap-and-gha-without-changing-the-verdict)
   - [a snapshot rewrite is reported by the console and every machine format](#scenario-a-snapshot-rewrite-is-reported-by-the-console-and-every-machine-format)
+  - [tap diagnostics stay valid YAML for awkward captured output](#scenario-tap-diagnostics-stay-valid-yaml-for-awkward-captured-output)
 - [atago self-hosting / reports](#atago-self-hosting--reports) — 11 scenarios
   - [JUnit report is XML with a testsuite and testcase](#scenario-junit-report-is-xml-with-a-testsuite-and-testcase)
   - [GitHub Actions annotations are emitted on failure](#scenario-github-actions-annotations-are-emitted-on-failure)
@@ -719,11 +726,12 @@ Tags: `slow` (1)
   - [kitty placeholders count in live waits and final regions](#scenario-kitty-placeholders-count-in-live-waits-and-final-regions)
   - [a kitty placeholder copy cannot satisfy another blocks minimum](#scenario-a-kitty-placeholder-copy-cannot-satisfy-another-blocks-minimum)
   - [max_count catches a block that draws its picture twice](#scenario-max_count-catches-a-block-that-draws-its-picture-twice)
-- [atago self-hosting / security](#atago-self-hosting--security) — 10 scenarios
+- [atago self-hosting / security](#atago-self-hosting--security) — 11 scenarios
   - [retry keeps a security violation from an earlier attempt](#scenario-retry-keeps-a-security-violation-from-an-earlier-attempt)
   - [repeat keeps a security violation from a later iteration](#scenario-repeat-keeps-a-security-violation-from-a-later-iteration)
   - [security denial in teardown is a failing report](#scenario-security-denial-in-teardown-is-a-failing-report)
   - [declared secrets are masked in failure output](#scenario-declared-secrets-are-masked-in-failure-output)
+  - [a secret supplied through a captured value is masked](#scenario-a-secret-supplied-through-a-captured-value-is-masked)
   - [a file assertion path may not escape the scenario workdir](#scenario-a-file-assertion-path-may-not-escape-the-scenario-workdir)
   - [a file assertion may not read through a symlinked directory](#scenario-a-file-assertion-may-not-read-through-a-symlinked-directory)
   - [a redirect may not write through a symlinked directory](#scenario-a-redirect-may-not-write-through-a-symlinked-directory)
@@ -860,9 +868,10 @@ Tags: `slow` (1)
   - [an env value nothing defines is refused instead of leaking](#scenario-an-env-value-nothing-defines-is-refused-instead-of-leaking)
   - [an unset host variable in suite env stays literal, as documented](#scenario-an-unset-host-variable-in-suite-env-stays-literal-as-documented)
   - [an escaped reference stays literal on purpose](#scenario-an-escaped-reference-stays-literal-on-purpose)
-- [atago self-hosting / suite setup](#atago-self-hosting--suite-setup) — 4 scenarios
+- [atago self-hosting / suite setup](#atago-self-hosting--suite-setup) — 5 scenarios
   - [setup runs once, shares stores and env, and teardown always runs](#scenario-setup-runs-once-shares-stores-and-env-and-teardown-always-runs)
   - [a failing setup errors every scenario and none runs (exit 4)](#scenario-a-failing-setup-errors-every-scenario-and-none-runs-exit-4)
+  - [a setup command killed by its timeout fails setup (exit 4)](#scenario-a-setup-command-killed-by-its-timeout-fails-setup-exit-4)
   - [a suite service starts once and its store reaches every scenario](#scenario-a-suite-service-starts-once-and-its-store-reaches-every-scenario)
   - [a failing suite teardown is loud but does not flip the verdict](#scenario-a-failing-suite-teardown-is-loud-but-does-not-flip-the-verdict)
 - [atago self-hosting / terminal_images](#atago-self-hosting--terminal_images) — 3 scenarios
@@ -8176,6 +8185,55 @@ ${atago} run --retry-failed 1 --report json flaky.atago.yaml
   - exit code is `1`
   - stdout contains `"status": "flaky"`, `"attempts": 2`
 
+### Scenario: machine reports fail a flaky scenario unless --allow-flaky accepts it
+_skipped on Windows_
+#### Given
+- Fixture file `flaky.atago.yaml` is created.
+
+#### Inputs
+_Fixture `flaky.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: flaky once
+    steps:
+      - run:
+          shell: true
+          command: "if [ -f '${workdir}/seen.txt' ]; then echo recovered; else touch '${workdir}/seen.txt'; exit 1; fi"
+      - assert:
+          exit_code: 0
+```
+#### When
+```shell
+${atago} run --retry-failed 1 --report junit flaky.atago.yaml
+rm -f seen.txt
+${atago} run --retry-failed 1 --report tap flaky.atago.yaml
+rm -f seen.txt
+${atago} run --retry-failed 1 --report gha flaky.atago.yaml
+rm -f seen.txt
+${atago} run --retry-failed 1 --allow-flaky --report junit flaky.atago.yaml
+rm -f seen.txt
+${atago} run --retry-failed 1 --allow-flaky --report tap flaky.atago.yaml
+```
+#### Then
+- after `${atago} run --retry-failed 1 --report junit flaky.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `failures="1"`, `<failure message="flaky: passed after 2 attempts`, does not contain `<flakyFailure`
+- after `${atago} run --retry-failed 1 --report tap flaky.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `not ok 1 - inner / flaky once`
+- after `${atago} run --retry-failed 1 --report gha flaky.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `::error title=inner / flaky once::flaky: passed after 2 attempts`
+- after `${atago} run --retry-failed 1 --allow-flaky --report junit flaky.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `failures="0"`, `<flakyFailure`
+- after `${atago} run --retry-failed 1 --allow-flaky --report tap flaky.atago.yaml`:
+  - exit code is `0`
+  - stdout contains `ok 1 - inner / flaky once`, does not contain `not ok`
+
 ### Scenario: repeat surfaces flakiness that a single run would miss
 _skipped on Windows_
 #### Given
@@ -10050,6 +10108,79 @@ ${atago} run both.atago.yaml
 #### Then
 - exit code is `2`
 - stderr contains `must set exactly one of equals/matches/length/gt/gte/lt/lte/exists`
+
+### Scenario: a NaN bound is refused when the spec loads
+#### Given
+- Fixture file `nanbound.atago.yaml` is created.
+
+#### Inputs
+_Fixture `nanbound.atago.yaml`:_
+```text
+version: "1"
+suite: {name: nanbound}
+scenarios:
+  - name: compares with NaN
+    steps:
+      - run: {shell: true, command: 'printf ''{"n":1}'''}
+      - assert: {stdout: {json: {path: "$.n", gte: .nan}}}
+```
+#### When
+```shell
+${atago} run nanbound.atago.yaml
+```
+#### Then
+- exit code is `2`
+- stderr contains `gte must be a finite number`
+
+### Scenario: an observed NaN string fails a numeric bound
+#### Given
+- Fixture file `nanvalue.atago.yaml` is created.
+
+#### Inputs
+_Fixture `nanvalue.atago.yaml`:_
+```text
+version: "1"
+suite: {name: nanvalue}
+scenarios:
+  - name: NaN is not between -1 and 1
+    steps:
+      - run: {shell: true, command: 'printf ''{"n":"NaN"}'''}
+      - assert: {stdout: {json: {path: "$.n", gte: -1, lte: 1}}}
+```
+#### When
+```shell
+${atago} run nanvalue.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `is not numeric`
+
+### Scenario: a bound beyond 2^53 compares with its own digits
+#### Given
+- Fixture file `bigbound.atago.yaml` is created.
+
+#### Inputs
+_Fixture `bigbound.atago.yaml`:_
+```text
+version: "1"
+suite: {name: bigbound}
+scenarios:
+  - name: one below the bound
+    steps:
+      - run: {shell: true, command: 'printf ''{"n":9007199254740992}'''}
+      - assert: {stdout: {json: {path: "$.n", gte: 9007199254740993}}}
+  - name: the bound itself
+    steps:
+      - run: {shell: true, command: 'printf ''{"n":9007199254740993}'''}
+      - assert: {stdout: {json: {path: "$.n", gte: 9007199254740993}}}
+```
+#### When
+```shell
+${atago} run bigbound.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `1 passed, 1 failed`, `is not gte 9007199254740993`
 
 ## atago self-hosting / hints for look-alike keys and relative paths
 Source: `test/e2e/atago/key_hints.atago.yaml`
@@ -11939,6 +12070,99 @@ ${atago} run client.atago.yaml
 - mock `api` received `/api/notes/show` where query via exactly 2 time(s)
 - mock `api` received `/api/notes/show` between 2 and 4 times
 - mock `api` received `/api/notes/show` where body exactly 0 time(s)
+
+### Scenario: an invalid where filter fails instead of matching nothing
+#### Given
+- Fixture file `literal.atago.yaml` is created.
+- Fixture file `expanded.atago.yaml` is created.
+
+#### Inputs
+_Fixture `literal.atago.yaml`:_
+```text
+version: "1"
+suite: {name: literal}
+scenarios:
+  - name: bad path
+    mock_servers:
+      - name: api
+        routes:
+          - { method: POST, path: /x, json: { ok: true } }
+    steps:
+      - assert:
+          mock:
+            name: api
+            count: 0
+            where: { body: { json: { path: "$[", equals: 7 } } }
+```
+_Fixture `expanded.atago.yaml`:_
+```text
+version: "1"
+suite: {name: expanded}
+runners:
+  api: {type: http, base_url: "${api.url}"}
+scenarios:
+  - name: bad path from a variable
+    mock_servers:
+      - name: api
+        routes:
+          - { method: POST, path: /x, json: { ok: true } }
+    steps:
+      - run: {shell: true, command: "printf '['"}
+      - store: {name: brk, from: {stdout: {trim: true}}}
+      - http: { runner: api, method: POST, path: /x, json: { id: 7 } }
+      - assert:
+          mock:
+            name: api
+            count: 0
+            where: { body: { json: { path: "$.id${brk}", equals: 7 } } }
+```
+#### When
+```shell
+${atago} run literal.atago.yaml
+${atago} run expanded.atago.yaml
+```
+#### Then
+- after `${atago} run literal.atago.yaml`:
+  - exit code is `2`
+  - stderr contains `path "$[" is not a valid JSON path`
+- after `${atago} run expanded.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `the where filter cannot be evaluated`
+
+### Scenario: a body check on a body larger than the capture limit fails
+_skipped on Windows_
+#### Given
+- Fixture file `big.atago.yaml` is created.
+
+#### Inputs
+_Fixture `big.atago.yaml`:_
+```text
+version: "1"
+suite: {name: big}
+runners:
+  api: {type: http, base_url: "${api.url}"}
+scenarios:
+  - name: marker past 8 MiB
+    mock_servers:
+      - name: api
+        routes:
+          - { method: POST, path: /upload, status: 204 }
+    steps:
+      - run: {shell: true, command: "head -c 8388608 /dev/zero | tr '\\0' a > big.txt && printf FORBIDDEN >> big.txt"}
+      - http: { runner: api, method: POST, path: /upload, body_file: big.txt }
+      - assert:
+          mock:
+            name: api
+            path: /upload
+            body: { not_contains: FORBIDDEN }
+```
+#### When
+```shell
+${atago} run big.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `larger than the 8 MiB atago keeps of a request body`
 
 ### Scenario: a failing where count marks the requests that matched
 #### Given
@@ -14643,6 +14867,34 @@ ${atago} run --ci snap.atago.yaml
   - exit code is `0`
   - stdout does not contain `snapshot updated`
 
+### Scenario: tap diagnostics stay valid YAML for awkward captured output
+_skipped on Windows_
+#### Given
+- Fixture file `odd.atago.yaml` is created.
+
+#### Inputs
+_Fixture `odd.atago.yaml`:_
+```text
+version: "1"
+suite: {name: odd}
+scenarios:
+  - name: noncharacter
+    steps:
+      - run: {shell: true, command: "printf 'a\\357\\277\\276b'"}
+      - assert: {stdout: {equals: x}}
+  - name: line separator
+    steps:
+      - run: {shell: true, command: "printf 'c\\342\\200\\250d'"}
+      - assert: {stdout: {equals: x}}
+```
+#### When
+```shell
+${atago} run --report tap odd.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `data: |2`, `Actual: a�b`, `data: "Step:`, `c\u2028d`, does not contain `￾`, ` `
+
 ## atago self-hosting / reports
 Source: `test/e2e/atago/reports.atago.yaml`
 ### Scenario: JUnit report is XML with a testsuite and testcase
@@ -16496,6 +16748,42 @@ ${atago} run sec.atago.yaml
 #### Then
 - exit code is `1`
 - stdout contains `token=***`
+
+### Scenario: a secret supplied through a captured value is masked
+_skipped on Windows_
+#### Given
+- Fixture file `captured.atago.yaml` is created.
+
+#### Inputs
+_Fixture `captured.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+secrets:
+  - DEMO_TOKEN
+scenarios:
+  - name: leaky
+    steps:
+      - run: {shell: true, command: echo issued-c4pt-9z8y7x}
+      - store:
+          name: issued
+          from: {stdout: {matches: "c4pt-[a-z0-9]+"}}
+      - run:
+          shell: true
+          command: echo "token=$DEMO_TOKEN"
+          env: {DEMO_TOKEN: "${issued}"}
+      - assert:
+          stdout:
+            contains: NOPE
+```
+#### When
+```shell
+${atago} run captured.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `token=***`, does not contain `token=c4pt-9z8y7x`
 
 ### Scenario: a file assertion path may not escape the scenario workdir
 #### Given
@@ -19646,6 +19934,32 @@ ${atago} run bad.atago.yaml
 - exit code is `4`
 - stdout contains `suite setup`, `0 passed`, `2 errored`
 - stdout does not contain `unreached`
+
+### Scenario: a setup command killed by its timeout fails setup (exit 4)
+_skipped on Windows_
+#### Given
+- Fixture file `hang.atago.yaml` is created.
+
+#### Inputs
+_Fixture `hang.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+  setup:
+    - run: {shell: true, command: sleep 5, timeout: 200ms}
+scenarios:
+  - name: needs setup
+    steps:
+      - run: {shell: true, command: echo unreached}
+```
+#### When
+```shell
+${atago} run hang.atago.yaml
+```
+#### Then
+- exit code is `4`
+- stdout contains `suite setup`, `timed out`, `1 errored`, does not contain `unreached`
 
 ### Scenario: a suite service starts once and its store reaches every scenario
 _skipped on Windows_

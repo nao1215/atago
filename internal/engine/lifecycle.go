@@ -168,7 +168,9 @@ func (x *scenarioRun) needsServiceStore(fx *spec.Fixture) bool {
 // become ready, preserving the failed service's log as a durable artifact (#51).
 func (x *scenarioRun) startServices(ctx context.Context) bool {
 	for i := range x.sc.Services {
-		proc, captured, err := servicerunner.Start(ctx, expandService(x.st, x.scEnv, &x.sc.Services[i]), x.workdir)
+		svc := expandService(x.st, x.scEnv, &x.sc.Services[i])
+		x.masker.AddFromEnv(svc.Env)
+		proc, captured, err := servicerunner.Start(ctx, svc, x.workdir)
 		if err != nil {
 			x.out.Status = StatusError
 			// Preserve the failed service's log (and any peers already started) as a

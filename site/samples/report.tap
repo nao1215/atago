@@ -4,7 +4,7 @@ ok 1 - demo / echo greets the world
 not ok 2 - demo / detects a wrong greeting
   ---
   message: "assert stdout contains \"Alice\""
-  data: |
+  data: |2
     Step: assert stdout contains "Alice"
     Expected: stdout contains "Alice"
     Actual: Bob

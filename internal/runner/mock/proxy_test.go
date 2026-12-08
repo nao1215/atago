@@ -237,3 +237,45 @@ func TestProxyPreservesUpgrade(t *testing.T) {
 		t.Fatalf("records=%+v", records)
 	}
 }
+
+// TestRecordsSayWhetherTheBodyIsComplete pins BodyIncomplete (S4) for both
+// recording paths: a body within the limit, or none at all, is complete; one
+// over the limit is capped; a proxied body the upstream never read is not.
+func TestRecordsSayWhetherTheBodyIsComplete(t *testing.T) {
+	t.Parallel()
+	big := bytes.Repeat([]byte("a"), maxRecordedBody+1)
+	routes := startTest(t, &spec.MockServer{Name: "r", Routes: []spec.MockRoute{{Method: "POST", Path: "/p"}, {Method: "GET", Path: "/p"}}}, t.TempDir())
+	do(t, http.MethodPost, routes.URL()+"/p", strings.NewReader("small"))
+	do(t, http.MethodPost, routes.URL()+"/p", bytes.NewReader(big))
+	do(t, http.MethodGet, routes.URL()+"/p", nil)
+	got := routes.Records()
+	if len(got) != 3 || got[0].BodyIncomplete != "" || got[1].BodyIncomplete != bodyCapped || got[2].BodyIncomplete != "" {
+		t.Fatalf("routes records = %+v", incompleteReasons(got))
+	}
+
+	ignoring := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/read" {
+			_, _ = io.Copy(io.Discard, r.Body)
+		}
+	}))
+	defer ignoring.Close()
+	proxy := startTest(t, &spec.MockServer{Name: "p", Upstream: ignoring.URL}, t.TempDir())
+	if err := proxy.ResolveUpstream(func(s string) string { return s }); err != nil {
+		t.Fatal(err)
+	}
+	do(t, http.MethodPost, proxy.URL()+"/read", strings.NewReader("small"))
+	do(t, http.MethodPost, proxy.URL()+"/read", bytes.NewReader(big))
+	do(t, http.MethodGet, proxy.URL()+"/read", nil)
+	got = proxy.Records()
+	if len(got) != 3 || got[0].BodyIncomplete != "" || got[1].BodyIncomplete != bodyCapped || got[2].BodyIncomplete != "" {
+		t.Fatalf("proxy records = %+v", incompleteReasons(got))
+	}
+}
+
+func incompleteReasons(recs []Record) []string {
+	out := make([]string, len(recs))
+	for i, r := range recs {
+		out[i] = fmt.Sprintf("%s %d bytes: %q", r.Method, len(r.Body), r.BodyIncomplete)
+	}
+	return out
+}

@@ -82,6 +82,10 @@ var regexpSurfaces = map[string]regexpSurface{
 		field:  "assert header / mock query matches at check time",
 		reason: "validated at load by validateRegexp",
 	},
+	"assert.mockWhereProblem": {
+		field:  "mock where header/query/body matches at check time",
+		reason: "only checks that the expanded pattern compiles, so a broken filter fails instead of excluding every request; the patterns themselves are validated at load by validateRegexp",
+	},
 	"assert.jsonMatches": {
 		field:  "assert json/yaml matches at check time",
 		reason: "validated at load by validateRegexp",

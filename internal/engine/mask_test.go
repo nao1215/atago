@@ -419,3 +419,93 @@ scenarios:
 		}
 	}
 }
+
+// TestEngine_MasksSecretsSuppliedThroughExpansion is the R13 regression: a
+// secret-named env var whose value comes from ${name} expansion (a captured
+// token) reached the command as the real value, while the masker had only
+// collected the literal "${captured}" from the spec. Output, checks, service
+// logs, and pty transcripts then carried the token verbatim. Every path that
+// hands a secret-named env var to a process must register the resolved value.
+func TestEngine_MasksSecretsSuppliedThroughExpansion(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX shell")
+	}
+	t.Parallel()
+	const secret = "tok-captured-4f2a9c71"
+	src := `
+version: "1"
+suite:
+  name: s
+  setup:
+    - run: {shell: true, command: echo suite-` + secret + `}
+    - store: {name: suite_captured, from: {stdout: {matches: "suite-tok-[a-z0-9-]+"}}}
+    - run:
+        shell: true
+        command: echo "setup saw $API_TOKEN"
+        env: {API_TOKEN: "${suite_captured}"}
+secrets:
+  - API_TOKEN
+scenarios:
+  - name: run step
+    steps:
+      - run: {shell: true, command: echo ` + secret + `}
+      - store: {name: captured, from: {stdout: {matches: "tok-[a-z0-9-]+"}}}
+      - run:
+          shell: true
+          command: echo "the token is $API_TOKEN"
+          env: {API_TOKEN: "${captured}"}
+      - assert:
+          stdout: {equals: this-will-not-match}
+  - name: scenario env
+    env: {API_TOKEN: "${captured2}"}
+    steps:
+      - run: {shell: true, command: echo env-` + secret + `}
+      - store: {name: captured2, from: {stdout: {matches: "env-tok-[a-z0-9-]+"}}}
+      - run: {shell: true, command: echo "scenario env $API_TOKEN"}
+      - assert:
+          stdout: {equals: this-will-not-match}
+`
+	s, err := loader.LoadBytes("t.atago.yaml", []byte(src))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	res := New().Run(context.Background(), s, "t.atago.yaml")
+	var blobs []string
+	collect := func(steps []StepResult) {
+		for _, sr := range steps {
+			blobs = append(blobs, sr.ErrMsg)
+			if sr.Run != nil {
+				blobs = append(blobs, string(sr.Run.Stdout), string(sr.Run.Stderr), sr.Run.Command)
+			}
+			for _, cr := range sr.Checks {
+				blobs = append(blobs, cr.Desc, cr.Expected, cr.Actual, cr.Hint)
+			}
+		}
+	}
+	collect(res.Setup)
+	for _, sc := range res.Scenarios {
+		// Only the steps after the store expose the value through API_TOKEN;
+		// the step that printed the raw token is the source, not a leak via a
+		// secret-named variable, so skip it.
+		if len(sc.Steps) > 2 {
+			collect(sc.Steps[2:])
+		}
+	}
+	if len(res.Setup) > 2 {
+		blobs = append(blobs, string(res.Setup[2].Run.Stdout))
+	}
+	sawSetup := false
+	for _, b := range blobs {
+		if strings.Contains(b, "setup saw") {
+			sawSetup = true
+		}
+		for _, v := range []string{secret, "suite-" + secret, "env-" + secret} {
+			if strings.Contains(b, "saw "+v) || strings.Contains(b, "is "+v) || strings.Contains(b, "env "+v) {
+				t.Errorf("a secret supplied through expansion leaked: %q", b)
+			}
+		}
+	}
+	if !sawSetup {
+		t.Fatalf("setup output not recorded; setup=%+v", res.Setup)
+	}
+}

@@ -3,6 +3,8 @@ package spec
 import (
 	"errors"
 	"fmt"
+	"math"
+	"math/big"
 	"strconv"
 	"strings"
 
@@ -565,6 +567,33 @@ type JSONAssert struct {
 	// HasEquals so a spec built in Go — a test, a generator — needs no extra
 	// bookkeeping.
 	EqualsSet bool `yaml:"-"`
+
+	// boundText holds each bound as the spec wrote it (gt, gte, lt, lte), set by
+	// UnmarshalYAML. The float64 fields cannot hold 9007199254740993 or keep 0.1
+	// exact, so the comparison reads the digits from here (see JSONBound.Rat).
+	// Empty for a check built in Go, which then compares by the float.
+	boundText [4]string
+}
+
+// boundKeys are the bound keys in boundText order.
+var boundKeys = [4]string{"gt", "gte", "lt", "lte"}
+
+// boundValue is what MarshalYAML writes for bound i: the authored integer
+// when it is one a float64 cannot hold exactly, so a written spec reads back
+// with the same digits; the float otherwise, whose shortest form already
+// reads back as itself.
+func (j *JSONAssert) boundValue(i int, v float64) any {
+	text := j.boundText[i]
+	if f, err := strconv.ParseFloat(text, 64); err != nil || f != v {
+		return v
+	}
+	if n, err := strconv.ParseInt(text, 10, 64); err == nil {
+		return n
+	}
+	if n, err := strconv.ParseUint(text, 10, 64); err == nil {
+		return n
+	}
+	return v
 }
 
 // HasEquals reports whether the check sets an `equals` matcher. A non-nil value
@@ -593,6 +622,11 @@ func (j *JSONAssert) UnmarshalYAML(node *yaml.Node) error {
 			if pair.Key.Value == "equals" {
 				j.EqualsSet = true
 			}
+			for i, k := range boundKeys {
+				if pair.Key.Value == k && pair.Value != nil && pair.Value.Kind == yaml.ScalarNode {
+					j.boundText[i] = strings.TrimSpace(pair.Value.Value)
+				}
+			}
 		}
 	}
 	return nil
@@ -614,17 +648,10 @@ func (j JSONAssert) MarshalYAML() (any, error) {
 	if j.Length != nil {
 		out = append(out, yaml.MapItem{Key: "length", Value: *j.Length})
 	}
-	if j.Gt != nil {
-		out = append(out, yaml.MapItem{Key: "gt", Value: *j.Gt})
-	}
-	if j.Gte != nil {
-		out = append(out, yaml.MapItem{Key: "gte", Value: *j.Gte})
-	}
-	if j.Lt != nil {
-		out = append(out, yaml.MapItem{Key: "lt", Value: *j.Lt})
-	}
-	if j.Lte != nil {
-		out = append(out, yaml.MapItem{Key: "lte", Value: *j.Lte})
+	for i, v := range []*float64{j.Gt, j.Gte, j.Lt, j.Lte} {
+		if v != nil {
+			out = append(out, yaml.MapItem{Key: boundKeys[i], Value: j.boundValue(i, *v)})
+		}
 	}
 	if j.Exists != nil {
 		out = append(out, yaml.MapItem{Key: "exists", Value: *j.Exists})
@@ -829,6 +856,37 @@ type JSONBound struct {
 	// Symbol is the operator as it is displayed: >, >=, <, or <=.
 	Symbol string
 	Value  float64
+	// Text is the bound as the spec wrote it, when those digits name the same
+	// float as Value (so a YAML spelling the float decoder read differently,
+	// such as a hex or octal integer, is not trusted). Empty otherwise.
+	Text string
+}
+
+// Rat returns the bound as an exact rational: the authored digits when there
+// are some, otherwise the shortest decimal that reads back as Value. It
+// reports false for NaN and the infinities, which no value can be compared
+// with. Comparing in rationals is what keeps `gte: 9007199254740993` from
+// becoming 9007199254740992 and `gt: 0.1` from meaning the binary float just
+// above 0.1.
+func (b JSONBound) Rat() (*big.Rat, bool) {
+	if math.IsNaN(b.Value) || math.IsInf(b.Value, 0) {
+		return nil, false
+	}
+	if b.Text != "" {
+		if r, ok := ExactDecimal(b.Text); ok {
+			return r, true
+		}
+	}
+	return ExactDecimal(strconv.FormatFloat(b.Value, 'g', -1, 64))
+}
+
+// String renders the bound's value for a message: the authored digits when
+// known, so a failure names the bound the spec wrote rather than its float.
+func (b JSONBound) String() string {
+	if b.Text != "" {
+		return b.Text
+	}
+	return fmt.Sprintf("%v", b.Value)
 }
 
 // Bounds returns the numeric bounds the check sets, the upper bound first and
@@ -838,10 +896,74 @@ func (j *JSONAssert) Bounds() []JSONBound {
 	for _, b := range []struct {
 		op, sym string
 		v       *float64
-	}{{"lt", "<", j.Lt}, {"lte", "<=", j.Lte}, {"gt", ">", j.Gt}, {"gte", ">=", j.Gte}} {
-		if b.v != nil {
-			out = append(out, JSONBound{Op: b.op, Symbol: b.sym, Value: *b.v})
+		text    string
+	}{{"lt", "<", j.Lt, j.boundText[2]}, {"lte", "<=", j.Lte, j.boundText[3]}, {"gt", ">", j.Gt, j.boundText[0]}, {"gte", ">=", j.Gte, j.boundText[1]}} {
+		if b.v == nil {
+			continue
 		}
+		jb := JSONBound{Op: b.op, Symbol: b.sym, Value: *b.v}
+		// Trust the text only when it reads back as the same float: then it is
+		// the same number, written with the digits the float lost.
+		if f, err := strconv.ParseFloat(b.text, 64); err == nil && f == *b.v {
+			if _, ok := ExactDecimal(b.text); ok {
+				jb.Text = b.text
+			}
+		}
+		out = append(out, jb)
 	}
 	return out
+}
+
+// maxDecimalExponent caps the exponent ExactDecimal accepts. A rational with
+// a huge exponent costs memory in proportion to it, and no float64 bound comes
+// near: every finite one is below 1e309 and above 1e-324 in magnitude.
+const maxDecimalExponent = 400
+
+// ExactDecimal parses a plain decimal number — an optional sign, digits with
+// an optional fraction, and an optional exponent — into an exact rational. It
+// refuses every other spelling (hex, underscores, NaN, Inf, a/b fractions,
+// leading or trailing junk) and an exponent beyond maxDecimalExponent, so the
+// caller falls back to a float for anything that is not plainly a decimal.
+func ExactDecimal(s string) (*big.Rat, bool) {
+	i := 0
+	if i < len(s) && (s[i] == '+' || s[i] == '-') {
+		i++
+	}
+	digits := 0
+	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+		i++
+		digits++
+	}
+	if i < len(s) && s[i] == '.' {
+		i++
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			i++
+			digits++
+		}
+	}
+	if digits == 0 {
+		return nil, false
+	}
+	if i < len(s) && (s[i] == 'e' || s[i] == 'E') {
+		i++
+		if i < len(s) && (s[i] == '+' || s[i] == '-') {
+			i++
+		}
+		start := i
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			i++
+		}
+		if i == start {
+			return nil, false
+		}
+		exp, err := strconv.Atoi(s[start:i])
+		if err != nil || exp > maxDecimalExponent {
+			return nil, false
+		}
+	}
+	if i != len(s) {
+		return nil, false
+	}
+	r, ok := new(big.Rat).SetString(s)
+	return r, ok
 }

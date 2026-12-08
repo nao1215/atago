@@ -27,6 +27,11 @@ func flakyMessage(sc *engine.ScenarioResult) string {
 	return fmt.Sprintf("flaky: passed after %d attempts", sc.Attempts)
 }
 
+// flakyRejectedSuffix follows flakyMessage where a format fails the flaky
+// scenario, so the reader learns why a scenario that passed in the end is red
+// and which flag accepts it.
+const flakyRejectedSuffix = " (a flaky scenario fails the run; pass --allow-flaky to accept it)"
+
 // expectFailSummary is the one-line "why is this a known bug" text every format
 // puts next to an XFAIL or XPASS: the reason, and the issue when there is one.
 // Shared for the same reason flakyMessage is — two lines describing the same
@@ -266,7 +271,7 @@ func Render(w io.Writer, f Format, results []*engine.SuiteResult, opts ...Option
 	case FormatJSON:
 		doc := jsonDocument{SchemaVersion: jsonSchemaVersion, Suites: make([]jsonReport, 0, len(results)), SnapshotsUpdated: o.snapshotsUpdated, EmptySelection: o.emptySelection}
 		for _, res := range results {
-			doc.Suites = append(doc.Suites, buildJSON(res, o.allowXPass))
+			doc.Suites = append(doc.Suites, buildJSON(res, o.allowFlaky, o.allowXPass))
 		}
 		for _, lf := range o.loadFailures {
 			// Forward slashes, like every other spec_path in the document: two
@@ -280,11 +285,11 @@ func Render(w io.Writer, f Format, results []*engine.SuiteResult, opts ...Option
 		enc.SetIndent("", "  ")
 		return enc.Encode(doc)
 	case FormatJUnit:
-		return writeJUnit(w, buildJUnit(results, o.allowXPass, o.loadFailures, o.emptySelection))
+		return writeJUnit(w, buildJUnit(results, o.allowFlaky, o.allowXPass, o.loadFailures, o.emptySelection))
 	case FormatGHA:
-		return writeGHA(w, results, o.allowXPass, o.loadFailures, o.snapshotsUpdated, o.emptySelection, o.warningsAnnounced)
+		return writeGHA(w, results, o.allowFlaky, o.allowXPass, o.loadFailures, o.snapshotsUpdated, o.emptySelection, o.warningsAnnounced)
 	case FormatTAP:
-		return writeTAP(w, results, o.loadFailures, o.snapshotsUpdated, o.emptySelection)
+		return writeTAP(w, results, o.allowFlaky, o.loadFailures, o.snapshotsUpdated, o.emptySelection)
 	default:
 		return fmt.Errorf("unknown report format %q", f)
 	}

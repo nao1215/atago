@@ -17,8 +17,9 @@ import (
 // each format's classification of all five. The flaky scenario mirrors what the
 // engine actually returns from --retry-failed: the recovering (passing)
 // attempt's steps, with StatusFlaky and Attempts > 1 (see engine attempts.go).
-// So its retained steps hold no failing check — the report layer must still keep
-// it out of the failure bucket in every format.
+// So its retained steps hold no failing check — the report layer must still put
+// it in the failure bucket of every format, because without --allow-flaky it
+// fails the run (R14).
 func mixedResults() *engine.SuiteResult {
 	return &engine.SuiteResult{
 		Suite:    "mix",
@@ -55,10 +56,10 @@ func mixedResults() *engine.SuiteResult {
 // TestRender_CrossFormatCountParity pins the format-cross invariant: the same
 // run result, rendered to every format, must agree on how many scenarios passed,
 // failed, errored, skipped, and were flaky. A flaky (failed-then-recovered)
-// scenario is green for the verdict, so it must land in the failure bucket of no
-// format — junit routes it to flakyFailure, tap emits `ok`, gha a warning, and
-// json keeps it out of failures[]. This is the differential oracle a future
-// change to any one formatter would trip.
+// scenario fails the run unless --allow-flaky, like an xpass, so without the
+// flag it lands in the failure bucket of every format — junit <failure>, tap
+// `not ok`, a gha error, and a json failures[] entry. This is the differential
+// oracle a future change to any one formatter would trip.
 func TestRender_CrossFormatCountParity(t *testing.T) {
 	t.Parallel()
 	res := mixedResults()
@@ -76,11 +77,11 @@ func TestRender_CrossFormatCountParity(t *testing.T) {
 	// failures": hard failures plus errors, never flaky recoveries, and never an
 	// expected failure — but an XPASS belongs there, because it IS the thing to
 	// act on (#395).
-	const wantFailureBucket = wantFailed + wantErrored + wantXPass
+	const wantFailureBucket = wantFailed + wantErrored + wantXPass + wantFlaky
 	// junit routes an xfail to <skipped> (pytest's convention, and the only
 	// thing JUnit XML can express) and an xpass to <failure>.
 	const wantJUnitSkipped = wantSkipped + wantXFail
-	const wantJUnitFailures = wantFailed + wantXPass
+	const wantJUnitFailures = wantFailed + wantXPass + wantFlaky
 
 	t.Run("junit", func(t *testing.T) {
 		t.Parallel()
@@ -100,8 +101,8 @@ func TestRender_CrossFormatCountParity(t *testing.T) {
 		if root.Skipped != wantJUnitSkipped {
 			t.Errorf("junit skipped = %d, want %d", root.Skipped, wantJUnitSkipped)
 		}
-		// The flaky scenario is present as a testcase but counted in none of the
-		// failure/error/skip buckets: it is a green test carrying a flakyFailure.
+		// The rejected flaky scenario is a <failure>, so no testcase carries a
+		// flakyFailure (that slot is for a flake --allow-flaky accepted).
 		var flaky int
 		for _, ts := range root.Suites {
 			for _, tc := range ts.Testcases {
@@ -110,8 +111,8 @@ func TestRender_CrossFormatCountParity(t *testing.T) {
 				}
 			}
 		}
-		if flaky != wantFlaky {
-			t.Errorf("junit flakyFailure elements = %d, want %d", flaky, wantFlaky)
+		if flaky != 0 {
+			t.Errorf("junit flakyFailure elements = %d, want 0", flaky)
 		}
 	})
 
@@ -143,9 +144,6 @@ func TestRender_CrossFormatCountParity(t *testing.T) {
 			t.Errorf("json failures = %d, want %d: %+v", len(rep.Failures), wantFailureBucket, rep.Failures)
 		}
 		for _, f := range rep.Failures {
-			if f.Scenario == "k" {
-				t.Errorf("json failures[] must not include the flaky scenario: %+v", f)
-			}
 			if f.Scenario == "xf" {
 				t.Errorf("json failures[] must not include the expected failure: %+v", f)
 			}
@@ -170,15 +168,15 @@ func TestRender_CrossFormatCountParity(t *testing.T) {
 				}
 			}
 		}
-		// ok points: passed + skipped + flaky + xpass (an xpass PASSED, so TAP
-		// says ok and carries the TODO directive that marks it unexpected).
-		// not ok: failed + errored + xfail, where the xfail's TODO directive is
-		// what tells a consumer not to count it against the run.
-		wantOK := wantPassed + wantSkipped + wantFlaky + wantXPass
+		// ok points: passed + skipped + xpass (an xpass PASSED, so TAP says ok
+		// and carries the TODO directive that marks it unexpected).
+		// not ok: failed + errored + flaky + xfail, where the xfail's TODO
+		// directive is what tells a consumer not to count it against the run.
+		wantOK := wantPassed + wantSkipped + wantXPass
 		if okN != wantOK {
 			t.Errorf("tap ok lines = %d, want %d\n%s", okN, wantOK, out)
 		}
-		wantNotOK := wantFailed + wantErrored + wantXFail
+		wantNotOK := wantFailed + wantErrored + wantFlaky + wantXFail
 		if notOkN != wantNotOK {
 			t.Errorf("tap not-ok lines = %d, want %d\n%s", notOkN, wantNotOK, out)
 		}
@@ -199,12 +197,10 @@ func TestRender_CrossFormatCountParity(t *testing.T) {
 		if !strings.Contains(out, wantNotice) {
 			t.Errorf("gha notice summary missing %q:\n%s", wantNotice, out)
 		}
-		// The flaky scenario is a warning, not an error annotation.
-		if strings.Contains(out, "::error title=mix / k::") {
-			t.Errorf("gha emitted an error annotation for the flaky scenario:\n%s", out)
-		}
-		if !strings.Contains(out, "::warning title=mix / k::") {
-			t.Errorf("gha missing warning annotation for the flaky scenario:\n%s", out)
+		// The rejected flaky scenario is an error annotation, matching the exit
+		// code; --allow-flaky would make it a warning.
+		if !strings.Contains(out, "::error title=mix / k::") {
+			t.Errorf("gha missing error annotation for the flaky scenario:\n%s", out)
 		}
 		// An xfail is a notice (a known bug still broken is expected); an xpass
 		// is an error, matching the exit code that demands it be promoted.

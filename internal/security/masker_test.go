@@ -1,10 +1,13 @@
 package security
 
 import (
+	"fmt"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/nao1215/atago/internal/loader"
+	"github.com/nao1215/atago/internal/spec"
 )
 
 func TestMasker_Mask(t *testing.T) {
@@ -365,5 +368,48 @@ scenarios:
 				t.Errorf("secret from %s not masked: %q", tc.name, got)
 			}
 		})
+	}
+}
+
+// TestMasker_AddFromEnvRegistersResolvedSecretValues covers the R13 hook: only
+// secret-named entries are registered, short values are ignored as in
+// NewMasker, and concurrent registration while masking is safe (the engine
+// shares one Masker across parallel scenarios).
+func TestMasker_AddFromEnvRegistersResolvedSecretValues(t *testing.T) {
+	t.Parallel()
+	m := NewMaskerForSpec(&spec.Spec{Secrets: []string{"API_TOKEN"}})
+	m.AddFromEnv(map[string]string{"API_TOKEN": "resolved-token-1", "OTHER": "not-a-secret"})
+	if got := m.Mask("a resolved-token-1 b not-a-secret"); got != "a *** b not-a-secret" {
+		t.Fatalf("Mask = %q", got)
+	}
+	m.AddFromEnv(map[string]string{"API_TOKEN": "abc"})
+	if got := m.Mask("abc"); got != "abc" {
+		t.Fatalf("a value shorter than the minimum must not be registered, got %q", got)
+	}
+
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			m.AddFromEnv(map[string]string{"API_TOKEN": fmt.Sprintf("parallel-token-%d", i)})
+		}()
+		go func() {
+			defer wg.Done()
+			_ = m.Mask("parallel-token-0 resolved-token-1")
+		}()
+	}
+	wg.Wait()
+	for i := range 8 {
+		if got := m.Mask(fmt.Sprintf("parallel-token-%d", i)); got != "***" {
+			t.Errorf("parallel-token-%d not masked: %q", i, got)
+		}
+	}
+
+	// A masker without secret names (plain NewMasker) ignores env entirely.
+	plain := NewMasker(nil)
+	plain.AddFromEnv(map[string]string{"API_TOKEN": "resolved-token-1"})
+	if !plain.Empty() {
+		t.Fatal("NewMasker(nil) knows no secret names and must stay empty")
 	}
 }

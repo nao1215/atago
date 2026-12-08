@@ -206,7 +206,9 @@ func TestProperty_JSONRoundTripsEveryScenario(t *testing.T) {
 				case engine.StatusFailed, engine.StatusError, engine.StatusXPass:
 					failures++
 				case engine.StatusFlaky:
-					failures += failedChecks(sc)
+					// Rejected (no --allow-flaky): its failing checks, or one
+					// synthesized entry when the retained attempt passed.
+					failures += max(1, failedChecks(sc))
 				case engine.StatusPassed, engine.StatusSkipped, engine.StatusXFail:
 				}
 			}
@@ -242,8 +244,8 @@ func xmlSafe(s string) bool {
 }
 
 // TestProperty_JUnitCountsMatchTheRun: the JUnit document parses, its root
-// counters agree with the run (xfail is a skip, xpass a failure, flaky a pass
-// carrying flakyFailure, a security violation or an unloadable spec one more
+// counters agree with the run (xfail is a skip, xpass and a flaky scenario
+// without --allow-flaky a failure, a security violation or an unloadable spec one more
 // errored testcase), the per-suite counters add up to the root, and a testcase
 // name made of XML-legal characters comes back unchanged.
 func TestProperty_JUnitCountsMatchTheRun(t *testing.T) {
@@ -260,7 +262,7 @@ func TestProperty_JUnitCountsMatchTheRun(t *testing.T) {
 		if root.Tests != total(c)+extra {
 			t.Fatalf("tests = %d, want %d", root.Tests, total(c)+extra)
 		}
-		if want := c[engine.StatusFailed] + c[engine.StatusXPass]; root.Failures != want {
+		if want := c[engine.StatusFailed] + c[engine.StatusXPass] + c[engine.StatusFlaky]; root.Failures != want {
 			t.Fatalf("failures = %d, want %d", root.Failures, want)
 		}
 		if want := c[engine.StatusError] + extra; root.Errors != want {
@@ -300,8 +302,8 @@ func TestProperty_JUnitCountsMatchTheRun(t *testing.T) {
 		if tests != root.Tests {
 			t.Fatalf("sum of testsuite tests = %d, root says %d", tests, root.Tests)
 		}
-		if flaky != c[engine.StatusFlaky] {
-			t.Fatalf("flakyFailure elements = %d, want %d", flaky, c[engine.StatusFlaky])
+		if flaky != 0 {
+			t.Fatalf("flakyFailure elements = %d, want 0 (a rejected flake is a <failure>)", flaky)
 		}
 	})
 }
@@ -406,7 +408,7 @@ func TestProperty_TAPPointsMatchTheRun(t *testing.T) {
 				t.Fatalf("point %d is numbered %d:\n%s", i+1, p.num, out)
 			}
 			wantOK := sc.Status == engine.StatusPassed || sc.Status == engine.StatusSkipped ||
-				sc.Status == engine.StatusFlaky || sc.Status == engine.StatusXPass
+				sc.Status == engine.StatusXPass
 			if p.ok != wantOK {
 				t.Fatalf("point %d (%s) ok = %v, want %v:\n%s", i+1, sc.Status, p.ok, wantOK, out)
 			}

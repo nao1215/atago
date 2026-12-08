@@ -205,6 +205,97 @@ scenarios:
                 json: { path: "$.noteId", equals: o9 }
             count: 0
 
+  # A where filter that cannot be evaluated is a broken spec, not a request that
+  # does not match: filtering with it excluded every request, so count: 0
+  # passed whatever the client sent. A literal path is refused at load; one
+  # built from a variable fails the assertion when it runs.
+  - name: an invalid where filter fails instead of matching nothing
+    steps:
+      - fixture:
+          path: literal.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: literal}
+            scenarios:
+              - name: bad path
+                mock_servers:
+                  - name: api
+                    routes:
+                      - { method: POST, path: /x, json: { ok: true } }
+                steps:
+                  - assert:
+                      mock:
+                        name: api
+                        count: 0
+                        where: { body: { json: { path: "$[", equals: 7 } } }
+      - run: {command: "${atago} run literal.atago.yaml"}
+      - assert:
+          exit_code: 2
+          stderr:
+            contains: 'path "$[" is not a valid JSON path'
+      - fixture:
+          path: expanded.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: expanded}
+            runners:
+              api: {type: http, base_url: "${api.url}"}
+            scenarios:
+              - name: bad path from a variable
+                mock_servers:
+                  - name: api
+                    routes:
+                      - { method: POST, path: /x, json: { ok: true } }
+                steps:
+                  - run: {shell: true, command: "printf '['"}
+                  - store: {name: brk, from: {stdout: {trim: true}}}
+                  - http: { runner: api, method: POST, path: /x, json: { id: 7 } }
+                  - assert:
+                      mock:
+                        name: api
+                        count: 0
+                        where: { body: { json: { path: "$.id${brk}", equals: 7 } } }
+      - run: {command: "${atago} run expanded.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "the where filter cannot be evaluated"
+
+  # atago keeps the first 8 MiB of a request body. A marker past the cut is not
+  # in the recording, so a body check on it must not pass as if the recording
+  # were the whole request.
+  - name: a body check on a body larger than the capture limit fails
+    skip:
+      # head, tr, and printf through a POSIX shell.
+      os: windows
+    steps:
+      - fixture:
+          path: big.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: big}
+            runners:
+              api: {type: http, base_url: "${api.url}"}
+            scenarios:
+              - name: marker past 8 MiB
+                mock_servers:
+                  - name: api
+                    routes:
+                      - { method: POST, path: /upload, status: 204 }
+                steps:
+                  - run: {shell: true, command: "head -c 8388608 /dev/zero | tr '\\0' a > big.txt && printf FORBIDDEN >> big.txt"}
+                  - http: { runner: api, method: POST, path: /upload, body_file: big.txt }
+                  - assert:
+                      mock:
+                        name: api
+                        path: /upload
+                        body: { not_contains: FORBIDDEN }
+      - run: {command: "${atago} run big.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "larger than the 8 MiB atago keeps of a request body"
+
   - name: a failing where count marks the requests that matched
     steps:
       - fixture:

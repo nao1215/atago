@@ -19,7 +19,7 @@ func TestJUnit_AManifestWarningIsReportedOnce(t *testing.T) {
 		{Suite: "a", Deprecations: []spec.DeprecatedUse{use}},
 		{Suite: "b", Deprecations: []spec.DeprecatedUse{use, own}},
 	}
-	root := buildJUnit(results, false, nil, "")
+	root := buildJUnit(results, false, false, nil, "")
 	var all strings.Builder
 	for _, ts := range root.Suites {
 		all.WriteString(ts.SystemErr + "\n")
