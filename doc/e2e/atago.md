@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 822 scenarios
+100 suites · 823 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -343,7 +343,7 @@ Tags: `slow` (1)
   - [repeat surfaces flakiness that a single run would miss](#scenario-repeat-surfaces-flakiness-that-a-single-run-would-miss)
   - [a gated-out scenario reports no repeat rate](#scenario-a-gated-out-scenario-reports-no-repeat-rate)
   - [repeat and retry-failed are mutually exclusive](#scenario-repeat-and-retry-failed-are-mutually-exclusive)
-- [atago self-hosting / forall generated scenarios (#656)](#atago-self-hosting--forall-generated-scenarios-656) — 7 scenarios
+- [atago self-hosting / forall generated scenarios (#656)](#atago-self-hosting--forall-generated-scenarios-656) — 8 scenarios
   - [forall expands into one scenario per generated row](#scenario-forall-expands-into-one-scenario-per-generated-row)
   - [the generated values are the same on every machine](#scenario-the-generated-values-are-the-same-on-every-machine)
   - [runs is an upper bound because duplicate rows are dropped](#scenario-runs-is-an-upper-bound-because-duplicate-rows-are-dropped)
@@ -351,6 +351,7 @@ Tags: `slow` (1)
   - [the examples an author names are the first instances](#scenario-the-examples-an-author-names-are-the-first-instances)
   - [an unknown generator is a load error, not a silent default](#scenario-an-unknown-generator-is-a-load-error-not-a-silent-default)
   - [a failing generated input is shrunk to the smallest one that still fails](#scenario-a-failing-generated-input-is-shrunk-to-the-smallest-one-that-still-fails)
+  - [a range up to the largest int still samples between its bounds](#scenario-a-range-up-to-the-largest-int-still-samples-between-its-bounds)
 - [atago self-hosting / grpc runner](#atago-self-hosting--grpc-runner) — 3 scenarios
   - [a grpc runner without a target fails validation (exit 2)](#scenario-a-grpc-runner-without-a-target-fails-validation-exit-2)
   - [a grpc step naming an undeclared runner fails validation (exit 2)](#scenario-a-grpc-step-naming-an-undeclared-runner-fails-validation-exit-2)
@@ -8603,6 +8604,34 @@ ${atago} run --report json limit.atago.yaml
 - after `${atago} run --report json limit.atago.yaml`:
   - exit code is `1`
   - stdout at `$.suites[0].scenarios[1].name` equals `numbers below 37 [n=1000]`; at `$.suites[0].scenarios[1].shrink.original.n` equals `1000`; at `$.suites[0].scenarios[1].shrink.smallest.n` equals `37`; at `$.suites[0].scenarios[1].shrink.capped` equals `false`; at `$.suites[0].scenarios[0].shrink` does not exist
+
+### Scenario: a range up to the largest int still samples between its bounds
+#### Given
+- Fixture file `wide.atago.yaml` is created.
+
+#### Inputs
+_Fixture `wide.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: wide
+scenarios:
+  - name: takes a number
+    forall:
+      vars:
+        n: {type: int, min: 0, max: 9223372036854775807}
+      runs: 6
+    steps:
+      - run: {command: "${atago} version"}
+      - assert: {exit_code: 0}
+```
+#### When
+```shell
+${atago} run --report junit wide.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout contains `tests="6"`
 
 ## atago self-hosting / grpc runner
 Source: `test/e2e/atago/grpc.atago.yaml`

@@ -12,6 +12,7 @@
 package generator
 
 import (
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -207,7 +208,7 @@ func sample(r *rng, v *Var) string {
 		}
 		return v.Values[r.intn(len(v.Values))]
 	case Int:
-		return strconv.Itoa(v.Min + r.intn(v.Max-v.Min+1))
+		return strconv.Itoa(r.between(v.Min, v.Max))
 	case Digits, Alpha, Alphanumeric, ASCII, Unicode:
 		return text(r, v.Kind, v.Min+r.intn(v.Max-v.Min+1))
 	}
@@ -327,6 +328,29 @@ func (r *rng) next() uint64 {
 	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
 	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
 	return z ^ (z >> 31)
+}
+
+// between returns a value in [lo, hi]. A range whose size an int cannot hold
+// (0 to the largest int, or the whole int range) is drawn in unsigned
+// arithmetic; Max-Min+1 overflowed there and every draw came out as lo. A range
+// that fits keeps the intn draw, so a seed yields the values it always did.
+func (r *rng) between(lo, hi int) int {
+	if span := hi - lo + 1; span > 0 && hi-lo >= 0 {
+		return lo + r.intn(span)
+	}
+	width := uint64(hi) - uint64(lo) // #nosec G115 -- two's complement difference, below 2^64 since hi > lo
+	if width == math.MaxUint64 {
+		return int(r.next()) // #nosec G115 -- the whole range: every bit pattern is a value
+	}
+	// Rejection keeps the draw uniform: width+1 exceeds the largest int here,
+	// so a plain modulo would favor the low values by a visible margin.
+	n := width + 1
+	limit := math.MaxUint64 - math.MaxUint64%n
+	x := r.next()
+	for x >= limit {
+		x = r.next()
+	}
+	return int(uint64(lo) + x%n) // #nosec G115 -- lo + x%n lies in [lo, hi]
 }
 
 // intn returns a value in [0, n). n must be positive.

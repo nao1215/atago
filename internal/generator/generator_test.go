@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -327,5 +328,29 @@ func TestRows_ExamplesAreDeduplicatedAgainstGeneratedRows(t *testing.T) {
 	}
 	if rows[0]["b"] != "true" {
 		t.Errorf("row 0 = %q, want the example first", rows[0]["b"])
+	}
+}
+
+// TestRows_WideIntRangeIsSampled is a regression: an int range wider than an
+// int can count (`min: 0, max: 9223372036854775807`, or the whole int range)
+// overflowed Max-Min+1 to a non-positive span, every sample came out as Min,
+// and ten runs collapsed to the two boundaries.
+func TestRows_WideIntRangeIsSampled(t *testing.T) {
+	t.Parallel()
+	for _, v := range []Var{
+		{Name: "n", Kind: Int, Min: 0, Max: math.MaxInt},
+		{Name: "n", Kind: Int, Min: math.MinInt, Max: math.MaxInt},
+		{Name: "n", Kind: Int, Min: -1, Max: math.MaxInt},
+	} {
+		rows := Rows(Seed(0, "wide"), 10, []Var{v})
+		if len(rows) != 10 {
+			t.Errorf("[%d, %d]: %d rows, want 10 distinct values", v.Min, v.Max, len(rows))
+		}
+		for _, row := range rows {
+			n, err := strconv.Atoi(row["n"])
+			if err != nil || n < v.Min || n > v.Max {
+				t.Errorf("[%d, %d]: value %q is out of range", v.Min, v.Max, row["n"])
+			}
+		}
 	}
 }
