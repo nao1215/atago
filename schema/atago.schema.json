@@ -1925,7 +1925,7 @@
                 ]
               }
             ],
-            "description": "Exactly one of expect (wait until the transcript matches the regexp), send (write to the terminal; \"\" sends EOF/^D; {key: enter} presses a named key, #26; {paste: text} delivers a bracketed paste, #378), expect_screen (wait until the rendered screen matches, optionally stably for a duration), or resize (change the terminal size mid-session, #379). ${name}/${env:NAME} references in a send, expect, or expect_screen matcher are expanded against the store; a reference nothing resolves fails the step before any terminal I/O (#78) — write $${name} for literal text.",
+            "description": "Exactly one of expect (wait until the transcript matches the regexp), send (write to the terminal; {key: ctrl-d} sends EOF, as the deprecated \"\" does; {key: enter} presses a named key, #26; {paste: text} delivers a bracketed paste, #378), expect_screen (wait until the rendered screen matches, optionally stably for a duration), or resize (change the terminal size mid-session, #379). ${name}/${env:NAME} references in a send, expect, or expect_screen matcher are expanded against the store; a reference nothing resolves fails the step before any terminal I/O (#78) — write $${name} for literal text.",
             "properties": {
               "expect": {
                 "type": [
@@ -2093,7 +2093,7 @@
                     }
                   }
                 ],
-                "description": "Writes to the terminal: a string verbatim (\"\" sends EOF/^D; `${name}` expansion applies), `{key: <name>}` for a named key — `enter`, `tab`, `shift-tab`, `esc`, arrows, `insert`, `f1`-`f12`, `ctrl-a`..`ctrl-z`, `alt-a`..`alt-z`, modified arrows such as `ctrl-left` and `shift-up`, `ctrl-space`/`ctrl-@`, `ctrl-[`, `ctrl-\\`, `ctrl-]`, `ctrl-^`, `ctrl-_`, `ctrl-hyphen`/`ctrl-minus` — or `{paste: <text>}` to deliver the text as a bracketed paste."
+                "description": "Writes to the terminal: a string verbatim (`${name}` expansion applies; the empty string \"\" sends Ctrl-D and is deprecated since v0.33.0 in favor of `{key: ctrl-d}`, which sends the same byte, and keeps working until at least v1.0.0), `{key: <name>}` for a named key — `enter`, `tab`, `shift-tab`, `esc`, arrows, `insert`, `f1`-`f12`, `ctrl-a`..`ctrl-z`, `alt-a`..`alt-z`, modified arrows such as `ctrl-left` and `shift-up`, `ctrl-space`/`ctrl-@`, `ctrl-[`, `ctrl-\\`, `ctrl-]`, `ctrl-^`, `ctrl-_`, `ctrl-hyphen`/`ctrl-minus` — or `{paste: <text>}` to deliver the text as a bracketed paste."
               },
               "exec": {
                 "description": "Runs one command on the HOST while the program under test keeps running, so a session can test what a TUI does when the world changes underneath it — a commit made outside `lazygit`, a file another process creates, a line appended to a log a viewer is following. It blocks until the command exits, which is the point: after it, the change exists, so the `expect_screen` that follows is waiting on the program noticing rather than on a race. Runs in the scenario workdir with the same environment the pty child got, so `sandbox_home` / `clear_env` isolation still holds. A non-zero exit, a timeout, or a failure to start is an execution error — the command is scaffolding, not the subject under test. Its output never joins the transcript. Note that files it writes appear in a following `changes:` assert, so list or `ignore:` them.",
@@ -2344,7 +2344,7 @@
                               }
                             }
                           ],
-                          "description": "Writes to the terminal: a string verbatim (\"\" sends EOF/^D; `${name}` expansion applies), `{key: <name>}` for a named key — `enter`, `tab`, `shift-tab`, `esc`, arrows, `insert`, `f1`-`f12`, `ctrl-a`..`ctrl-z`, `alt-a`..`alt-z`, modified arrows such as `ctrl-left` and `shift-up`, `ctrl-space`/`ctrl-@`, `ctrl-[`, `ctrl-\\`, `ctrl-]`, `ctrl-^`, `ctrl-_`, `ctrl-hyphen`/`ctrl-minus` — or `{paste: <text>}` to deliver the text as a bracketed paste."
+                          "description": "Writes to the terminal: a string verbatim (`${name}` expansion applies; the empty string \"\" sends Ctrl-D and is deprecated since v0.33.0 in favor of `{key: ctrl-d}`, which sends the same byte, and keeps working until at least v1.0.0), `{key: <name>}` for a named key — `enter`, `tab`, `shift-tab`, `esc`, arrows, `insert`, `f1`-`f12`, `ctrl-a`..`ctrl-z`, `alt-a`..`alt-z`, modified arrows such as `ctrl-left` and `shift-up`, `ctrl-space`/`ctrl-@`, `ctrl-[`, `ctrl-\\`, `ctrl-]`, `ctrl-^`, `ctrl-_`, `ctrl-hyphen`/`ctrl-minus` — or `{paste: <text>}` to deliver the text as a bracketed paste."
                         },
                         "expect_screen": {
                           "allOf": [
@@ -2872,6 +2872,11 @@
         },
         {
           "required": [
+            "timed_out"
+          ]
+        },
+        {
+          "required": [
             "stdout"
           ]
         },
@@ -2959,7 +2964,11 @@
       "properties": {
         "exit_code": {
           "$ref": "#/$defs/exitCode",
-          "description": "Asserts the preceding command's exit status: a bare integer, `{not: N}`, or a documented set `{in: [0, 2]}`."
+          "description": "Asserts the preceding command's exit status: a bare integer, `{not: N}`, or a documented set `{in: [0, 2]}`. A run step that no assert states the exit code of has to exit 0."
+        },
+        "timed_out": {
+          "type": "boolean",
+          "description": "Whether the preceding run or pty step was killed by its timeout. A kill fails the step unless an assert about it says `timed_out: true`; reading the killed result (its stdout, `exit_code: {not: 0}`) does not accept it. `timed_out: true` also states the outcome, so the step need not exit 0; `timed_out: false` fails on a kill."
         },
         "stdout": {
           "$ref": "#/$defs/stream",
@@ -3027,7 +3036,7 @@
         },
         "changes": {
           "$ref": "#/$defs/changesAssert",
-          "description": "Valid after a run/pty step: pins exactly which files that step created, modified, and deleted in the scenario workdir. Each set list is exhaustive in both directions."
+          "description": "Valid after a run/pty step: pins exactly which files that step created, modified, and deleted in the scenario workdir. Each set list is exhaustive in both directions. Files under `.atago-runtime`, the XDG_RUNTIME_DIR sandbox_home creates, are not part of the delta unless an entry is written under it; `.atago-home` is."
         }
       }
     },
@@ -4469,7 +4478,7 @@
           "properties": {
             "stdout": {
               "$ref": "#/$defs/stream",
-              "description": "Extracts from the preceding step's stdout via a `json` path or `matches` regex, or captures the whole stream with `trim`."
+              "description": "Extracts from the preceding step's stdout via a `json` path or `matches` regex, or captures the whole stream with `trim`. The assertion matchers a stream accepts select nothing here, and the loader warns (ATG2112) where one is written."
             },
             "body": {
               "$ref": "#/$defs/stream",
@@ -4535,7 +4544,7 @@
       "description": "CSS viewport metrics. Replaces the previous metrics; persists across CDP steps in the scenario."
     },
     "storeFile": {
-      "description": "The keys `store.from.file` reads: a `json` path selects a value, or `text: true` captures the whole content. It accepts the file assertion's keys from before files took the stream matchers; any of them other than path/json/text selects nothing.",
+      "description": "The keys `store.from.file` reads: a `json` path selects a value, or `text: true` captures the whole content. It accepts the file assertion's keys from before files took the stream matchers; any of them other than path/json/text selects nothing, and the loader warns (ATG2112) where one is written, as it does for `text: false`.",
       "type": "object",
       "required": [
         "path"

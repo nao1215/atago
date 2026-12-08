@@ -243,6 +243,13 @@ and plenty print progress to stderr. If an assertion fails on one stream while
 the other holds exactly the text you asked for, atago says so in the hint and
 suggests the swap, so you do not have to re-run with `--verbose` to find out.
 
+The `exit_code` is what makes the failure the expected outcome. A `run` step
+that no assert states the exit code of has to exit 0, so without it the
+step above would fail on the non-zero exit before its stderr was the point.
+A command that a timeout kills fails the same way unless the assert after it
+says `timed_out: true`; reading its partial output or `exit_code: {not: 0}`
+does not accept the kill.
+
 Full spec: [run_and_assert](../examples/run_and_assert.atago.yaml)
 
 ## Assert an error is printed exactly once
@@ -276,7 +283,10 @@ reach for `grep -c ... | wc -l` inside a shell step. `count`, `min_count`, and
 `max_count` attach to the `contains` or `matches` matcher next to them, count
 non-overlapping occurrences, and name the lines each occurrence landed on when
 the number is wrong, so an off-by-one is diagnosable from the report. A `^`
-anchor needs `(?m)` to mean "every line" rather than "the whole stream".
+anchor needs `(?m)` to mean "every line" rather than "the whole stream". The
+count replaces only the presence check of the matcher it counts: a
+`not_contains` or `not_matches` beside it still has to hold, so
+`{contains: ok, count: 1, not_contains: error}` fails on `ok error`.
 
 The same bounds work on a file (`file: {path: build.log, contains: "ERROR", count: 0}`)
 and on a rendered TUI screen (`screen: {contains: "> ", count: 1}` — the cursor
@@ -1687,7 +1697,9 @@ On Linux, macOS and the BSDs `sandbox_home` also points `XDG_RUNTIME_DIR` at
 Secret Service, a desktop notification, or a single-instance hand-off does not
 find your session through that variable. An `env:` the spec writes (on the
 step, the scenario, the suite, or in `defaults`) can still set it, and atago
-warns (ATG2111) at that key unless the value mentions `${workdir}`.
+warns (ATG2111) at that key unless the value mentions `${workdir}`. A
+socket or lock a program keeps in `.atago-runtime` is not part of a
+`changes:` delta unless an entry names a path under it.
 Withholding the variable is not a
 wall around the bus: with `DISPLAY` kept, a D-Bus client on X11 can read the
 address from the display (the `_DBUS_SESSION_BUS_ADDRESS` property of the root

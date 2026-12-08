@@ -301,3 +301,19 @@ func sizeHint(f *spec.FileAssert, got int64) string {
 	}
 	return base
 }
+
+// firstFailure returns the first failing result among the negative matchers
+// checked beside a count, or counted when none fails. A nil entry is a matcher
+// that is not set. counted is checked first, so a wrong count is what a
+// failure reports when both are wrong.
+func firstFailure(counted *CheckResult, negatives ...*CheckResult) *CheckResult {
+	if !counted.OK {
+		return counted
+	}
+	for _, r := range negatives {
+		if r != nil && !r.OK {
+			return r
+		}
+	}
+	return counted
+}

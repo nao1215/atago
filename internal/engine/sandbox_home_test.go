@@ -229,3 +229,37 @@ scenarios:
 		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios[0].Steps)
 	}
 }
+
+// TestEngine_SandboxRuntimeDirIsNotAChange: sandbox_home gives the child
+// ${workdir}/.atago-runtime as XDG_RUNTIME_DIR, a directory atago makes for
+// its own isolation. A socket a program keeps there (yazi's .dds.sock) showed
+// up in `changes:` as a creation, so every exhaustive list under sandbox_home
+// had to ignore atago's own directory. It is left out of what changes
+// observes, unless an entry names it.
+func TestEngine_SandboxRuntimeDirIsNotAChange(t *testing.T) {
+	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("XDG_RUNTIME_DIR is POSIX-only")
+	}
+	step := `      - run:
+          shell: true
+          sandbox_home: true
+          command: 'touch "$XDG_RUNTIME_DIR/app.sock" out.txt'
+`
+	for name, tc := range map[string]struct {
+		assert string
+		want   Status
+	}{
+		"left out of the delta":  {"      - assert: {changes: {created: [out.txt], modified: [], deleted: []}}\n", StatusPassed},
+		"named by an entry":      {"      - assert: {changes: {created: [out.txt, .atago-runtime/app.sock]}}\n", StatusPassed},
+		"named entry must exist": {"      - assert: {changes: {created: [out.txt, .atago-runtime/other.sock]}}\n", StatusFailed},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			res := runSpec(t, "version: \"1\"\nsuite: {name: s}\nscenarios:\n  - name: a\n    steps:\n"+step+tc.assert)
+			if res.Status != tc.want {
+				t.Fatalf("status = %s, want %s: %+v", res.Status, tc.want, res.Scenarios[0].Steps)
+			}
+		})
+	}
+}

@@ -178,7 +178,7 @@ scenarios:
     steps:
       - run: {shell: true, runner: slow, command: `+sleepCmd(5)+`}
       - assert:
-          exit_code: {not: 0}
+          timed_out: true
   - name: step timeout wins over the runner timeout
     steps:
       - run: {shell: true, runner: slow, timeout: 5s, command: echo quick}
@@ -1763,5 +1763,95 @@ func TestEngine_SeedsExactlyTheDocumentedBuiltins(t *testing.T) {
 		if !store.IsBuiltin(name) {
 			t.Errorf("store.Builtins lists %q but IsBuiltin says otherwise", name)
 		}
+	}
+}
+
+// TestEngine_RunExpectsSuccessUnlessExitCodeIsAsserted pins the default
+// outcome of a run step: without an exit_code about it, the command has to
+// exit 0. A failing command used to pass unless an assert named its exit
+// code, so `run: exit 7` alone, or followed by a stdout check, was green.
+func TestEngine_RunExpectsSuccessUnlessExitCodeIsAsserted(t *testing.T) {
+	t.Parallel()
+	fail := "      - run: {shell: true, command: 'echo out & exit 7'}\n"
+	if runtime.GOOS != "windows" {
+		fail = "      - run: {shell: true, command: 'echo out; exit 7'}\n"
+	}
+	ok := "      - run: {shell: true, command: echo out}\n"
+	cases := []struct {
+		name, steps string
+		want        Status
+	}{
+		{"a bare failing run fails", fail, StatusFailed},
+		{"a stdout check does not accept the failure", fail + "      - assert: {stdout: {contains: out}}\n", StatusFailed},
+		{"a file check does not accept the failure", fail + "      - fixture: {path: f, content: x}\n      - assert: {file: {path: f, contains: x}}\n", StatusFailed},
+		{"exit_code accepts it", fail + "      - assert: {exit_code: 7}\n", StatusPassed},
+		{"exit_code not 0 accepts it", fail + "      - assert: {exit_code: {not: 0}}\n", StatusPassed},
+		{"exit_code in a set accepts it", fail + "      - assert: {stdout: {contains: out}}\n      - assert: {exit_code: {in: [0, 7]}}\n", StatusPassed},
+		{"exit_code after a store accepts it", fail + "      - store: {name: v, from: {stdout: {trim: true}}}\n      - assert: {exit_code: 7}\n", StatusPassed},
+		{"exit_code after the next run is about that run", fail + ok + "      - assert: {exit_code: 0}\n", StatusFailed},
+		{"a retry until on exit_code accepts it", "      - run: {shell: true, command: 'exit 7', retry: {times: 2, interval: 10ms, until: {exit_code: 7}}}\n", StatusPassed},
+		{"a successful run needs nothing", ok, StatusPassed},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			res := runSpec(t, "version: \"1\"\nsuite: {name: s}\nscenarios:\n  - name: a\n    steps:\n"+tc.steps)
+			if res.Status != tc.want {
+				t.Fatalf("status = %s, want %s: %+v", res.Status, tc.want, res.Scenarios[0].Steps)
+			}
+		})
+	}
+}
+
+// TestEngine_UnexpectedExitNamesTheFix: the failure says which code the
+// command exited with and how to state a non-zero exit on purpose.
+func TestEngine_UnexpectedExitNamesTheFix(t *testing.T) {
+	t.Parallel()
+	res := runSpec(t, `
+version: "1"
+suite: {name: s}
+scenarios:
+  - name: a
+    steps:
+      - run: {shell: true, command: exit 7}
+`)
+	if res.Status != StatusFailed {
+		t.Fatalf("status = %s, want failed", res.Status)
+	}
+	ck := res.Scenarios[0].Steps[0].Checks
+	if len(ck) != 1 || ck[0].Target != "exit_code" || !strings.Contains(ck[0].Actual, "exit code 7") || !strings.Contains(ck[0].Hint, "exit_code: 7") {
+		t.Fatalf("checks = %+v, want one exit_code check naming exit code 7 and exit_code: 7", ck)
+	}
+}
+
+// TestEngine_SuiteRunExpectsSuccess: a suite.setup command that fails fails
+// setup unless the block states its exit code; a failing suite.teardown or
+// scenario teardown command is reported there and leaves the verdict alone.
+func TestEngine_SuiteRunExpectsSuccess(t *testing.T) {
+	t.Parallel()
+	scenario := "scenarios:\n  - name: a\n    steps:\n      - run: {shell: true, command: echo ok}\n"
+	cases := []struct {
+		name, src string
+		want      Status
+	}{
+		{"setup fails", "version: \"1\"\nsuite:\n  name: s\n  setup:\n    - run: {shell: true, command: exit 3}\n" + scenario, StatusError},
+		{"setup states the exit", "version: \"1\"\nsuite:\n  name: s\n  setup:\n    - run: {shell: true, command: exit 3}\n    - assert: {exit_code: 3}\n" + scenario, StatusPassed},
+		{"suite teardown leaves the verdict", "version: \"1\"\nsuite:\n  name: s\n  teardown:\n    - run: {shell: true, command: exit 3}\n" + scenario, StatusPassed},
+		{"scenario teardown leaves the verdict", "version: \"1\"\nsuite: {name: s}\n" + scenario + "    teardown:\n      - run: {shell: true, command: exit 3}\n", StatusPassed},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			res := runSpec(t, tc.src)
+			if res.Status != tc.want {
+				t.Fatalf("status = %s, want %s: setup=%+v teardown=%+v scenarios=%+v", res.Status, tc.want, res.Setup, res.Teardown, res.Scenarios)
+			}
+		})
+	}
+	// The scenario teardown records the failure even though it does not
+	// change the verdict.
+	res := runSpec(t, cases[3].src)
+	if td := res.Scenarios[0].Teardown; len(td) != 1 || len(td[0].Checks) != 1 || td[0].Checks[0].OK {
+		t.Errorf("teardown = %+v, want the failed exit check recorded", td)
 	}
 }

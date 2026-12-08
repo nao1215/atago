@@ -240,6 +240,7 @@ var assertProducers = []struct {
 	from   producer
 }{
 	{spec.AssertExitCode, func(a *spec.Assert) bool { return a.ExitCode != nil }, fromRunOrPTY},
+	{spec.AssertTimedOut, func(a *spec.Assert) bool { return a.TimedOut != nil }, fromRunOrPTY},
 	{spec.AssertStdout, func(a *spec.Assert) bool { return a.Stdout != nil }, fromRunOrPTY},
 	{spec.AssertStderr, func(a *spec.Assert) bool { return a.Stderr != nil }, fromRunOrPTY},
 	{spec.AssertStatus, func(a *spec.Assert) bool { return a.Status != nil }, fromHTTP},

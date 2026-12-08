@@ -236,3 +236,38 @@ func TestCheck_FileSize_RefusesToStatThroughASymlink(t *testing.T) {
 		t.Errorf("hint %q should name the refused symlink", got.Hint)
 	}
 }
+
+// TestCheck_StreamCount_KeepsTheNegativeMatchers pins that a count stands in
+// only for the presence check of the matcher it counts. checkStream returned
+// the occurrence result before it reached not_contains and not_matches, so
+// `contains: ok, count: 1, not_contains: error` passed on "ok error" while the
+// same keys on a file failed it.
+func TestCheck_StreamCount_KeepsTheNegativeMatchers(t *testing.T) {
+	t.Parallel()
+	res := &runner.Result{Stdout: []byte("ok error\n"), IsPTY: true, Screen: []byte("ok error\n")}
+	tests := []struct {
+		name   string
+		s      spec.StreamAssert
+		wantOK bool
+	}{
+		{"not_contains present", spec.StreamAssert{Contains: spec.StringList{"ok"}, Count: intp(1), NotContains: spec.StringList{"error"}}, false},
+		{"not_matches present", spec.StreamAssert{Matches: strp(`ok`), Count: intp(1), NotMatches: strp(`err`)}, false},
+		{"negatives absent", spec.StreamAssert{Contains: spec.StringList{"ok"}, Count: intp(1), NotContains: spec.StringList{"fatal"}, NotMatches: strp(`warn`)}, true},
+		{"count zero with absent negative", spec.StreamAssert{Contains: spec.StringList{"nope"}, Count: intp(0), NotContains: spec.StringList{"fatal"}}, true},
+		{"count zero with present negative", spec.StreamAssert{Contains: spec.StringList{"nope"}, Count: intp(0), NotContains: spec.StringList{"error"}}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			s := tt.s
+			for target, a := range map[string]*spec.Assert{
+				"stdout": {Stdout: &s},
+				"screen": {Screen: &spec.ScreenAssert{StreamAssert: s}},
+			} {
+				if got := Check(a, res, Env{}); got.OK != tt.wantOK {
+					t.Errorf("%s: OK = %v, want %v (%s)", target, got.OK, tt.wantOK, got.Hint)
+				}
+			}
+		})
+	}
+}

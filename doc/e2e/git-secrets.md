@@ -359,6 +359,7 @@ git secrets --install
 - after `git init -q && git secrets --add topsecret-[0-9]+`:
   - exit code is `0`
 - after `git secrets --install`:
+  - exit code is one of `0`, `127`
   - the step changed exactly created `.git/hooks/commit-msg`, `.git/hooks/pre-commit`, `.git/hooks/prepare-commit-msg`, modified nothing, deleted nothing
   - file `.git/hooks/pre-commit` equals exact bytes
   - file `.git/hooks/pre-commit` is executable

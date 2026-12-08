@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -411,4 +413,90 @@ func TestResolveRunTarget_AuthoredEmptyCwdBeatsRunner(t *testing.T) {
 	if omitted.Cwd != "sub" {
 		t.Errorf("cwd left out resolved to %q, want the runner's sub", omitted.Cwd)
 	}
+}
+
+// TestEngine_TimeoutFailsUnlessTimedOutIsAsserted pins that a timeout kill is
+// accepted only by `timed_out: true` on an assert that reads that step. Any
+// assert reading the result used to count as observing the kill, so the
+// partial output of a hung command passed a stdout check, and
+// `exit_code: {not: 0}` or `exit_code: -1` accepted the kill as an ordinary
+// failure.
+func TestEngine_TimeoutFailsUnlessTimedOutIsAsserted(t *testing.T) {
+	t.Parallel()
+	hang := "      - run: {shell: true, timeout: 300ms, command: '" + echoThenSleep("ready", 5) + "'}\n"
+	quick := "      - run: {shell: true, timeout: 5s, command: echo ready}\n"
+	cases := []struct {
+		name, steps string
+		want        Status
+	}{
+		{"partial stdout does not accept the kill", hang + "      - assert: {stdout: {contains: ready}}\n", StatusFailed},
+		{"exit_code not 0 does not accept the kill", hang + "      - assert: {exit_code: {not: 0}}\n", StatusFailed},
+		{"exit_code -1 does not accept the kill", hang + "      - assert: {exit_code: -1}\n", StatusFailed},
+		{"timed_out false fails on a kill", hang + "      - assert: {timed_out: false}\n", StatusFailed},
+		{"timed_out true accepts the kill", hang + "      - assert: {timed_out: true}\n", StatusPassed},
+		{"timed_out true with the partial output", hang + "      - assert: {timed_out: true, stdout: {contains: ready}}\n", StatusPassed},
+		{"timed_out true after a store", hang + "      - store: {name: v, from: {stdout: {trim: true}}}\n      - assert: {timed_out: true}\n", StatusPassed},
+		{"timed_out true fails when the command exits", quick + "      - assert: {timed_out: true}\n", StatusFailed},
+		{"timed_out false passes when the command exits", quick + "      - assert: {timed_out: false}\n", StatusPassed},
+		{"timed_out belongs to the step it follows", hang + quick + "      - assert: {timed_out: false}\n", StatusFailed},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			res := runSpec(t, "version: \"1\"\nsuite: {name: s}\nscenarios:\n  - name: a\n    steps:\n"+tc.steps)
+			if res.Status != tc.want {
+				t.Fatalf("status = %s, want %s: %+v", res.Status, tc.want, res.Scenarios[0].Steps)
+			}
+		})
+	}
+}
+
+// TestEngine_TimeoutFailureNamesTimedOut: a kill that an assert reading the
+// result used to accept now fails, and the failure names the key that accepts
+// it, so a spec written for the old rule says how to move.
+func TestEngine_TimeoutFailureNamesTimedOut(t *testing.T) {
+	t.Parallel()
+	res := runSpec(t, `
+version: "1"
+suite: {name: s}
+scenarios:
+  - name: a
+    steps:
+      - run: {shell: true, timeout: 150ms, command: `+sleepCmd(5)+`}
+      - assert: {exit_code: {not: 0}}
+`)
+	if hint := timeoutHint(t, res); !strings.Contains(hint, "timed_out: true") {
+		t.Errorf("hint = %q, want it to name timed_out: true", hint)
+	}
+}
+
+// TestEngine_PTYTimeoutAcceptedByTimedOut: a pty session that a timeout ends
+// is accepted the same way a run step's kill is.
+func TestEngine_PTYTimeoutAcceptedByTimedOut(t *testing.T) {
+	skipOnWindows(t)
+	t.Parallel()
+	res := runSpec(t, `
+version: "1"
+suite: {name: s}
+scenarios:
+  - name: the program is left running on purpose
+    steps:
+      - pty:
+          command: `+sleepCmd(5)+`
+          timeout: 150ms
+          session:
+            - send: "x"
+      - assert: {timed_out: true}
+`)
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios[0].Steps)
+	}
+}
+
+// echoThenSleep prints word and then sleeps, in the test shell of the OS.
+func echoThenSleep(word string, sec int) string {
+	if runtime.GOOS == "windows" {
+		return fmt.Sprintf("echo %s & %s", word, sleepCmd(sec))
+	}
+	return fmt.Sprintf("echo %s; %s", word, sleepCmd(sec))
 }

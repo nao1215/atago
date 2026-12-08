@@ -144,3 +144,58 @@ func TestSchema_DeprecatedMeaningsAreMarked(t *testing.T) {
 		}
 	}
 }
+
+// TestDeprecatedValues_AreDocumented holds the schema and the reference page
+// to the deprecated values: every place the schema describes the key says the
+// value is deprecated and names the form to write, and the reference page
+// lists it, so the warning never points at documentation that still teaches
+// the old form.
+func TestDeprecatedValues_AreDocumented(t *testing.T) {
+	t.Parallel()
+	data, err := os.ReadFile("schema/atago.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema map[string]any
+	if err := json.Unmarshal(data, &schema); err != nil {
+		t.Fatal(err)
+	}
+	defs, _ := schema["$defs"].(map[string]any)
+	ref := readDoc(t, "website/content/reference.md")
+	for _, v := range spec.DeprecatedValues() {
+		found := 0
+		forEachProperty(defs[v.Def], v.Key, func(prop map[string]any) {
+			found++
+			desc, _ := prop["description"].(string)
+			if !strings.Contains(desc, "`"+v.Use+"`") || !strings.Contains(desc, "deprecated") {
+				t.Errorf("$defs/%s: a %q description has to say %s is deprecated and name `%s`: %s", v.Def, v.Key, v.Value, v.Use, desc)
+			}
+		})
+		if found == 0 {
+			t.Errorf("$defs/%s has no property %q", v.Def, v.Key)
+		}
+		row := fmt.Sprintf("`%s.%s: %s` → `%s`", v.Def, v.Key, v.Value, v.Use)
+		if !strings.Contains(ref, row) {
+			t.Errorf("website/content/reference.md does not list the deprecated value as %s", row)
+		}
+	}
+}
+
+// forEachProperty calls fn with every schema property named key under node.
+func forEachProperty(node any, key string, fn func(map[string]any)) {
+	switch n := node.(type) {
+	case map[string]any:
+		if props, ok := n["properties"].(map[string]any); ok {
+			if p, ok := props[key].(map[string]any); ok {
+				fn(p)
+			}
+		}
+		for _, v := range n {
+			forEachProperty(v, key, fn)
+		}
+	case []any:
+		for _, v := range n {
+			forEachProperty(v, key, fn)
+		}
+	}
+}

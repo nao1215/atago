@@ -107,7 +107,7 @@ scenarios:
     skip:
       os: windows
     steps:
-      # The empty send / {key: ctrl-d} transmits EOF; the REPL exits 0.
+      # {key: ctrl-d} transmits EOF; the REPL exits 0.
       - pty:
           command: python3 -q
           timeout: 15s

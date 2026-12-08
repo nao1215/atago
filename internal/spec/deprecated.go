@@ -149,6 +149,44 @@ func (m DeprecatedMeaning) Message() string {
 	return fmt.Sprintf("%q on %s compares %s; write %q to keep that comparison (from v1.0.0, %q compares %s)", m.Key, m.Parent, m.Now, m.Use, m.Key, m.Later)
 }
 
+// DeprecatedValue is a value a key accepts with a meaning nothing else in the
+// spec gives it. It keeps working, with the same meaning, at least until
+// v1.0.0; each place it is written warns (ATG2109) and names the form that
+// says the same thing.
+type DeprecatedValue struct {
+	// Def is the JSON Schema definition the key is a property of, and Key
+	// the key the value is written under.
+	Def, Key string
+	// Scalar is the scalar the value decodes from, Value the value as the
+	// docs and the warning write it, and Means what it does.
+	Scalar, Value, Means string
+	// Use is the form that does the same and says so.
+	Use string
+	// Since is the atago version that started the warning.
+	Since string
+}
+
+// deprecatedValues is every deprecated value.
+var deprecatedValues = []DeprecatedValue{
+	// An empty send transmits Ctrl-D: the absence of text standing for a
+	// control key. {key: ctrl-d} sends the same byte and says which key.
+	{
+		Def: "pty", Key: "send", Scalar: "", Value: `""`,
+		Means: "sends Ctrl-D (0x04, end of input)",
+		Use:   "{key: ctrl-d}",
+		Since: "v0.33.0",
+	},
+}
+
+// DeprecatedValues returns every deprecated value.
+func DeprecatedValues() []DeprecatedValue { return slices.Clone(deprecatedValues) }
+
+// Message is the warning for a use of the value, without the position and
+// code.
+func (v DeprecatedValue) Message() string {
+	return fmt.Sprintf("%s: %s %s; write %s: %s, which does the same (the old form keeps working until at least v1.0.0)", v.Key, v.Value, v.Means, v.Key, v.Use)
+}
+
 // DeprecatedUse is one place a spec writes a deprecated key, or another
 // warning the loader found at a position in the spec.
 type DeprecatedUse struct {

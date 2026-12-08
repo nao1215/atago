@@ -25,7 +25,7 @@ scenarios:
                       command: cat
                       max_rss: 1073741824
                       session:
-                        - send: ""
+                        - send: {key: ctrl-d}
                   - assert: {exit_code: 0}
       - run: {command: "${atago} run --report json inner.atago.yaml"}
       - assert:

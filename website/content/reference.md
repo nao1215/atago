@@ -111,6 +111,14 @@ A key can also keep its name and change what it does at v1.0.0. Until then it wo
 
 Today, on `stdout`, `stderr`, `body`, and the other streams, `equals`/`not_equals` read CRLF as LF and ignore one trailing newline, and on a `file:` they still compare the bytes exactly until v1.0.0. From v1.0.0, `equals` and `not_equals` mean the same on every target (`stdout`, `stderr`, `body`, `file`, ...), and `equals_bytes` and `not_equals_bytes` are the byte-exact comparisons on every target. `equals_file`, which compares two files, stays byte-exact.
 
+A value can be deprecated too: it keeps working, with the same meaning, at least until atago v1.0.0, and each place it is written warns the same way (ATG2109), naming the form that does the same:
+
+| Value | Does | Write instead | Warns since |
+| --- | --- | --- | --- |
+| `pty.send: ""` → `{key: ctrl-d}` | sends Ctrl-D (0x04, end of input) | `send: {key: ctrl-d}`, which sends the same byte | v0.33.0 |
+
+A `send` whose `${name}` expands to the empty string is not warned about, and sends Ctrl-D like the literal `""`.
+
 ### Matchers that say little
 
 `rows` (a `query` result) and `message` (a `grpc` response) always hold one JSON document on one line, `[]` or `{}` when nothing came back. A few stream matchers have nothing to check there, and writing one prints a warning (ATG2110) the same way a deprecated key does; the assertion still runs as written.
@@ -123,6 +131,17 @@ Today, on `stdout`, `stderr`, `body`, and the other streams, `equals`/`not_equal
 | `json_lines` | one document, not JSON Lines | `json` |
 
 `value` is not checked: a `cdp` `text` action captures plain text, where every matcher has something to say.
+
+### Store keys that select nothing
+
+A `store` captures one value with its selector: `json`, `matches`, or `trim` on a stream source, and `json` or `text` on `file`. A store source still reads the assertion keys it has always accepted, but they select nothing, and writing one prints a warning (ATG2112) the same way a deprecated key does; the store captures what its selector picks.
+
+| Written under `store.from` | What happens | Write instead |
+| --- | --- | --- |
+| `contains`, `line`, `count`, `empty`, `equals`, ... next to a selector | ignored: `{matches: x, contains: REQUIRED, line: 2}` captures the first match in the whole stream | an `assert` step before the store; a `matches` pattern that finds the line |
+| a comparison in `json` (`{path: $.n, equals: 3}`) | ignored: the store captures the value at `path` | an `assert` with the same `json` check |
+| `exists`, `contains`, `size`, ... on `file` | ignored | an `assert` with `file:` |
+| `text: false` on `file` | captures the whole file, as `text: true` does | `text: true`, or a `json` path |
 
 {{< spec-reference >}}
 

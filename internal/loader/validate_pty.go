@@ -45,7 +45,7 @@ func validatePTYActions(add addFunc, where string, actions []spec.PTYAction, bud
 		case countBools(hasExpect, hasSend, hasExpectScreen, hasResize, hasExec, hasRepeat) > 1:
 			add(diag.ChooseExactlyOne, "%s: set exactly one of expect/send/expect_screen/resize/exec/repeat (got more than one)", aw)
 		case !hasExpect && !hasSend && !hasExpectScreen && !hasResize && !hasExec && !hasRepeat:
-			add(diag.ChooseExactlyOne, "%s: set exactly one of expect/send/expect_screen/resize/exec/repeat (an empty send: \"\" transmits EOF)", aw)
+			add(diag.ChooseExactlyOne, "%s: set exactly one of expect/send/expect_screen/resize/exec/repeat (send: {key: ctrl-d} transmits EOF)", aw)
 		case hasRepeat:
 			validatePTYRepeat(add, aw+".repeat", a.Repeat, budget)
 		case hasExpect:

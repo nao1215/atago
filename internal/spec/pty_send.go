@@ -12,7 +12,8 @@ import (
 // PTYSend is the polymorphic pty send payload (#26): exactly one of Text
 // (scalar form) or Key (mapping form) is set.
 type PTYSend struct {
-	// Text is sent verbatim; the empty string transmits EOF (^D).
+	// Text is sent verbatim; the empty string transmits EOF (^D). The empty
+	// form warns in favor of {key: ctrl-d} (see deprecatedValues).
 	Text *string
 	// Key is a named key, normalized to lower case.
 	Key string

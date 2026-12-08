@@ -66,8 +66,8 @@ func validateAssertTarget(add addFunc, where string, a *spec.Assert, target spec
 		validateChanges(add, where+".assert.changes", a.Changes)
 	case spec.AssertPDF:
 		validatePDF(add, where+".assert.pdf", a.PDF)
-	case spec.AssertStatus, spec.AssertGRPCStatus:
-		// Both are a bare *int; there is no shape to validate beyond the decode.
+	case spec.AssertStatus, spec.AssertGRPCStatus, spec.AssertTimedOut:
+		// A bare *int or *bool; there is no shape to validate beyond the decode.
 	}
 }
 

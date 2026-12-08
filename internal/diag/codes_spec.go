@@ -130,7 +130,7 @@ var (
 	// AssertNeedsStep is an assertion or a store with nothing to read.
 	AssertNeedsStep = register(2107, "AssertNeedsStep", Entry{
 		Summary: "an assertion or store needs a preceding step it does not have",
-		Detail:  "Some assertions describe the step before them rather than the scenario as a whole. `assert.exit_code`, `stdout`, and `stderr` read what a `run` or `pty` step produced; `status`, `header`, and `body` read an `http` response; `rows` reads a `query`; `grpc_status` and `message` read a `grpc` call; `value` reads a `cdp` step's capture; `screen` reads the terminal a `pty` step rendered; `duration` bounds the wall-clock time of the step it follows; and `changes` pins the workdir delta of the run or pty step it follows. A `store` reading `from.stdout`, `body`, `header`, `rows`, `message`, or `value` needs the same step the matching assertion does. Without that step there is nothing to read, so the step would pass or fail for reasons unrelated to what it says. In `suite.setup` and `suite.teardown` only a `run` step produces anything, and each block feeds only its own reads, so a source no `run` can fill can never be read there at all.",
+		Detail:  "Some assertions describe the step before them rather than the scenario as a whole. `assert.exit_code`, `timed_out`, `stdout`, and `stderr` read what a `run` or `pty` step produced; `status`, `header`, and `body` read an `http` response; `rows` reads a `query`; `grpc_status` and `message` read a `grpc` call; `value` reads a `cdp` step's capture; `screen` reads the terminal a `pty` step rendered; `duration` bounds the wall-clock time of the step it follows; and `changes` pins the workdir delta of the run or pty step it follows. A `store` reading `from.stdout`, `body`, `header`, `rows`, `message`, or `value` needs the same step the matching assertion does. Without that step there is nothing to read, so the step would pass or fail for reasons unrelated to what it says. In `suite.setup` and `suite.teardown` only a `run` step produces anything, and each block feeds only its own reads, so a source no `run` can fill can never be read there at all.",
 		Fix:     "Put the assertion or store directly after the step it reads. One assert block may set several keys at once, so an `exit_code`, a `stdout`, and a `changes` about the same step belong together. A read that needs an `http`, `query`, `grpc`, `cdp`, or `pty` step belongs in a scenario rather than a suite block.",
 		Since:   specSince,
 	})
@@ -147,8 +147,8 @@ var (
 	// from. It is a warning rather than an error, as WeakMatcher is.
 	DeprecatedKey = register(2109, "DeprecatedKey", Entry{
 		Summary: "the spec uses a deprecated key",
-		Detail:  "The key was renamed, and the old spelling is still read as the new one, so the spec runs exactly as it did: same results, same exit status. The same warning marks a key that keeps its name but changes its meaning at v1.0.0: `equals` on a `file:` assertion compares the bytes exactly today and will compare as `equals` on stdout does (CRLF read as LF, one trailing newline ignored); `equals_bytes` keeps the byte-exact comparison. This is a warning, never an error, under `--ci` too. Each place the old key is written is reported once, with its file, line, and column, on standard error and in the report formats that have room for a warning. A deprecated key keeps working at least until atago v1.0.0.",
-		Fix:     "Rename the key to the one the warning names (for a file, `equals` to `equals_bytes`). The meaning is the same, so nothing else in the spec has to change. `atago explain` and the spec reference list every deprecated key with its replacement.",
+		Detail:  "The key was renamed, and the old spelling is still read as the new one, so the spec runs exactly as it did: same results, same exit status. The same warning marks a key that keeps its name but changes its meaning at v1.0.0: `equals` on a `file:` assertion compares the bytes exactly today and will compare as `equals` on stdout does (CRLF read as LF, one trailing newline ignored); `equals_bytes` keeps the byte-exact comparison. It also marks a deprecated value: `send: \"\"` in a `pty` session sends Ctrl-D, which `send: {key: ctrl-d}` sends too and says. This is a warning, never an error, under `--ci` too. Each place the old key is written is reported once, with its file, line, and column, on standard error and in the report formats that have room for a warning. A deprecated key keeps working at least until atago v1.0.0.",
+		Fix:     "Rename the key to the one the warning names (for a file, `equals` to `equals_bytes`), or write the form it names for a value (`send: {key: ctrl-d}` for `send: \"\"`). The meaning is the same, so nothing else in the spec has to change. `atago explain` and the spec reference list every deprecated key with its replacement.",
 		Since:   "v0.31.0",
 		Warning: true,
 		Label:   "deprecated key",
@@ -175,6 +175,17 @@ var (
 		Since:   "v0.33.0",
 		Warning: true,
 		Label:   "session bus under sandbox",
+	})
+
+	// IgnoredStoreKey is a key under store.from that selects nothing. It is a
+	// warning: the store captures what its selector picks, as before.
+	IgnoredStoreKey = register(2112, "IgnoredStoreKey", Entry{
+		Summary: "a key under store.from selects nothing",
+		Detail:  "A store captures one value with its selector: `json`, `matches`, or `trim` on `stdout`, `body`, `rows`, `message`, and `value`, and `json` or `text` on a `file`. The other keys a store source has always accepted, the assertion matchers (`contains`, `line`, `count`, `equals`, `exists`, ...), are read and not used, and so are the comparisons in a `json` selector (`equals`, `gt`, `length`, ...): `{matches: x, contains: REQUIRED, line: 2}` captures the first match in the whole stream and requires nothing. `text: false` captures the whole file as `text: true` does. Each such key is reported with its file, line, and column; the warning changes no result or exit code, under `--ci` too.",
+		Fix:     "Drop the key from the store. To require something of the output, write an `assert` step before the store; to capture from one line, write a `matches` pattern that finds it.",
+		Since:   "v0.33.0",
+		Warning: true,
+		Label:   "ignored store key",
 	})
 )
 

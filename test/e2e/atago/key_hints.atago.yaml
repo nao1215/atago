@@ -42,6 +42,7 @@ scenarios:
                   - assert: {file: {path: out.txt, equals_file: data.txt}}
       - run: {command: "${atago} run inner.atago.yaml"}
       - assert:
+          exit_code: 4
           stdout:
             contains:
               - 'run.stdin.file "data.txt": no such file; run.stdin.file resolves a relative path against the scenario workdir, so atago tried'
@@ -67,6 +68,7 @@ scenarios:
                   - http: {runner: api, method: POST, path: "${m.url}/y", body_file: beside.txt}
       - run: {command: "${atago} run http.atago.yaml"}
       - assert:
+          exit_code: 4
           stdout:
             contains: 'http.body_file "beside.txt": no such file; http.body_file resolves a relative path against the scenario workdir'
       # A mock answers 500 with the reason, which names the workdir file.

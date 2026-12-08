@@ -88,7 +88,94 @@ func (w *warner) steps(list *yaml.Node) {
 		w.assertion(step.Get("assert"))
 		w.assertion(step.Get("run").Get("retry").Get("until"))
 		w.assertion(step.Get("http").Get("retry").Get("until"))
+		w.store(step.Get("store").Get("from"))
+		w.session(step.Get("pty").Get("session"))
 	}
+}
+
+// session warns about the deprecated values written in a pty session's
+// entries, including the steps of a repeat.
+func (w *warner) session(list *yaml.Node) {
+	if list == nil {
+		return
+	}
+	for _, entry := range list.Items {
+		w.session(entry.Get("repeat").Get("steps"))
+		if entry.Kind != yaml.MappingNode {
+			continue
+		}
+		for _, v := range spec.DeprecatedValues() {
+			if v.Def != "pty" {
+				continue
+			}
+			k := mappingKey(entry, v.Key)
+			if k == nil {
+				continue
+			}
+			if val := entry.Get(v.Key); val != nil && val.Kind == yaml.ScalarNode && val.Value == v.Scalar {
+				w.warn(diag.DeprecatedKey, k, v.Message())
+			}
+		}
+	}
+}
+
+// storeSelectors are the keys a store source captures with, per source kind.
+// Every other key the source accepts is read and not used.
+var storeSelectors = map[string]map[string]bool{
+	"stdout":  {"json": true, "matches": true, "trim": true},
+	"body":    {"json": true, "matches": true, "trim": true},
+	"rows":    {"json": true, "matches": true, "trim": true},
+	"message": {"json": true, "matches": true, "trim": true},
+	"value":   {"json": true, "matches": true, "trim": true},
+	"file":    {"path": true, "json": true, "text": true},
+}
+
+// store warns about the keys of a store source that select nothing (ATG2112).
+// json_lines is left out: the loader refuses it there with its own error.
+func (w *warner) store(from *yaml.Node) {
+	if from == nil || from.Kind != yaml.MappingNode {
+		return
+	}
+	for _, src := range from.Pairs {
+		selectors, ok := storeSelectors[src.Key.Value]
+		if !ok || src.Value == nil || src.Value.Kind != yaml.MappingNode {
+			continue
+		}
+		where := "store.from." + src.Key.Value
+		for _, p := range src.Value.Pairs {
+			key := p.Key.Value
+			switch {
+			case key == "json_lines":
+			case !selectors[key]:
+				w.warn(diag.IgnoredStoreKey, p.Key, fmt.Sprintf("%s: %q selects nothing; a store captures with %s and ignores it, so check it with an assert step before the store", where, key, selectorList(src.Key.Value)))
+			case key == "json":
+				w.storeJSON(where+".json", p.Value)
+			case key == "text" && p.Value != nil && p.Value.Value == "false":
+				w.warn(diag.IgnoredStoreKey, p.Key, where+": text: false still captures the whole file, as text: true does; write text: true, or a json path to capture one value")
+			}
+		}
+	}
+}
+
+// storeJSON warns about the comparisons in a store's json selector: a store
+// captures the value at path and compares nothing.
+func (w *warner) storeJSON(where string, sel *yaml.Node) {
+	if sel == nil || sel.Kind != yaml.MappingNode {
+		return
+	}
+	for _, p := range sel.Pairs {
+		if p.Key.Value != "path" {
+			w.warn(diag.IgnoredStoreKey, p.Key, fmt.Sprintf("%s: %q selects nothing; a store captures the value at path and compares nothing, so check it with an assert step before the store", where, p.Key.Value))
+		}
+	}
+}
+
+// selectorList names the selectors of a store source kind for a warning.
+func selectorList(source string) string {
+	if source == "file" {
+		return "json or text"
+	}
+	return "json, matches, or trim"
 }
 
 // assertion warns about the keys of one assertion block.

@@ -1296,3 +1296,40 @@ func TestDescribeService_SandboxHome(t *testing.T) {
 		t.Errorf("describeService = %q, want the isolated home named", got)
 	}
 }
+
+// TestExplain_RunWithoutExitCodeMustExit0: a run step that no assert or retry
+// states the exit code of has to exit 0, and explain says so on its line, in
+// the scenario, its teardown, and the suite blocks alike.
+func TestExplain_RunWithoutExitCodeMustExit0(t *testing.T) {
+	t.Parallel()
+	out := mustExplain(t, `
+version: "1"
+suite:
+  name: s
+  setup:
+    - run: {command: setup-cmd}
+scenarios:
+  - name: a
+    steps:
+      - run: {command: bare-cmd}
+      - assert: {stdout: {contains: x}}
+      - run: {command: stated-cmd}
+      - store: {name: v, from: {stdout: {trim: true}}}
+      - assert: {exit_code: 2}
+      - run: {command: killed-cmd, timeout: 1s}
+      - assert: {timed_out: true}
+      - run: {command: retried-cmd, retry: {times: 2, until: {exit_code: 0}}}
+    teardown:
+      - run: {command: cleanup-cmd}
+`)
+	for _, want := range []string{"setup-cmd  [must exit 0]", "bare-cmd  [must exit 0]", "cleanup-cmd  [must exit 0]", "command is killed by its timeout"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("explain output missing %q\n--- got ---\n%s", want, out)
+		}
+	}
+	for _, cmd := range []string{"stated-cmd", "killed-cmd", "retried-cmd"} {
+		if strings.Contains(out, cmd+"  [must exit 0]") || !strings.Contains(out, cmd) {
+			t.Errorf("explain output should list %s without the exit-0 note\n--- got ---\n%s", cmd, out)
+		}
+	}
+}

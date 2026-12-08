@@ -13,7 +13,12 @@ import (
 
 // Assert checks externally observable behavior. Exactly one target family is set.
 type Assert struct {
-	ExitCode *ExitCode     `yaml:"exit_code,omitempty"`
+	ExitCode *ExitCode `yaml:"exit_code,omitempty"`
+	// TimedOut states whether the run or pty step this assert follows was
+	// killed by its timeout. A kill fails the step unless an assert about it
+	// says timed_out: true; timed_out: false says the command exited on its
+	// own, which a kill already fails without it.
+	TimedOut *bool         `yaml:"timed_out,omitempty"`
 	Stdout   *StreamAssert `yaml:"stdout,omitempty"`
 	Stderr   *StreamAssert `yaml:"stderr,omitempty"`
 	File     *FileAssert   `yaml:"file,omitempty"`

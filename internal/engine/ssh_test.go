@@ -156,11 +156,11 @@ scenarios:
           command: sleep 10s
           timeout: 300ms
       - assert:
-          exit_code: {not: 0}
+          timed_out: true
 `, addr)
 	res := runSpec(t, src)
 	if res.Status != StatusPassed {
-		t.Fatalf("status = %s, want passed (a timeout is an observable result the assert inspects): %+v", res.Status, res.Scenarios[0].Steps)
+		t.Fatalf("status = %s, want passed (timed_out: true accepts the kill): %+v", res.Status, res.Scenarios[0].Steps)
 	}
 	run := res.Scenarios[0].Steps[0].Run
 	if run == nil || !run.TimedOut {
@@ -200,7 +200,7 @@ scenarios:
           runner: box
           command: sleep 10s
       - assert:
-          exit_code: {not: 0}
+          timed_out: true
 `, addr)
 	res := runSpec(t, src)
 	if res.Status != StatusPassed {
@@ -340,7 +340,7 @@ scenarios:
           runner: box
           command: sleep 10s
       - assert:
-          exit_code: {not: 0}
+          timed_out: true
 `, addr)
 	start := time.Now()
 	res := runSpec(t, src)

@@ -1,6 +1,6 @@
 # Common matchers
 
-An `assert:` step checks one or more targets: `exit_code`, `stdout`, `stderr`, `file`, `dir`, and more. Every target set in one step must hold. The full list of keys: https://nao1215.github.io/atago/reference/#spec-file-keys.
+An `assert:` step checks one or more targets: `exit_code`, `stdout`, `stderr`, `file`, `dir`, and more. Every target set in one step must hold. A `run` step that no assert states the exit code of has to exit 0; write `exit_code` (`2`, `{not: 0}`, `{in: [1, 2]}`) on a command that should fail, and `timed_out: true` on one a timeout is meant to kill. The full list of keys: https://nao1215.github.io/atago/reference/#spec-file-keys.
 
 The spec below runs green as written. Each scenario shows one group of matchers.
 

@@ -37,7 +37,10 @@ scenarios:
           command: git secrets --install
       - assert:
           # Three hooks, and nothing else in the repository is touched. The
-          # exit code is asserted in the scenario after this one.
+          # exit code is pinned by "the installer reports a failure it did not
+          # have": 127 where `say` is undefined, 0 on macOS, which has one.
+          exit_code:
+            in: [0, 127]
           changes:
             created:
               - .git/hooks/commit-msg

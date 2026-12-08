@@ -723,7 +723,7 @@ scenarios:
           session:
             - send: "ROUNDTRIP\n"
             - expect: "ROUNDTRIP"
-            - send: ""
+            - send: {key: ctrl-d}
       - assert:
           exit_code: 0
 

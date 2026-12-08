@@ -113,7 +113,7 @@ func explainSuiteBlock(b *strings.Builder, label string, steps []spec.Step, runn
 		step := &steps[i]
 		switch step.Kind() {
 		case spec.StepRun:
-			fmt.Fprintf(b, "  - %s\n", describeRun(step.Run, runners))
+			fmt.Fprintf(b, "  - %s%s\n", describeRun(step.Run, runners), exitNote(steps, i))
 		case spec.StepService:
 			fmt.Fprintf(b, "  - start suite service %q: %s\n", step.Service.Name, step.Service.Command)
 		case spec.StepMockServer:
@@ -166,7 +166,7 @@ func explainScenario(b *strings.Builder, sc *spec.Scenario, runners map[string]s
 		// manifest never disagree about which ${name}s a step uses; the bucketing
 		// below only formats the human-facing summary lines.
 		spec.CollectStepVars(vars, step, runners)
-		bucketScenarioStep(step, &fixtures, &commands, &expects, &stores, runners)
+		bucketScenarioStep(step, exitNote(sc.Steps, i), &fixtures, &commands, &expects, &stores, runners)
 	}
 
 	// Teardown steps always run after the scenario — summarize them separately
@@ -175,7 +175,7 @@ func explainScenario(b *strings.Builder, sc *spec.Scenario, runners map[string]s
 	for i := range sc.Teardown {
 		step := &sc.Teardown[i]
 		spec.CollectStepVars(vars, step, runners)
-		teardown = append(teardown, describeTeardownStep(step, runners)...)
+		teardown = append(teardown, describeTeardownStep(step, exitNote(sc.Teardown, i), runners)...)
 	}
 
 	// Generated artifacts and security notes come from the shared spec model, so
@@ -195,14 +195,26 @@ func explainScenario(b *strings.Builder, sc *spec.Scenario, runners map[string]s
 	}
 }
 
+// exitNote is what a run step's summary adds when no assert or retry states
+// its exit code: the command then has to exit 0 (see spec.OutcomeAfter). It
+// is empty for every other step.
+func exitNote(steps []spec.Step, i int) string {
+	st := &steps[i]
+	if st.Kind() != spec.StepRun || st.Run.UntilStatesExit() || spec.OutcomeAfter(steps, i).Exit {
+		return ""
+	}
+	return "  [must exit 0]"
+}
+
 // bucketScenarioStep files one scenario step's summary line under the section
-// it belongs to: fixtures, commands, expects, or stores.
-func bucketScenarioStep(step *spec.Step, fixtures, commands, expects, stores *[]string, runners map[string]spec.Runner) {
+// it belongs to: fixtures, commands, expects, or stores. note is exitNote's
+// addition to a run step's line.
+func bucketScenarioStep(step *spec.Step, note string, fixtures, commands, expects, stores *[]string, runners map[string]spec.Runner) {
 	switch step.Kind() {
 	case spec.StepFixture:
 		*fixtures = append(*fixtures, describeFixture(step.Fixture))
 	case spec.StepRun:
-		*commands = append(*commands, describeRun(step.Run, runners))
+		*commands = append(*commands, describeRun(step.Run, runners)+note)
 	case spec.StepAssert:
 		*expects = append(*expects, describeAsserts(step.Assert)...)
 	case spec.StepStore:
@@ -344,10 +356,10 @@ func describePTY(p *spec.PTY) string {
 // describeTeardownStep renders a teardown step's summary lines. Unlike the
 // scenario body, whose steps are bucketed into Commands/Expects/Fixtures,
 // teardown is one flat list — cleanup reads in execution order.
-func describeTeardownStep(step *spec.Step, runners map[string]spec.Runner) []string {
+func describeTeardownStep(step *spec.Step, note string, runners map[string]spec.Runner) []string {
 	switch step.Kind() {
 	case spec.StepRun:
-		return []string{describeRun(step.Run, runners)}
+		return []string{describeRun(step.Run, runners) + note}
 	case spec.StepHTTP:
 		return []string{describeHTTP(step.HTTP)}
 	case spec.StepQuery:

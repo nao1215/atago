@@ -7,8 +7,10 @@ import (
 	"strings"
 
 	"github.com/bmatcuk/doublestar/v4"
+	"github.com/nao1215/atago/internal/fsdelta"
 	"github.com/nao1215/atago/internal/fskind"
 	"github.com/nao1215/atago/internal/runner"
+	cmdrunner "github.com/nao1215/atago/internal/runner/cmd"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 )
@@ -28,7 +30,7 @@ func checkChanges(c *spec.ChangesAssert, res *runner.Result, env Env) *CheckResu
 			Hint: "no workdir delta was recorded; a changes assert must immediately follow a run/pty step",
 		}
 	}
-	d := res.Changes
+	d := withoutInternalDirs(c, res.Changes)
 
 	created, createdIgnored := ignorePaths(c.Ignore, d.Created)
 	modified, modifiedIgnored := ignorePaths(c.Ignore, d.Modified)
@@ -57,6 +59,67 @@ func checkChanges(c *spec.ChangesAssert, res *runner.Result, env Env) *CheckResu
 		Actual:   describeChangesActual(created, modified, deleted, ignored, unscanned),
 		Hint:     strings.Join(problems, "; "),
 	}
+}
+
+// internalDirs are the directories atago itself makes in the workdir for its
+// own isolation, which a delta does not report unless an entry names them.
+// .atago-runtime is the XDG_RUNTIME_DIR sandbox_home hands a child: the
+// sockets and locks a program keeps there (a file manager's IPC socket) are
+// a side effect of atago's sandbox, not something the step was asked to
+// produce. .atago-home is not one of them: it is the child's home, and the
+// config a CLI writes there is an effect of the step a spec can pin.
+var internalDirs = []string{cmdrunner.SandboxRuntimeDirName}
+
+// withoutInternalDirs drops the paths under an internal directory from the
+// delta, unless an entry of created, modified, or deleted is written under
+// that directory: a spec that names it is asking about it.
+func withoutInternalDirs(c *spec.ChangesAssert, d *fsdelta.Delta) *fsdelta.Delta {
+	var drop []string
+	for _, dir := range internalDirs {
+		if !entriesName(c, dir) {
+			drop = append(drop, dir)
+		}
+	}
+	if len(drop) == 0 {
+		return d
+	}
+	keep := func(paths []string) []string {
+		out := make([]string, 0, len(paths))
+		for _, p := range paths {
+			if !underAny(drop, p) {
+				out = append(out, p)
+			}
+		}
+		return out
+	}
+	out := *d
+	out.Created, out.Modified, out.Deleted, out.Unscanned = keep(d.Created), keep(d.Modified), keep(d.Deleted), keep(d.Unscanned)
+	return &out
+}
+
+// entriesName reports whether an entry of the assertion is written under dir.
+func entriesName(c *spec.ChangesAssert, dir string) bool {
+	for _, list := range []*spec.StringList{c.Created, c.Modified, c.Deleted} {
+		if list == nil {
+			continue
+		}
+		for _, e := range *list {
+			if underAny([]string{dir}, strings.TrimPrefix(e, "./")) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// underAny reports whether p is one of dirs or a path below one of them.
+func underAny(dirs []string, p string) bool {
+	for _, dir := range dirs {
+		if p == dir || strings.HasPrefix(p, dir+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 // ignorePaths splits the observed paths into those the assertion is about and
