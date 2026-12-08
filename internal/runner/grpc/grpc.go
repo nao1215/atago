@@ -80,6 +80,16 @@ func (r *Runner) Invoke(ctx context.Context, method string, header map[string]st
 	if err != nil {
 		return nil, err
 	}
+	// The headers go on the context before the reflection lookup: a server
+	// that authenticates every RPC refuses an anonymous reflection stream, and
+	// the call itself would never run.
+	if len(header) > 0 {
+		pairs := make([]string, 0, len(header)*2)
+		for k, v := range header {
+			pairs = append(pairs, k, v)
+		}
+		ctx = metadata.AppendToOutgoingContext(ctx, pairs...)
+	}
 	md, err := r.resolveMethod(ctx, service, methodName)
 	if err != nil {
 		return nil, err
@@ -91,16 +101,13 @@ func (r *Runner) Invoke(ctx context.Context, method string, header map[string]st
 			return nil, diag.PayloadFailed.Errorf("encoding grpc request for %s: %w", method, err)
 		}
 	}
-	if len(header) > 0 {
-		pairs := make([]string, 0, len(header)*2)
-		for k, v := range header {
-			pairs = append(pairs, k, v)
-		}
-		ctx = metadata.AppendToOutgoingContext(ctx, pairs...)
-	}
 
 	res := dynamicpb.NewMessage(md.Output())
+	// The duration is the call itself, as an http step's is its request: the
+	// reflection lookup before it is atago resolving the schema.
+	start := time.Now()
 	invErr := r.cc.Invoke(ctx, "/"+service+"/"+methodName, req, res)
+	elapsed := time.Since(start)
 	stat, ok := status.FromError(invErr)
 	if !ok {
 		return nil, diag.RemoteRejected.Errorf("grpc invoke %s: %w", method, invErr)
@@ -114,7 +121,7 @@ func (r *Runner) Invoke(ctx context.Context, method string, header map[string]st
 		return nil, fmt.Errorf("grpc invoke %s: %w", method, cause)
 	}
 
-	out := &runner.Result{Command: method, IsGRPC: true, GRPCStatus: int(stat.Code())}
+	out := &runner.Result{Command: method, IsGRPC: true, GRPCStatus: int(stat.Code()), Duration: elapsed}
 	if stat.Code() == codes.OK {
 		b, err := protojson.MarshalOptions{UseProtoNames: true, EmitUnpopulated: true}.Marshal(res)
 		if err != nil {
