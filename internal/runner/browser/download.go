@@ -144,8 +144,7 @@ func forwardEvents[E any](ctx context.Context, events iter.Seq2[E, error], out c
 // matchDownload settles the outcome of the first download seen on either
 // subscription, identified by its GUID.
 func matchDownload(ctx context.Context, begins <-chan browser.EventDownloadWillBegin, progress <-chan browser.EventDownloadProgress, errs <-chan error) downloadOutcome {
-	var out downloadOutcome
-	named, completed := false, false
+	var m downloadMatch
 	// grace starts once the download completed without its name.
 	var grace <-chan time.Time
 	var graceTimer *time.Timer
@@ -157,47 +156,75 @@ func matchDownload(ctx context.Context, begins <-chan browser.EventDownloadWillB
 	for {
 		select {
 		case e := <-begins:
-			if out.guid == "" {
-				out.guid = e.GUID
-			}
-			if e.GUID != out.guid || named {
-				continue
-			}
-			out.suggested, named = e.SuggestedFilename, true
-			if completed {
-				return out
+			if m.begin(e) {
+				return m.out
 			}
 		case e := <-progress:
-			if out.guid == "" {
-				out.guid = e.GUID
+			settled, awaitName := m.progress(e)
+			if settled {
+				return m.out
 			}
-			if e.GUID != out.guid {
-				continue
-			}
-			switch e.State {
-			case browser.DownloadProgressStateCompleted:
-				if named {
-					return out
-				}
-				if !completed {
-					completed = true
-					graceTimer = time.NewTimer(willBeginGrace)
-					grace = graceTimer.C
-				}
-			case browser.DownloadProgressStateCanceled:
-				return downloadOutcome{guid: out.guid, err: errDownloadCanceled}
+			if awaitName && graceTimer == nil {
+				graceTimer = time.NewTimer(willBeginGrace)
+				grace = graceTimer.C
 			}
 		case <-grace:
-			return out
+			return m.out
 		case err := <-errs:
-			if completed {
-				return out
+			if !m.completed {
+				m.out.err = err
 			}
-			return downloadOutcome{guid: out.guid, err: err}
+			return m.out
 		case <-ctx.Done():
-			return downloadOutcome{guid: out.guid, err: ctx.Err()}
+			m.out.err = ctx.Err()
+			return m.out
 		}
 	}
+}
+
+// downloadMatch is what matchDownload knows so far about the download it
+// follows: the first GUID either subscription reported.
+type downloadMatch struct {
+	out       downloadOutcome
+	named     bool // the will-begin event for out.guid arrived
+	completed bool // the download finished; only its name may be missing
+}
+
+// follows reports whether guid is the followed download, adopting it when
+// none is followed yet.
+func (m *downloadMatch) follows(guid string) bool {
+	if m.out.guid == "" {
+		m.out.guid = guid
+	}
+	return guid == m.out.guid
+}
+
+// begin records a will-begin event and reports whether the outcome is
+// settled: the download had already completed and only lacked its name.
+func (m *downloadMatch) begin(e browser.EventDownloadWillBegin) bool {
+	if !m.follows(e.GUID) || m.named {
+		return false
+	}
+	m.out.suggested, m.named = e.SuggestedFilename, true
+	return m.completed
+}
+
+// progress records a progress event. settled means the outcome is final;
+// awaitName means the download completed before its name arrived.
+func (m *downloadMatch) progress(e browser.EventDownloadProgress) (settled, awaitName bool) {
+	if !m.follows(e.GUID) {
+		return false, false
+	}
+	switch e.State {
+	case browser.DownloadProgressStateCompleted:
+		m.completed = true
+		return m.named, !m.named
+	case browser.DownloadProgressStateCanceled:
+		m.out.err = errDownloadCanceled
+		return true, false
+	case browser.DownloadProgressStateInProgress:
+	}
+	return false, false
 }
 
 // downloadFinalName picks the deterministic base name for a completed

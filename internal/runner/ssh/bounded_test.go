@@ -82,7 +82,7 @@ func silentChannelServer(t *testing.T) string {
 		t.Fatal(err)
 	}
 	cfg := &ssh.ServerConfig{
-		PasswordCallback: func(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) { return nil, nil },
+		PasswordCallback: func(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) { return &ssh.Permissions{}, nil },
 	}
 	cfg.AddHostKey(signer)
 	return listenLocal(t, func(c net.Conn) {
