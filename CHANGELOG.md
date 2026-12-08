@@ -68,6 +68,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - The warnings about an assertion key whose meaning moves (ATG2109 for `file.equals`) and about a weak matcher on a JSON-only target (ATG2110) read only assertion blocks: a step's `assert:` and the `until:` of a run or http `retry`. The ATG2109 warning for a renamed key such as `fixture.file` is unchanged. A request body, a mock response, or an expected JSON value with a key spelled `assert`, `until`, or `file` got a warning whose advice would have changed the payload.
 - Every spec validation error names the line and column of the field it is about, including the `forall` and `matrix` checks, runner and `defaults` errors, and a scenario a matrix row expanded. Only a few newer features carried a position, so an invalid `matches` regexp or a `forall` range with `min` above `max` was reported by its field path alone.
 
+### Deprecated
+
+- `send: ""` in a `pty` session is deprecated in favor of `send: {key: ctrl-d}`, which sends the same Ctrl-D byte and says which key it is. The empty form keeps working until at least v1.0.0, and each place it is written warns (ATG2109). Migrate by replacing `send: ""` with `send: {key: ctrl-d}`.
+
 ### New Features
 
 - Warning ATG2112: a key under `store.from` that selects nothing is reported where it is written. A store captures with `json`, `matches`, or `trim` (`json` or `text` on a file) and read every other key it accepts without using it, so `{matches: x, contains: REQUIRED, line: 2}` captured from the whole stream and required nothing, a comparison in a `json` selector compared nothing, and `text: false` captured the whole file. The store still captures as before; the warning changes no result or exit code.

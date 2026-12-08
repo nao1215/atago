@@ -13219,7 +13219,7 @@ scenarios:
           command: cat
           max_rss: 1073741824
           session:
-            - send: ""
+            - send: {key: ctrl-d}
       - assert: {exit_code: 0}
 ```
 #### When

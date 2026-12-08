@@ -116,3 +116,44 @@ func TestLoad_StoreKeysThatSelectNothing(t *testing.T) {
 		})
 	}
 }
+
+// TestLoad_EmptySendIsDeprecated: `send: ""` transmits Ctrl-D, the absence of
+// text standing for a control key. It keeps working and warns (ATG2109) at the
+// key, wherever a session entry can be written.
+func TestLoad_EmptySendIsDeprecated(t *testing.T) {
+	t.Parallel()
+	head := "version: \"1\"\nsuite: {name: x}\nscenarios:\n  - name: a\n    steps:\n"
+	for _, tc := range []struct {
+		name, src string
+		line      int // 0 means no warning
+	}{
+		{"session entry", head + "      - pty: {command: cat, session: [{send: \"\"}]}\n", 6},
+		{"block style", head + "      - pty:\n          command: cat\n          session:\n            - send: ''\n", 9},
+		{"inside a repeat", head + "      - pty:\n          command: cat\n          session:\n            - repeat: {count: 1, steps: [{send: \"\"}]}\n", 9},
+		{"in teardown", head + "      - run: {command: echo}\n    teardown:\n      - pty: {command: cat, session: [{send: \"\"}]}\n", 8},
+		{"text", head + "      - pty: {command: cat, session: [{send: \"q\"}]}\n", 0},
+		{"a variable that may be empty", head + "      - run: {command: echo}\n      - store: {name: v, from: {stdout: {trim: true}}}\n      - pty: {command: cat, session: [{send: \"${v}\"}]}\n", 0},
+		{"the key form", head + "      - pty: {command: cat, session: [{send: {key: ctrl-d}}]}\n", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			s, err := LoadBytes("t.atago.yaml", []byte(tc.src))
+			if err != nil {
+				t.Fatalf("load: %v", err)
+			}
+			if tc.line == 0 {
+				if len(s.Deprecations) != 0 {
+					t.Errorf("unexpected warnings %+v", s.Deprecations)
+				}
+				return
+			}
+			if len(s.Deprecations) != 1 {
+				t.Fatalf("warnings = %+v, want one", s.Deprecations)
+			}
+			d := s.Deprecations[0]
+			if d.Code != diag.DeprecatedKey || d.Line != tc.line || !strings.Contains(d.Message(), `write send: {key: ctrl-d}`) {
+				t.Errorf("warning = %s at line %d: %s", d.Code, d.Line, d.Message())
+			}
+		})
+	}
+}

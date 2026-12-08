@@ -15,7 +15,7 @@ import (
 // ctrl-]=GS, ctrl-^=RS, ctrl-_=US. For modifier combos whose physical key does
 // not have a stable legacy C0 byte (e.g. Ctrl+-), use the terminal's CSI-u key
 // event instead so modern TUIs like Yazi see the intended modified key. ctrl-d
-// therefore stays the readable alias for the empty-send EOF rule.
+// sends the byte the deprecated empty send ("") sends.
 //
 // Three more families cover the chords real TUIs bind (#376), each the sequence
 // an xterm-class terminal sends for that physical key:

@@ -234,9 +234,9 @@ Exits 2. Since v0.21.0.
 
 ### ATG2109 — the spec uses a deprecated key
 
-The key was renamed, and the old spelling is still read as the new one, so the spec runs exactly as it did: same results, same exit status. The same warning marks a key that keeps its name but changes its meaning at v1.0.0: `equals` on a `file:` assertion compares the bytes exactly today and will compare as `equals` on stdout does (CRLF read as LF, one trailing newline ignored); `equals_bytes` keeps the byte-exact comparison. This is a warning, never an error, under `--ci` too. Each place the old key is written is reported once, with its file, line, and column, on standard error and in the report formats that have room for a warning. A deprecated key keeps working at least until atago v1.0.0.
+The key was renamed, and the old spelling is still read as the new one, so the spec runs exactly as it did: same results, same exit status. The same warning marks a key that keeps its name but changes its meaning at v1.0.0: `equals` on a `file:` assertion compares the bytes exactly today and will compare as `equals` on stdout does (CRLF read as LF, one trailing newline ignored); `equals_bytes` keeps the byte-exact comparison. It also marks a deprecated value: `send: ""` in a `pty` session sends Ctrl-D, which `send: {key: ctrl-d}` sends too and says. This is a warning, never an error, under `--ci` too. Each place the old key is written is reported once, with its file, line, and column, on standard error and in the report formats that have room for a warning. A deprecated key keeps working at least until atago v1.0.0.
 
-Fix: Rename the key to the one the warning names (for a file, `equals` to `equals_bytes`). The meaning is the same, so nothing else in the spec has to change. `atago explain` and the spec reference list every deprecated key with its replacement.
+Fix: Rename the key to the one the warning names (for a file, `equals` to `equals_bytes`), or write the form it names for a value (`send: {key: ctrl-d}` for `send: ""`). The meaning is the same, so nothing else in the spec has to change. `atago explain` and the spec reference list every deprecated key with its replacement.
 
 A warning: the run continues and the exit status is unchanged, under --ci too. Since v0.31.0.
 

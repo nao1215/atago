@@ -111,6 +111,14 @@ A key can also keep its name and change what it does at v1.0.0. Until then it wo
 
 Today, on `stdout`, `stderr`, `body`, and the other streams, `equals`/`not_equals` read CRLF as LF and ignore one trailing newline, and on a `file:` they still compare the bytes exactly until v1.0.0. From v1.0.0, `equals` and `not_equals` mean the same on every target (`stdout`, `stderr`, `body`, `file`, ...), and `equals_bytes` and `not_equals_bytes` are the byte-exact comparisons on every target. `equals_file`, which compares two files, stays byte-exact.
 
+A value can be deprecated too: it keeps working, with the same meaning, at least until atago v1.0.0, and each place it is written warns the same way (ATG2109), naming the form that does the same:
+
+| Value | Does | Write instead | Warns since |
+| --- | --- | --- | --- |
+| `pty.send: ""` → `{key: ctrl-d}` | sends Ctrl-D (0x04, end of input) | `send: {key: ctrl-d}`, which sends the same byte | v0.33.0 |
+
+A `send` whose `${name}` expands to the empty string is not warned about, and sends Ctrl-D like the literal `""`.
+
 ### Matchers that say little
 
 `rows` (a `query` result) and `message` (a `grpc` response) always hold one JSON document on one line, `[]` or `{}` when nothing came back. A few stream matchers have nothing to check there, and writing one prints a warning (ATG2110) the same way a deprecated key does; the assertion still runs as written.

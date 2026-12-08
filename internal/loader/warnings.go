@@ -89,6 +89,33 @@ func (w *warner) steps(list *yaml.Node) {
 		w.assertion(step.Get("run").Get("retry").Get("until"))
 		w.assertion(step.Get("http").Get("retry").Get("until"))
 		w.store(step.Get("store").Get("from"))
+		w.session(step.Get("pty").Get("session"))
+	}
+}
+
+// session warns about the deprecated values written in a pty session's
+// entries, including the steps of a repeat.
+func (w *warner) session(list *yaml.Node) {
+	if list == nil {
+		return
+	}
+	for _, entry := range list.Items {
+		w.session(entry.Get("repeat").Get("steps"))
+		if entry.Kind != yaml.MappingNode {
+			continue
+		}
+		for _, v := range spec.DeprecatedValues() {
+			if v.Def != "pty" {
+				continue
+			}
+			k := mappingKey(entry, v.Key)
+			if k == nil {
+				continue
+			}
+			if val := entry.Get(v.Key); val != nil && val.Kind == yaml.ScalarNode && val.Value == v.Scalar {
+				w.warn(diag.DeprecatedKey, k, v.Message())
+			}
+		}
 	}
 }
 
