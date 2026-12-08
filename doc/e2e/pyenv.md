@@ -30,11 +30,11 @@ _only when `pyenv --version` succeeds · skipped on Windows_
 - Fixture file `root/versions/3.11.9/bin/python` is created.
 - Fixture file `root/versions/3.12.4/bin/python` is created.
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `root/versions/3.11.9/bin/python`:_
@@ -73,11 +73,11 @@ _only when `pyenv --version` succeeds · skipped on Windows_
 - Fixture file `root/versions/3.11.9/bin/tox` is created.
 - Fixture file `root/versions/3.12.4/bin/python` is created.
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `root/versions/3.11.9/bin/python`:_
@@ -129,11 +129,11 @@ _only when `pyenv --version` succeeds · skipped on Windows_
 - Fixture file `root/versions/3.11.9/bin/tox` is created.
 - Fixture file `root/versions/3.12.4/bin/python` is created.
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `root/versions/3.11.9/bin/python`:_
@@ -183,13 +183,13 @@ _only when `pyenv --version` succeeds · skipped on Windows_
 - Fixture file `root/versions/3.11.9/bin/python` is created.
 - Fixture file `root/versions/stable` is created.
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `root/versions/3.11.9/bin/python`:_
@@ -233,7 +233,7 @@ _only when `pyenv --version` succeeds · skipped on Windows_
 - Fixture file `root/versions/3.11.9/bin/python` is created.
 - Fixture file `.python-version` is created.
 - Environment variables are set: PYENV_ROOT.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `root/versions/3.11.9/bin/python`:_

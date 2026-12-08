@@ -41,7 +41,7 @@ aqua version
 ### Scenario: init writes an aqua.yaml with the standard registry
 _only when `aqua version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -55,7 +55,7 @@ aqua init
 ### Scenario: init is idempotent on an existing config
 _only when `aqua version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -73,7 +73,7 @@ aqua init
 ### Scenario: policy init writes an aqua-policy.yaml
 _only when `aqua version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell

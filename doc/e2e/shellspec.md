@@ -66,7 +66,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/hooks_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/hooks_spec.sh`:_
@@ -113,7 +113,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 - Fixture file `.shellspec` is created.
 - Fixture file `mylib.sh` is created.
 - Fixture file `spec/mylib_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `mylib.sh`:_
@@ -166,7 +166,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/data_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/data_spec.sh`:_
@@ -209,7 +209,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/params_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/params_spec.sh`:_
@@ -248,7 +248,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/mock_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/mock_spec.sh`:_
@@ -291,8 +291,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/sandbox_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/sandbox_spec.sh`:_
@@ -327,9 +327,9 @@ ok 1 - an external command is reachable without the sandbox
 ### Scenario: the scaffold init writes is runnable, and writing it twice changes nothing
 _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -354,9 +354,9 @@ shellspec --init spec git
 _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Fixture file `spec/spec_helper.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -380,8 +380,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/simple_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `.shellspec`:_
@@ -421,8 +421,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/simple_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/simple_spec.sh`:_
@@ -463,7 +463,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/mixed_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/mixed_spec.sh`:_
@@ -493,7 +493,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/nested_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/nested_spec.sh`:_
@@ -520,7 +520,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/mixed_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/mixed_spec.sh`:_
@@ -555,7 +555,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/mixed_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/mixed_spec.sh`:_
@@ -580,7 +580,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/mixed_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/mixed_spec.sh`:_
@@ -610,8 +610,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/mixed_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/mixed_spec.sh`:_
@@ -644,7 +644,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/two_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/two_spec.sh`:_
@@ -674,7 +674,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/traced_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/traced_spec.sh`:_
@@ -704,8 +704,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/a_spec.sh` is created.
 - Fixture file `spec/b_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/a_spec.sh`:_
@@ -745,8 +745,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/a_spec.sh` is created.
 - Fixture file `spec/b_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/a_spec.sh`:_
@@ -800,9 +800,9 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/side_effect_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/side_effect_spec.sh`:_
@@ -859,7 +859,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/side_effect_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/side_effect_spec.sh`:_
@@ -892,10 +892,10 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/names_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/names_spec.sh`:_
@@ -957,9 +957,9 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/tagged_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/tagged_spec.sh`:_
@@ -1014,8 +1014,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/focused_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/focused_spec.sh`:_
@@ -1056,9 +1056,9 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/ranges_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/ranges_spec.sh`:_
@@ -1115,8 +1115,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/normal_spec.sh` is created.
 - Fixture file `spec/unusual_test.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/normal_spec.sh`:_
@@ -1166,11 +1166,11 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/quick_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Fixture file `spec/quick_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/quick_spec.sh`:_
@@ -1265,8 +1265,8 @@ Source: `test/e2e/thirdparty/shellspec/shellspec.atago.yaml`
 ### Scenario: the version and the help text are answered on stdout
 _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -1287,7 +1287,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/arithmetic_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/arithmetic_spec.sh`:_
@@ -1320,8 +1320,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/arithmetic_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/arithmetic_spec.sh`:_
@@ -1364,7 +1364,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/failing_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/failing_spec.sh`:_
@@ -1389,8 +1389,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/arithmetic_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/arithmetic_spec.sh`:_
@@ -1431,8 +1431,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/broken_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/broken_spec.sh`:_
@@ -1460,9 +1460,9 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/good_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Fixture file `spec/broken_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/good_spec.sh`:_
@@ -1503,8 +1503,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/notes.txt` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/notes.txt`:_
@@ -1529,8 +1529,8 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/silent_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/silent_spec.sh`:_
@@ -1559,7 +1559,7 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/states_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/states_spec.sh`:_
@@ -1596,9 +1596,9 @@ _only when `shellspec --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.shellspec` is created.
 - Fixture file `spec/portable_spec.sh` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `spec/portable_spec.sh`:_

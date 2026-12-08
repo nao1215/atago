@@ -46,7 +46,7 @@ Source: `test/e2e/tools/gup/sandbox_home.atago.yaml`
 ### Scenario: gup version writes nothing to the workdir or its sandbox home
 _only when `gup version` succeeds · skipped on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -62,7 +62,7 @@ _only when `gup list` succeeds · skipped on Windows_
 #### Given
 - Fixture file `emptybin/.keep` is created.
 - Environment variables are set: GOBIN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell

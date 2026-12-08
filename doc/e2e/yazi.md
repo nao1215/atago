@@ -193,7 +193,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -217,7 +217,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a-dir/a.txt` is created.
 - Fixture file `b-dir/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a-dir/a.txt`:_
@@ -241,7 +241,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a one/a.txt` is created.
 - Fixture file `b two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a one/a.txt`:_
@@ -266,7 +266,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b.txt` is created.
 - Fixture file `c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -295,7 +295,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b-dir/b.txt` is created.
 - Fixture file `c-dir/c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a-dir/a.txt`:_
@@ -324,7 +324,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b two.txt` is created.
 - Fixture file `c three.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a one.txt`:_
@@ -353,7 +353,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b two/b.txt` is created.
 - Fixture file `c three/c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a one/a.txt`:_
@@ -381,7 +381,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a-dir/a.txt` is created.
 - Fixture file `b-dir/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a-dir/a.txt`:_
@@ -405,7 +405,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a one.txt` is created.
 - Fixture file `b two.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a one.txt`:_
@@ -430,7 +430,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b-dir/b.txt` is created.
 - Fixture file `c-dir/c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a-dir/a.txt`:_
@@ -461,7 +461,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b two.txt` is created.
 - Fixture file `c three.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a one.txt`:_
@@ -491,7 +491,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a-dir/a.txt` is created.
 - Fixture file `b-dir/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a-dir/a.txt`:_
@@ -516,7 +516,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a one/a.txt` is created.
 - Fixture file `b two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a one/a.txt`:_
@@ -541,7 +541,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -565,7 +565,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a one/a.txt` is created.
 - Fixture file `b two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a one/a.txt`:_
@@ -607,7 +607,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `target/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `target/a.txt`:_
@@ -626,7 +626,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `target/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `target/a.txt`:_
@@ -645,7 +645,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `target/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `target/a.txt`:_
@@ -665,7 +665,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `target/a.txt` is created.
 - Fixture file `target/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `target/a.txt`:_
@@ -688,7 +688,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `two words/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `two words/a.txt`:_
@@ -707,7 +707,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `two words/a file.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `two words/a file.txt`:_
@@ -726,7 +726,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `two words/a file.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `two words/a file.txt`:_
@@ -745,7 +745,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `.hidden/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `.hidden/a.txt`:_
@@ -764,7 +764,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `nested/deeper/file.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `nested/deeper/file.txt`:_
@@ -784,7 +784,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `one/a.txt` is created.
 - Fixture file `two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one/a.txt`:_
@@ -808,7 +808,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `one/a.txt` is created.
 - Fixture file `two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one/a.txt`:_
@@ -832,7 +832,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `one/a.txt` is created.
 - Fixture file `two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one/a.txt`:_
@@ -857,7 +857,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `two/b.txt` is created.
 - Fixture file `three/c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one/a.txt`:_
@@ -905,7 +905,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/move-me.txt` is created.
 - Fixture file `dst/keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/move-me.txt`:_
@@ -931,7 +931,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/copy-me.txt` is created.
 - Fixture file `dst/keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/copy-me.txt`:_
@@ -957,7 +957,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words.txt` is created.
 - Fixture file `dst/two words.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words.txt`:_
@@ -981,7 +981,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words.txt` is created.
 - Fixture file `dst/two words.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words.txt`:_
@@ -1006,7 +1006,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/sub/a.txt` is created.
 - Fixture file `dst/src/sub/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/sub/a.txt`:_
@@ -1030,7 +1030,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/sub/a.txt` is created.
 - Fixture file `dst/src/sub/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/sub/a.txt`:_
@@ -1055,7 +1055,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/alpha.txt` is created.
 - Fixture file `dst/keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/alpha.txt`:_
@@ -1083,7 +1083,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words.txt` is created.
 - Fixture file `dst/keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words.txt`:_
@@ -1128,7 +1128,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -1153,7 +1153,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b.txt` is created.
 - Fixture file `c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -1180,7 +1180,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `sub/inside.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `sub/inside.txt`:_
@@ -1199,7 +1199,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `sub/inside.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `sub/inside.txt`:_
@@ -1218,7 +1218,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `two words/inside.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `two words/inside.txt`:_
@@ -1238,7 +1238,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `two words.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -1262,7 +1262,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `one/a.txt` is created.
 - Fixture file `two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one/a.txt`:_
@@ -1286,7 +1286,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `one/a.txt` is created.
 - Fixture file `two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one/a.txt`:_
@@ -1310,7 +1310,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `one/a.txt` is created.
 - Fixture file `two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one/a.txt`:_
@@ -1333,7 +1333,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `alpha.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `alpha.txt`:_
@@ -1352,7 +1352,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `alpha.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `alpha.txt`:_
@@ -1387,7 +1387,7 @@ _only when `rg --version` succeeds · skipped on Windows_
 - Fixture file `beta.txt` is created.
 - Fixture file `gamma.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `alpha.txt`:_
@@ -1414,7 +1414,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `alpha.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `alpha.txt`:_
@@ -1430,7 +1430,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `alpha.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `alpha.txt`:_
@@ -1450,7 +1450,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `one/a.txt` is created.
 - Fixture file `two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one/a.txt`:_
@@ -1490,7 +1490,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/b.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -1517,7 +1517,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/b-dir/b.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a-dir/a.txt`:_
@@ -1543,7 +1543,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/b-dir/b.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a-dir/a.txt`:_
@@ -1570,7 +1570,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words/b.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a-dir/a.txt`:_
@@ -1598,7 +1598,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/c.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -1630,7 +1630,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b.txt` is created.
 - Fixture file `c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -1662,7 +1662,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/c-dir/c.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a-dir/a.txt`:_
@@ -1694,7 +1694,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/c-dir/c.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a-dir/a.txt`:_
@@ -1727,7 +1727,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/c three/c.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a one/a.txt`:_
@@ -1787,7 +1787,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `alpha.txt` is created.
 - Fixture file `.secret` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -1803,7 +1803,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `alpha.txt` is created.
 - Fixture file `.secret` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -1820,7 +1820,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `beta.txt` is created.
 - Fixture file `gamma.log` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -1836,7 +1836,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -1860,7 +1860,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -1875,7 +1875,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `old.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `old.txt`:_
@@ -1897,7 +1897,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/alpha.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/alpha.txt`:_
@@ -1921,7 +1921,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/b.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -1948,7 +1948,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/beta.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/beta.txt`:_
@@ -1970,7 +1970,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `doomed.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `doomed.txt`:_
@@ -1991,7 +1991,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -2012,7 +2012,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/one.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/one.txt`:_
@@ -2033,7 +2033,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/one.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/one.txt`:_
@@ -2055,7 +2055,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/b.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -2083,7 +2083,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -2108,7 +2108,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `trashme.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `trashme.txt`:_
@@ -2130,7 +2130,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -2157,7 +2157,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -2179,7 +2179,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/b.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -2207,7 +2207,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/c.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -2238,7 +2238,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/item.txt` is created.
 - Fixture file `dst/item.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/item.txt`:_
@@ -2265,7 +2265,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/item.txt` is created.
 - Fixture file `dst/item.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/item.txt`:_
@@ -2292,7 +2292,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/item.txt` is created.
 - Fixture file `dst/item.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/item.txt`:_
@@ -2318,7 +2318,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/item.txt` is created.
 - Fixture file `dst/item.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/item.txt`:_
@@ -2345,7 +2345,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2361,7 +2361,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2377,7 +2377,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `c.log` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2393,7 +2393,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `c.log` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2409,7 +2409,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `three.txt` is created.
 - Fixture file `two.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one.txt`:_
@@ -2438,7 +2438,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `three.txt` is created.
 - Fixture file `two.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one.txt`:_
@@ -2467,7 +2467,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `3.txt` is created.
 - Fixture file `100.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2483,7 +2483,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `3.txt` is created.
 - Fixture file `100.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2499,7 +2499,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `3.txt` is created.
 - Fixture file `100.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2515,7 +2515,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `3.txt` is created.
 - Fixture file `100.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2529,7 +2529,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `picked.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `picked.txt`:_
@@ -2550,7 +2550,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -2574,7 +2574,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `picked.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `picked.txt`:_
@@ -2596,7 +2596,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b.txt` is created.
 - Fixture file `z.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2613,7 +2613,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b.txt` is created.
 - Fixture file `z.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2628,7 +2628,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `alpha.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2643,7 +2643,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `z-nested/inside.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2658,7 +2658,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `a-dir/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2674,7 +2674,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a-dir/a.txt` is created.
 - Fixture file `z-dir/z.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2690,7 +2690,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a-dir/a.txt` is created.
 - Fixture file `z-dir/z.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2706,7 +2706,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a-dir/a.txt` is created.
 - Fixture file `z-dir/z.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2721,7 +2721,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `z-nested/inside.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -2736,7 +2736,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -2758,7 +2758,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -2777,7 +2777,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `old.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `old.txt`:_
@@ -2796,7 +2796,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `old-dir/keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `old-dir/keep.txt`:_
@@ -2816,7 +2816,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/a.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -2838,7 +2838,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/a.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -2860,7 +2860,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/sub/a.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/sub/a.txt`:_
@@ -2882,7 +2882,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/sub/a.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/sub/a.txt`:_
@@ -2905,7 +2905,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `newest.txt` is created.
 - Fixture file `middle.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `oldest.txt`:_
@@ -2931,7 +2931,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `newest.txt` is created.
 - Fixture file `middle.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `oldest.txt`:_
@@ -2957,7 +2957,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `newest.txt` is created.
 - Fixture file `middle.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `oldest.txt`:_
@@ -2986,7 +2986,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `newest.txt` is created.
 - Fixture file `middle.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `oldest.txt`:_
@@ -3014,7 +3014,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `a.txt` is created.
 - Fixture file `b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -3040,7 +3040,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `b.txt` is created.
 - Fixture file `c.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `a.txt`:_
@@ -3070,7 +3070,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `one/a.txt` is created.
 - Fixture file `two/b.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `one/a.txt`:_
@@ -3093,7 +3093,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -3113,7 +3113,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `alpha.txt` is created.
 - Fixture file `beta.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `alpha.txt`:_
@@ -3134,7 +3134,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/sub/a.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/sub/a.txt`:_
@@ -3155,7 +3155,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/sub/a.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/sub/a.txt`:_
@@ -3176,7 +3176,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/sub/a.txt` is created.
 - Fixture file `dst/src/existing.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/sub/a.txt`:_
@@ -3201,7 +3201,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/sub/a.txt` is created.
 - Fixture file `dst/src/existing.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/sub/a.txt`:_
@@ -3227,7 +3227,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `doomed/sub/a.txt` is created.
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `doomed/sub/a.txt`:_
@@ -3251,7 +3251,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `doomed/sub/a.txt` is created.
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `doomed/sub/a.txt`:_
@@ -3275,7 +3275,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `doomed/sub/a.txt` is created.
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `doomed/sub/a.txt`:_
@@ -3300,7 +3300,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `doomed/sub/a.txt` is created.
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `doomed/sub/a.txt`:_
@@ -3324,7 +3324,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `alpha-dir/sub/x.txt` is created.
 - Fixture file `beta-dir/sub/y.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `alpha-dir/sub/x.txt`:_
@@ -3349,7 +3349,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words.txt`:_
@@ -3369,7 +3369,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words.txt`:_
@@ -3390,7 +3390,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words/a.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words/a.txt`:_
@@ -3410,7 +3410,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words.txt`:_
@@ -3432,7 +3432,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words.txt`:_
@@ -3454,7 +3454,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words/a.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words/a.txt`:_
@@ -3476,7 +3476,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `src/two words/a.txt` is created.
 - Fixture file `dst/.keep` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/two words/a.txt`:_
@@ -3498,7 +3498,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `alpha.txt` is created.
 - Fixture file `.secret` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -3512,7 +3512,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -3531,7 +3531,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `old.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `old.txt`:_
@@ -3550,7 +3550,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -3569,7 +3569,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -3589,7 +3589,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `doomed.txt` is created.
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `doomed.txt`:_
@@ -3612,7 +3612,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `old.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `old.txt`:_
@@ -3631,7 +3631,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `sub/keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `sub/keep.txt`:_
@@ -3650,7 +3650,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -3669,7 +3669,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `move-me.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `move-me.txt`:_
@@ -3688,7 +3688,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `old-dir/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `old-dir/a.txt`:_
@@ -3707,7 +3707,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `note.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `note.txt`:_
@@ -3726,7 +3726,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `keep.txt`:_
@@ -3746,7 +3746,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 - Fixture file `doomed/a.txt` is created.
 - Fixture file `keep.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `doomed/a.txt`:_
@@ -3769,7 +3769,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `src/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -3788,7 +3788,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `target.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `target.txt`:_
@@ -3809,7 +3809,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `target-dir/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `target-dir/a.txt`:_
@@ -3830,7 +3830,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `old name.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `old name.txt`:_
@@ -3849,7 +3849,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `target file.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `target file.txt`:_
@@ -3870,7 +3870,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `target dir/a.txt` is created.
 - The command runs with a cleared environment (passing through: PATH).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `target dir/a.txt`:_

@@ -35,7 +35,7 @@ Source: `test/e2e/thirdparty/ghostscript/ghostscript.atago.yaml`
 _only when `gs --version` succeeds_
 #### Given
 - Fixture file `doc.ps` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `doc.ps`:_

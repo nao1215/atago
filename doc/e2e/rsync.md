@@ -385,7 +385,7 @@ _only when `rsync --mkpath --version` succeeds_
 #### Given
 - Fixture file `src/a.txt` is created.
 - Fixture file `src/sub/b.txt` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_

@@ -46,7 +46,7 @@ _only when `zip -v` succeeds · skipped on Windows_
 #### Given
 - Fixture file `src/a.txt` is created.
 - Fixture file `src/sub/b.txt` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -184,7 +184,7 @@ _only when `unzip -v` succeeds · skipped on Windows_
 #### Given
 - Fixture file `src/a.txt` is created.
 - Fixture file `src/sub/b.txt` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -238,7 +238,7 @@ unzip -t broken.zip
 ### Scenario: a missing archive is exit 9 and creates nothing
 _only when `unzip -v` succeeds · skipped on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -279,7 +279,7 @@ unzip -q ar.zip "no/such/*" -d out
 ### Scenario: zip with nothing to archive is exit 12 and writes no archive
 _only when `zip -v` succeeds · skipped on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -328,7 +328,7 @@ _only when `zip -v` succeeds · skipped on Windows_
 - Fixture file `src/a.txt` is created.
 - Fixture file `src/b.txt` is created.
 - Fixture file `src/a.txt` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `src/a.txt`:_
@@ -410,7 +410,7 @@ Source: `test/e2e/thirdparty/unzip/zip_slip.atago.yaml`
 _only when `unzip -v` succeeds · skipped on Windows_
 #### Given
 - Fixture file `hostile.zip` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -434,7 +434,7 @@ _only when `unzip -v` succeeds · skipped on Windows_
 #### Given
 - Fixture file `deep.zip` is created.
 - Fixture file `dest/placeholder.txt` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `dest/placeholder.txt`:_
@@ -456,7 +456,7 @@ unzip -o deep.zip -d dest
 _only when `unzip -v` succeeds · skipped on Windows_
 #### Given
 - Fixture file `hostile.zip` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; no host session bus).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
