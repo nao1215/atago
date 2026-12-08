@@ -290,3 +290,36 @@ func isZombie(pid int) bool {
 	i := strings.LastIndexByte(s, ')')
 	return i >= 0 && i+2 < len(s) && s[i+2] == 'Z'
 }
+
+// TestSignal_ReachesAGroupThatHoldsAZombie pins a signal to a held group one
+// of whose members has exited and is not reaped yet. macOS refuses such a
+// kill(-pgid) with EPERM although it delivers the signal to the others, so a
+// member that died on SIGHUP turned the SIGINT after it into an error until
+// launchd reaped it.
+func TestSignal_ReachesAGroupThatHoldsAZombie(t *testing.T) {
+	t.Parallel()
+	requireHold(t)
+	c := exec.CommandContext(t.Context(), "sh", "-c", "exit 0")
+	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := c.Start(); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	g := Hold(c.Process.Pid)
+	t.Cleanup(func() {
+		g.Release()
+		_ = c.Wait()
+	})
+	if !g.Held() {
+		t.Fatal("Hold() did not hold the group")
+	}
+	if !AwaitExit(c.Process.Pid) {
+		t.Skip("cannot wait without reaping")
+	}
+	// The leader is now a zombie in the group, beside the anchor.
+	if err := g.Signal(syscall.SIGINT); err != nil {
+		t.Fatalf("Signal(SIGINT) to a group holding a zombie: %v", err)
+	}
+	if !groupExists(g.PGID()) {
+		t.Fatal("the anchor died with the signal")
+	}
+}
