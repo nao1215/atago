@@ -140,11 +140,16 @@ func checkStream(name string, s *spec.StreamAssert, data []byte, hasData bool, e
 	// A count bound turns the single countable matcher next to it into an
 	// occurrence check, which subsumes presence: `contains: X, count: 0` is how a
 	// spec says "not there", and `count: 1` is how it says "exactly once". The
-	// loader guarantees exactly one countable matcher is set here.
+	// loader guarantees exactly one countable matcher is set here. The count
+	// stands in for that matcher's presence check only: the negative matchers
+	// beside it still have to hold, as they do on a file.
 	if s.HasCount() {
-		return checkOccurrences(name, folded, countTarget(s), countBounds{
+		counted := checkOccurrences(name, folded, countTarget(s), countBounds{
 			Count: s.Count, Min: s.MinCount, Max: s.MaxCount,
 		})
+		return firstFailure(counted,
+			streamNotContains(name, folded, s.NotContains),
+			streamNotMatches(name, folded, s.NotMatches))
 	}
 
 	var last *CheckResult

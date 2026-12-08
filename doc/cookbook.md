@@ -276,7 +276,10 @@ reach for `grep -c ... | wc -l` inside a shell step. `count`, `min_count`, and
 `max_count` attach to the `contains` or `matches` matcher next to them, count
 non-overlapping occurrences, and name the lines each occurrence landed on when
 the number is wrong, so an off-by-one is diagnosable from the report. A `^`
-anchor needs `(?m)` to mean "every line" rather than "the whole stream".
+anchor needs `(?m)` to mean "every line" rather than "the whole stream". The
+count replaces only the presence check of the matcher it counts: a
+`not_contains` or `not_matches` beside it still has to hold, so
+`{contains: ok, count: 1, not_contains: error}` fails on `ok error`.
 
 The same bounds work on a file (`file: {path: build.log, contains: "ERROR", count: 0}`)
 and on a rendered TUI screen (`screen: {contains: "> ", count: 1}` — the cursor

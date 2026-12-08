@@ -160,21 +160,12 @@ func checkFileContent(f *spec.FileAssert, data []byte, env Env) *CheckResult {
 			target.Literal = f.Contains[0]
 		}
 		counted := checkOccurrences(name, text, target, countBounds{Count: f.Count, Min: f.MinCount, Max: f.MaxCount})
-		if !counted.OK {
-			return counted
-		}
 		// The count stands in for its own matcher's presence check, not for
 		// the negative matchers set beside it, which still have to hold.
 		// Presence is not checked again, so count: 0 stays meaningful.
-		for _, r := range []*CheckResult{
+		return firstFailure(counted,
 			checkFileNotContains(where, f.NotContains, text),
-			streamNotMatches(name, text, f.NotMatches),
-		} {
-			if r != nil && !r.OK {
-				return r
-			}
-		}
-		return counted
+			streamNotMatches(name, text, f.NotMatches))
 	}
 
 	switch {
