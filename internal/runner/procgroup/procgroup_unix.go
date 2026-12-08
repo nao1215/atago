@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"runtime"
 	"syscall"
 )
 
@@ -123,10 +124,19 @@ func (g *Group) signal(sig syscall.Signal) error {
 	if !g.held || g.pgid <= 0 {
 		return nil
 	}
-	if err := syscall.Kill(-g.pgid, sig); err != nil && !errors.Is(err, syscall.ESRCH) {
-		return err
+	err := syscall.Kill(-g.pgid, sig)
+	if err == nil || errors.Is(err, syscall.ESRCH) {
+		return nil
 	}
-	return nil
+	// macOS can refuse a signal to a group with EPERM while one of its
+	// members is exiting, although it delivers the signal to the others.
+	// atago holds the group through its own child (the anchor or the
+	// unreaped leader), so it may signal the group; the refusal is about a
+	// member that is going away anyway.
+	if runtime.GOOS == "darwin" && errors.Is(err, syscall.EPERM) {
+		return nil
+	}
+	return err
 }
 
 // StopLeftovers stops what is left in group pgid, whose leader (a child of

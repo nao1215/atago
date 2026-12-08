@@ -292,10 +292,10 @@ func isZombie(pid int) bool {
 }
 
 // TestSignal_ReachesAGroupThatHoldsAZombie pins a signal to a held group one
-// of whose members has exited and is not reaped yet. macOS refuses such a
-// kill(-pgid) with EPERM although it delivers the signal to the others, so a
-// member that died on SIGHUP turned the SIGINT after it into an error until
-// launchd reaped it.
+// of whose members has exited and is not reaped yet: it is not an error. On
+// macOS, kill(-pgid) can fail with EPERM while a member is exiting, which
+// made TestHold_AnchorOutlivesASignalToTheGroup fail now and then when the
+// SIGHUP'd member was still going away at the SIGINT.
 func TestSignal_ReachesAGroupThatHoldsAZombie(t *testing.T) {
 	t.Parallel()
 	requireHold(t)
