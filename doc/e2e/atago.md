@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 831 scenarios
+100 suites · 832 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -773,7 +773,7 @@ Tags: `slow` (1)
 - [atago self-hosting / the harness shell cannot be supplied by the program under test](#atago-self-hosting--the-harness-shell-cannot-be-supplied-by-the-program-under-test) — 2 scenarios
   - [a shell planted on the inner atago's PATH does not hijack shell:true](#scenario-a-shell-planted-on-the-inner-atagos-path-does-not-hijack-shelltrue)
   - [ATAGO_SHELL selects the shell the inner atago runs shell:true with](#scenario-atago_shell-selects-the-shell-the-inner-atago-runs-shelltrue-with)
-- [atago self-hosting / signal step (graceful shutdown)](#atago-self-hosting--signal-step-graceful-shutdown) — 10 scenarios
+- [atago self-hosting / signal step (graceful shutdown)](#atago-self-hosting--signal-step-graceful-shutdown) — 11 scenarios
   - [SIGTERM reaches the trap handler and wait observes the exit](#scenario-sigterm-reaches-the-trap-handler-and-wait-observes-the-exit)
   - [SIGHUP triggers a reload without stopping the service](#scenario-sighup-triggers-a-reload-without-stopping-the-service)
   - [a wait timeout on a TERM-ignoring service fails with the documented message](#scenario-a-wait-timeout-on-a-term-ignoring-service-fails-with-the-documented-message)
@@ -782,6 +782,7 @@ Tags: `slow` (1)
   - [wait.exit_code states the status a shutdown ends with](#scenario-waitexit_code-states-the-status-a-shutdown-ends-with)
   - [a service that crashes mid-scenario fails the scenario](#scenario-a-service-that-crashes-mid-scenario-fails-the-scenario)
   - [a signal wait lasts until every process of the group has exited](#scenario-a-signal-wait-lasts-until-every-process-of-the-group-has-exited)
+  - [INT reaches the child a trapping leader waits for](#scenario-int-reaches-the-child-a-trapping-leader-waits-for)
   - [a run step's background process does not outlive its scenario](#scenario-a-run-steps-background-process-does-not-outlive-its-scenario)
   - [a TERM handler that exits 143 is not a death by SIGTERM](#scenario-a-term-handler-that-exits-143-is-not-a-death-by-sigterm)
 - [atago self-hosting / skip-only command predicate](#atago-self-hosting--skip-only-command-predicate) — 4 scenarios
@@ -18060,6 +18061,18 @@ pid=$(cat worker.pid); for i in $(seq 1 50); do s=$(ps -o stat= -p "$pid" 2>/dev
 - after `pid=$(cat worker.pid); for i in $(seq 1 50); do s=$(ps -o stat= -p "$pid" 2>/dev/null); case "$s" in ""|Z*) echo gone; exit 0;; esac; sleep 0.1; done; echo "still running: $pid"; kill -9 "$pid"; exit 1`:
   - exit code is `0`
   - stdout contains `gone`
+
+### Scenario: INT reaches the child a trapping leader waits for
+_skipped on Windows_
+#### Given
+- Background service `pipeline` is started: `trap : INT; sh -c 'echo booted; exec sleep 300'; echo child-ended > pipeline.log`.
+
+#### When
+```shell
+# send SIGINT to service pipeline and wait up to 10s for exit
+```
+#### Then
+- file `pipeline.log` contains `child-ended`
 
 ### Scenario: a run step's background process does not outlive its scenario
 _skipped on Windows_

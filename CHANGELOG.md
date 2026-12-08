@@ -12,6 +12,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - On FreeBSD (amd64, arm64, riscv64), atago follows the process groups it creates, as it does on Linux and macOS: it waits for a command's exit without reaping it (`wait6` with `WNOWAIT`) and lists a group's members with the `kern.proc.pgrp` sysctl. A run step, a probe, or a launcher service that left a child in the background no longer leaves it running after the scenario; a service whose launcher starts the server and exits 0 becomes ready instead of failing with ATG4301; and a `signal:` step's `wait` ends when the whole group has exited, not when its leader has. OpenBSD, NetBSD, and 32-bit FreeBSD keep the previous behavior.
 - On FreeBSD, a pty step or `record --pty` no longer loses the output of a program that prints and exits at once (`echo done` came back as an empty transcript). When a session leader exits while its terminal is open in another process, FreeBSD revokes the terminal and discards the output atago has not read yet, and atago kept a handle on the terminal open until the program was reaped (which macOS needs); processes atago forked meanwhile also inherited that handle. On FreeBSD atago now opens only the master side and starts the program through itself: the started atago opens the terminal, makes it the controlling terminal, and runs the program in its place, so the program's exit closes the terminal normally and the kernel waits for atago to read what is left.
 
+### Changed
+
+- CI runs atago's tests in a FreeBSD VM every night: the unit tests of the packages whose code differs per OS (process groups, services, commands, pty, record, file access) and the self-hosted specs about signals, services, timeouts, pty, record and file access. FreeBSD was only built and linted before, which is how the v0.33.0 signal regression shipped. A new scenario in `signal.atago.yaml` sends `INT` to a service whose leader traps it and waits for its child, the case that regression broke.
+
 ## [0.33.1] - 2026-12-08
 
 ### Bug Fixes

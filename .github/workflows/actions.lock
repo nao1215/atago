@@ -34,6 +34,9 @@ workflows:
         - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e'
+    '.github/workflows/freebsd.yml':
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+        - 'vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc'
     '.github/workflows/fuzz.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e'
@@ -263,3 +266,8 @@ dependencies:
         commit: 'sha1-ea584f4502babc6f60d9bc799dbbb13c1caa9ee6'
         owner_id: 80431187
         repo_id: 474162642
+    'vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc':
+        ref: 'v1.5.9'
+        commit: 'sha1-c46abacb49f09938ca4e1702d15d836285d694cc'
+        owner_id: 71690866
+        repo_id: 300290246

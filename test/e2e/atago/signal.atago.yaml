@@ -232,6 +232,34 @@ scenarios:
           stdout:
             contains: gone
 
+  # A signal step reaches the whole group, not only the leader. This leader
+  # traps INT and waits for its child in the foreground, the way a shell running
+  # a pipeline does, so it can end only after the child does. v0.33.0 signaled
+  # the leader alone on FreeBSD and the other BSDs, where atago cannot hold the
+  # group: the child never got INT, the leader waited for it forever, and the
+  # wait failed with ATG4302. The child prints the readiness line itself, so
+  # the signal cannot arrive before it exists.
+  - name: INT reaches the child a trapping leader waits for
+    skip:
+      os: windows
+    services:
+      - name: pipeline
+        shell: true
+        command: "trap : INT; sh -c 'echo booted; exec sleep 300'; echo child-ended > pipeline.log"
+        ready:
+          log: booted
+          timeout: 10s
+    steps:
+      - signal:
+          service: pipeline
+          signal: INT
+          wait:
+            timeout: 10s
+      - assert:
+          file:
+            path: pipeline.log
+            contains: child-ended
+
   # What a run step leaves in the background stays for the later steps of its
   # scenario and is stopped when the scenario ends.
   - name: a run step's background process does not outlive its scenario

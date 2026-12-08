@@ -1,0 +1,160 @@
+name: FreeBSD
+
+# atago's unit tests and E2E run on Linux, macOS and Windows, and the BSDs were
+# only built and linted (build.yml, golangci-lint.yml). That let v0.33.0 ship a
+# FreeBSD regression: a signal step reached only the service's leader, not its
+# process group, so a leader that traps INT and waits for its child never ended
+# (fixed in v0.33.1). This workflow runs, in a FreeBSD VM, the unit tests of the
+# packages whose code differs per OS and the E2E specs about processes, signals,
+# services, timeouts, pty and file access.
+#
+# A VM is slow to boot, so this runs nightly and on demand, not on every pull
+# request.
+#
+# Retries cover only the VM: booting it, reaching it over SSH, and preparing it
+# (packages, Go toolchain, modules), which fail now and then for reasons outside
+# atago. The step that does all of that is tried up to three times. The tests
+# run in later steps inside the same VM and are never retried, so a failing test
+# fails the run on its first failure.
+#
+# Only FreeBSD for now. 64-bit FreeBSD follows process groups with wait6 and
+# the kern.proc.pgrp sysctl and starts pty programs through atago itself;
+# OpenBSD and NetBSD take the older code paths (see internal/runner/procgroup
+# and internal/runner/ptyrun). To add one, copy this job and use
+# cross-platform-actions/action, as tornago's openbsd.yml and netbsd.yml do.
+on:
+  workflow_dispatch:
+  schedule:
+    # 04:30 UTC daily, between the fuzz/govulncheck runs and the cross-platform E2E.
+    - cron: "30 4 * * *"
+
+permissions:
+  contents: read
+
+# Every run is its own group: nothing here is superseded by a newer run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: FreeBSD unit and E2E tests
+    runs-on: ubuntu-latest
+    # Each VM attempt is bounded at 15 minutes (one took 8, most of it the
+    # package catalogue) and the tests at 15 together.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The same step three times: a step cannot retry itself. Each attempt
+      # boots a fresh VM and runs scripts/freebsd_prepare.sh, which holds every
+      # network step. `release` names a supported release; 14.1 once broke after
+      # its end of life (a package set linked against newer libraries than the
+      # image shipped).
+      - name: Start and prepare the FreeBSD VM (attempt 1)
+        id: vm1
+        continue-on-error: true
+        timeout-minutes: 15
+        uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc # v1.5.9
+        with:
+          release: "15.1"
+          mem: 8192
+          copyback: false
+          prepare: sh scripts/freebsd_prepare.sh
+
+      # A failed attempt can leave QEMU running and its SSH alias in
+      # ~/.ssh/config.d, which the next attempt's alias would lose to (ssh reads
+      # config.d in order and the first match wins).
+      - name: Clear the failed VM (after attempt 1)
+        if: steps.vm1.outcome == 'failure'
+        run: |
+          echo "::warning::FreeBSD VM attempt 1 failed to boot or prepare; retrying"
+          pkill -f qemu-system- || true
+          rm -f ~/.ssh/config.d/*.conf
+          sleep 15
+
+      - name: Start and prepare the FreeBSD VM (attempt 2)
+        id: vm2
+        if: steps.vm1.outcome == 'failure'
+        continue-on-error: true
+        timeout-minutes: 15
+        uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc # v1.5.9
+        with:
+          release: "15.1"
+          mem: 8192
+          copyback: false
+          prepare: sh scripts/freebsd_prepare.sh
+
+      - name: Clear the failed VM (after attempt 2)
+        if: steps.vm2.outcome == 'failure'
+        run: |
+          echo "::warning::FreeBSD VM attempt 2 failed to boot or prepare; retrying"
+          pkill -f qemu-system- || true
+          rm -f ~/.ssh/config.d/*.conf
+          sleep 30
+
+      # The last attempt is not continue-on-error: when it fails, the job fails.
+      - name: Start and prepare the FreeBSD VM (attempt 3)
+        id: vm3
+        if: steps.vm2.outcome == 'failure'
+        timeout-minutes: 15
+        uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc # v1.5.9
+        with:
+          release: "15.1"
+          mem: 8192
+          copyback: false
+          prepare: sh scripts/freebsd_prepare.sh
+
+      # From here every step runs inside the VM through the `freebsd` shell the
+      # action installs, in the same checkout, as root. These steps are not
+      # retried.
+      #
+      # The packages whose code is split by GOOS (_unix/_other/_linux/_darwin
+      # files or //go:build lines), plus the security package, which guards
+      # file access. FreeBSD takes the _other side of procgroup and the
+      # terminal_posix/capture_termios_other side of ptyrun and record, which
+      # no other CI leg compiles and runs.
+      - name: Unit tests
+        if: ${{ !cancelled() && (steps.vm1.outcome == 'success' || steps.vm2.outcome == 'success' || steps.vm3.outcome == 'success') }}
+        timeout-minutes: 10
+        shell: freebsd {0}
+        run: |
+          go test -count=1 -timeout 8m \
+            ./internal/runner \
+            ./internal/runner/procgroup \
+            ./internal/runner/service \
+            ./internal/runner/cmd \
+            ./internal/runner/ptyrun \
+            ./internal/record \
+            ./internal/fsread \
+            ./internal/fsdelta \
+            ./internal/security/... \
+            ./internal/assert \
+            ./internal/conpty \
+            ./internal/platform \
+            ./internal/engine \
+            ./internal/cli
+
+      # A few self-hosted specs, not the whole suite: the ones about processes,
+      # signals, services, timeouts, pty, record and file access.
+      # signal.atago.yaml holds the v0.33.0 regression ("INT reaches the child a
+      # trapping leader waits for"). No --retry-failed, so a flaky scenario fails
+      # the run.
+      - name: E2E (selected specs)
+        if: ${{ !cancelled() && (steps.vm1.outcome == 'success' || steps.vm2.outcome == 'success' || steps.vm3.outcome == 'success') }}
+        timeout-minutes: 5
+        shell: freebsd {0}
+        run: |
+          go build -o /tmp/atago .
+          /tmp/atago run \
+            ./test/e2e/atago/signal.atago.yaml \
+            ./test/e2e/atago/services.atago.yaml \
+            ./test/e2e/atago/timeouts.atago.yaml \
+            ./test/e2e/atago/exit_codes.atago.yaml \
+            ./test/e2e/atago/pty.atago.yaml \
+            ./test/e2e/atago/pty_portable.atago.yaml \
+            ./test/e2e/atago/record.atago.yaml \
+            ./test/e2e/atago/security.atago.yaml \
+            ./test/e2e/atago/changes.atago.yaml
