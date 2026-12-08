@@ -221,6 +221,7 @@ func (x *suiteStepper) execRun(ctx context.Context, step *spec.Step, i int, sr *
 		return true
 	}
 	run := mergeScenarioEnv(resolvableEnv(x.rt.st, x.rt.env), expandRun(x.rt.st, step.Run), x.rt.st)
+	x.rc.masker.AddFromEnv(run.Env)
 	r, untilChecks, err := x.e.runStep(ctx, run, x.rt.st, x.rt.dir, x.rc.specDir, x.rc, x.rt.sshConns, nil) // suite setup/teardown steps carry no changes assert
 	if err != nil {
 		sr.ErrMsg = err.Error()
@@ -270,7 +271,9 @@ func (x *suiteStepper) execAssert(step *spec.Step, i int, sr *StepResult) bool {
 // execService starts one suite-level background service and records it for
 // LIFO shutdown even when startup fails partway.
 func (x *suiteStepper) execService(ctx context.Context, step *spec.Step, sr *StepResult) bool {
-	proc, captured, err := servicerunner.Start(ctx, expandService(x.rt.st, resolvableEnv(x.rt.st, x.rt.env), step.Service), x.rt.dir)
+	svc := expandService(x.rt.st, resolvableEnv(x.rt.st, x.rt.env), step.Service)
+	x.rc.masker.AddFromEnv(svc.Env)
+	proc, captured, err := servicerunner.Start(ctx, svc, x.rt.dir)
 	if proc != nil {
 		x.rt.services = append(x.rt.services, proc)
 	}
