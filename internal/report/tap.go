@@ -59,17 +59,7 @@ func writeTAP(w io.Writer, results []*engine.SuiteResult, allowFlaky bool, loadF
 			case engine.StatusSkipped:
 				fmt.Fprintf(&b, "ok %d - %s # SKIP %s\n", n, name, tapInline(sc.SkipReason))
 			case engine.StatusFlaky:
-				// A scenario that was unstable (a retry recovery or a partial
-				// --repeat) fails the run unless --allow-flaky accepts it, so
-				// the point follows the exit code: ok only when accepted. The
-				// instability stays in the diagnostic either way.
-				if allowFlaky {
-					fmt.Fprintf(&b, "ok %d - %s\n", n, name)
-					writeTAPDiagnostic(&b, flakyMessage(sc), detailText(sc))
-					break
-				}
-				fmt.Fprintf(&b, "not ok %d - %s\n", n, name)
-				writeTAPDiagnostic(&b, flakyMessage(sc)+flakyRejectedSuffix, detailText(sc))
+				writeTAPFlaky(&b, n, name, sc, allowFlaky)
 			case engine.StatusXFail:
 				// This is what TAP's TODO directive is for: a point that is
 				// allowed to fail because the work is known to be outstanding.
@@ -127,6 +117,20 @@ func writeTAP(w io.Writer, results []*engine.SuiteResult, allowFlaky bool, loadF
 	// warning a human has to see is the stderr line the run prints for it.
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// writeTAPFlaky writes the point for a scenario that was unstable (a retry
+// recovery or a partial --repeat). It fails the run unless --allow-flaky
+// accepts it, so the point follows the exit code: ok only when accepted. The
+// instability stays in the diagnostic either way.
+func writeTAPFlaky(b *strings.Builder, n int, name string, sc *engine.ScenarioResult, allowFlaky bool) {
+	if allowFlaky {
+		fmt.Fprintf(b, "ok %d - %s\n", n, name)
+		writeTAPDiagnostic(b, flakyMessage(sc), detailText(sc))
+		return
+	}
+	fmt.Fprintf(b, "not ok %d - %s\n", n, name)
+	writeTAPDiagnostic(b, flakyMessage(sc)+flakyRejectedSuffix, detailText(sc))
 }
 
 // writeTAPDiagnostic emits the YAML block a TAP 13 consumer reads for a failed

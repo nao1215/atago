@@ -46,15 +46,7 @@ func writeGHA(w io.Writer, results []*engine.SuiteResult, allowFlaky, allowXPass
 			case engine.StatusError:
 				writeGHAError(&b, res.Suite, sc)
 			case engine.StatusFlaky:
-				// An error annotation, matching the exit code: a flaky scenario
-				// fails the run. Under --allow-flaky the job is green, so it
-				// drops to a warning — loud, but not failing (#29, #138).
-				kind, msg := "error", flakyMessage(sc)+flakyRejectedSuffix
-				if allowFlaky {
-					kind, msg = "warning", flakyMessage(sc)
-				}
-				fmt.Fprintf(&b, "::%s title=%s::%s\n",
-					kind, ghaEscapeProp(res.Suite+" / "+sc.Name), ghaEscapeData(msg))
+				b.WriteString(ghaFlakyAnnotation(res.Suite, sc, allowFlaky))
 			case engine.StatusXPass:
 				// An error annotation, matching the exit code: the fix landed and
 				// the scenario has to be promoted, which nobody does for a notice.
@@ -141,6 +133,18 @@ func writeGHA(w io.Writer, results []*engine.SuiteResult, allowFlaky, allowXPass
 		snapshotSuffix(snapsUpdated))))
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// ghaFlakyAnnotation is the annotation for a flaky scenario: an error,
+// matching the exit code, since a flaky scenario fails the run; under
+// --allow-flaky the job is green, so a warning — loud, but not failing (#29,
+// #138).
+func ghaFlakyAnnotation(suite string, sc *engine.ScenarioResult, allowFlaky bool) string {
+	kind, msg := "error", flakyMessage(sc)+flakyRejectedSuffix
+	if allowFlaky {
+		kind, msg = "warning", flakyMessage(sc)
+	}
+	return fmt.Sprintf("::%s title=%s::%s\n", kind, ghaEscapeProp(suite+" / "+sc.Name), ghaEscapeData(msg))
 }
 
 func oneLine(s string) string {

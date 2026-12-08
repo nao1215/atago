@@ -426,6 +426,8 @@ func TestRender_FlakyIsDistinctFromFailed(t *testing.T) {
 				failing = strings.Contains(out, "::error title=s1 / flake::")
 			case FormatJSON:
 				failing = !strings.Contains(out, `"failures": []`) && strings.Contains(out, `"failures": [`)
+			case FormatConsole:
+				t.Fatalf("console is not a machine format")
 			}
 			if !failing {
 				t.Errorf("%s reported a flaky scenario as passing although the run fails without --allow-flaky:\n%s", f, out)
