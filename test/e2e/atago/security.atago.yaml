@@ -379,3 +379,60 @@ scenarios:
           exit_code: 1
           stdout:
             contains: "escapes the spec directory"
+
+  # The program under test can replace the workdir itself: rename it away and
+  # put a link to a host directory under its name. Confined reads and writes
+  # opened the root by that name, so the next fixture wrote into the host
+  # directory and the next file assertion read from it. The teardown puts the
+  # original directory back so its cleanup removes it.
+  - name: a workdir replaced by a link to a host directory is not written or read through
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: host/secret.txt
+          content: HOST-SECRET
+      - fixture:
+          path: swap_workdir.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: inner
+            scenarios:
+              - name: write after the swap
+                steps:
+                  - run:
+                      shell: true
+                      command: 'mv "$${workdir}" "$${workdir}.moved" && ln -s "${workdir}/host" "$${workdir}"'
+                  - fixture:
+                      path: planted.txt
+                      content: written outside
+                teardown:
+                  - run:
+                      shell: true
+                      command: 'unlink "$${workdir}" && mv "$${workdir}.moved" "$${workdir}"'
+              - name: read after the swap
+                steps:
+                  - run:
+                      shell: true
+                      command: 'mv "$${workdir}" "$${workdir}.moved" && ln -s "${workdir}/host" "$${workdir}"'
+                  - assert:
+                      file:
+                        path: secret.txt
+                        contains: HOST-SECRET
+                teardown:
+                  - run:
+                      shell: true
+                      command: 'unlink "$${workdir}" && mv "$${workdir}.moved" "$${workdir}"'
+      - run:
+          command: ${atago} run swap_workdir.atago.yaml
+      - assert:
+          exit_code: 4
+          stdout:
+            contains:
+              - "no longer names the directory atago created"
+              - "0 passed"
+      - assert:
+          file:
+            path: host/planted.txt
+            exists: false

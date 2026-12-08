@@ -50,6 +50,9 @@ func resolveInRoot(field, rootLabel, root, p string) (string, error) {
 	if !WithinRoot(root, dest) {
 		return "", fmt.Errorf("%s %q escapes the %s", field, p, rootLabel)
 	}
+	if rootReplaced(root) {
+		return "", fmt.Errorf("%s %q: the %s %q no longer names the directory atago created (it was moved or replaced)", field, p, rootLabel, root)
+	}
 	if target, escapes := escapingAncestor(root, dest); escapes {
 		return "", fmt.Errorf("%s %q resolves through a symlink to %q, which escapes the %s", field, p, target, rootLabel)
 	}
@@ -154,8 +157,9 @@ func linkTarget(p string) (string, bool) {
 // to diverge. run.stdout_to used to write 0o644 for no documented reason (#349).
 const confinedFileMode = 0o600
 
-// openConfined opens an os.Root at root and returns it with dest expressed as a
-// root-relative path. Binding an operation to the returned *os.Root is what makes
+// openConfined returns the os.Root for root, with dest expressed as a
+// root-relative path, and the function that releases the root once the caller
+// is done. Binding an operation to the returned *os.Root is what makes
 // containment hold at the moment of the I/O rather than at an earlier pathname
 // check: os.Root resolves every component through the root's own descriptor and
 // refuses one that leaves the root, so an ancestor the program under test swaps
@@ -163,18 +167,88 @@ const confinedFileMode = 0o600
 // cannot redirect it out of the root (issue #430). The lexical check stays as a
 // fast, spelling-preserving rejection; this is the enforcement.
 //
+// A root pinned with PinRoot is used as it is, so the operation reaches the
+// directory atago created even after its pathname was taken over. Any other
+// root is opened by its pathname for the one operation.
+//
 // dest was produced by resolveInRoot against this same root, so it shares root's
 // spelling and filepath.Rel yields a clean relative path with no leading "..".
-func openConfined(root, dest string) (*os.Root, string, error) {
+func openConfined(root, dest string) (*os.Root, string, func(), error) {
 	rel, err := filepath.Rel(root, dest)
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
+	}
+	if r, ok := pinnedRoot(root); ok {
+		return r, rel, func() {}, nil
 	}
 	r, err := os.OpenRoot(root)
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
-	return r, rel, nil
+	return r, rel, func() { _ = r.Close() }, nil
+}
+
+// pinnedRoots holds the roots PinRoot opened, keyed by their cleaned pathname.
+var pinnedRoots sync.Map // string -> *os.Root
+
+// PinRoot opens dir as a containment root and keeps it open until the returned
+// release runs. From then on every confined read, write and stat whose root is
+// dir goes through that one descriptor instead of opening dir again by name.
+//
+// Opening the root by name on every operation trusted the name to keep meaning
+// the same directory. The program under test can rename its workdir away and
+// put a symlink to a host directory in its place, and every later fixture,
+// redirect and file assertion then read and wrote the host directory: the
+// ancestor checks resolved the link and found the new "root" containing
+// everything, and os.Root opened the link's target. A descriptor taken when the
+// workdir was created keeps pointing at that directory wherever it is moved,
+// and resolveInRoot refuses a path once the name no longer leads to it.
+//
+// release must run before the directory is removed: Windows does not delete a
+// directory while a handle to it is open.
+func PinRoot(dir string) (release func(), err error) {
+	r, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	key := filepath.Clean(dir)
+	if _, loaded := pinnedRoots.LoadOrStore(key, r); loaded {
+		_ = r.Close()
+		return nil, fmt.Errorf("%q is already pinned as a containment root", dir)
+	}
+	return func() {
+		pinnedRoots.CompareAndDelete(key, r)
+		_ = r.Close()
+	}, nil
+}
+
+// pinnedRoot returns the root PinRoot holds for root, if any.
+func pinnedRoot(root string) (*os.Root, bool) {
+	v, ok := pinnedRoots.Load(filepath.Clean(root))
+	if !ok {
+		return nil, false
+	}
+	return v.(*os.Root), true //nolint:errcheck // only *os.Root is ever stored
+}
+
+// rootReplaced reports whether root is pinned and its pathname now leads to a
+// different directory than the one pinned. A name that leads nowhere is not
+// reported: the operation itself then finds nothing there, which is the error
+// callers already handle, and it still cannot leave the pinned directory.
+func rootReplaced(root string) bool {
+	r, ok := pinnedRoot(root)
+	if !ok {
+		return false
+	}
+	want, err := r.Stat(".")
+	if err != nil {
+		return false
+	}
+	got, err := os.Stat(root)
+	if err != nil {
+		return false
+	}
+	return !os.SameFile(want, got)
 }
 
 // WriteConfinedFile creates dest's parent directories and writes data there,
@@ -189,12 +263,29 @@ func openConfined(root, dest string) (*os.Root, string, error) {
 // logs/out.txt) without a prior mkdir step; the parent is created through the
 // root, so only root-local directories are ever made.
 func WriteConfinedFile(root, dest string, data []byte) error {
-	r, rel, err := openConfined(root, dest)
+	r, rel, release, err := openConfined(root, dest)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = r.Close() }()
+	defer release()
 	return writeConfined(r, rel, dest, data, confinedFileMode)
+}
+
+// MkdirConfined creates dest and its missing parents inside root, through the
+// root's descriptor, so neither an ancestor nor dest itself can be a link that
+// carries the directory out of root. An existing dest is accepted when it is a
+// directory, or a link to one, inside root. dest must already be
+// containment-checked by ResolveWorkdirPath or ResolveSpecPath.
+func MkdirConfined(root, dest string) error {
+	r, rel, release, err := openConfined(root, dest)
+	if err != nil {
+		return err
+	}
+	defer release()
+	if err := r.MkdirAll(rel, 0o750); err != nil {
+		return fmt.Errorf("creating %q in the scenario root: %w", dest, err)
+	}
+	return nil
 }
 
 // WriteWorkdirFile resolves rel against the scenario workdir and writes data
@@ -222,12 +313,14 @@ func WriteWorkdirFile(field, workdir, rel string, data []byte) (string, error) {
 // through (issue #16). A non-regular leaf is refused by kind, and the open itself
 // cannot block: see fsread.CheckOpened.
 func ReadFileNoFollow(root, dest string) ([]byte, error) {
-	r, rel, err := openConfined(root, dest)
+	r, rel, release, err := openConfined(root, dest)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = r.Close() }()
+	defer release()
+	var pre os.FileInfo
 	if fi, lerr := r.Lstat(rel); lerr == nil {
+		pre = fi
 		if fi.Mode()&os.ModeSymlink != 0 {
 			return nil, fmt.Errorf("refusing to read through the symlink %q (it escapes the scenario root)", dest)
 		}
@@ -237,6 +330,7 @@ func ReadFileNoFollow(root, dest string) ([]byte, error) {
 	}
 	// Absent or unstattable falls through: the open reports the same condition
 	// with the error callers already match (os.IsNotExist).
+	leafChecked()
 	f, err := r.OpenFile(rel, os.O_RDONLY|fsread.Nonblock, 0)
 	if err != nil {
 		return nil, err
@@ -245,8 +339,48 @@ func ReadFileNoFollow(root, dest string) ([]byte, error) {
 	if err := fsread.CheckOpened(f, dest); err != nil {
 		return nil, err
 	}
+	if err := openedTheLeaf(r, rel, dest, pre, f); err != nil {
+		return nil, err
+	}
 	return io.ReadAll(f)
 }
+
+// openedTheLeaf proves that f, opened through r by name, is the file that sits
+// at rel itself and not one a symlink there led to.
+//
+// The open cannot refuse the link on its own: os.Root follows a link that stays
+// inside the root even when asked not to. Between the check of the leaf and the
+// open, the program under test can replace a regular file with such a link, and
+// the read then went through it. Comparing identities closes that gap on every
+// OS. When the leaf was a regular file at the check (pre), the opened file must
+// be that same file: a link swapped in afterwards led somewhere else. When
+// nothing was there at the check, the entry now at rel must be a regular file
+// and the one that was opened.
+func openedTheLeaf(r *os.Root, rel, dest string, pre os.FileInfo, f *os.File) error {
+	opened, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if pre == nil {
+		now, err := r.Lstat(rel)
+		if err != nil {
+			return err
+		}
+		pre = now
+		if pre.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("refusing to read through the symlink %q (it escapes the scenario root)", dest)
+		}
+	}
+	if !os.SameFile(pre, opened) {
+		return fmt.Errorf("refusing to read through the symlink %q: the file was replaced while it was being opened", dest)
+	}
+	return nil
+}
+
+// leafChecked runs between ReadFileNoFollow's check of the leaf and its open.
+// It does nothing; a test replaces it to swap the leaf at exactly that moment,
+// which a real program under test can only hit by racing.
+var leafChecked = func() {}
 
 // ReadWorkdirFile reads a spec-declared, workdir-relative file: field names the
 // spec key for the containment error, and the returned path is the resolved one
@@ -273,11 +407,11 @@ func ReadWorkdirFile(field, workdir, p string) ([]byte, string, error) {
 // #16). A leaf symlink is rejected outright rather than resolved, matching the
 // read and write paths.
 func StatNoFollow(root, dest string) (os.FileInfo, error) {
-	r, rel, err := openConfined(root, dest)
+	r, rel, release, err := openConfined(root, dest)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = r.Close() }()
+	defer release()
 	fi, err := r.Lstat(rel)
 	if err != nil {
 		return nil, err

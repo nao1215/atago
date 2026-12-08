@@ -15,6 +15,7 @@ import (
 	"github.com/nao1215/atago/internal/runner/procgroup"
 	servicerunner "github.com/nao1215/atago/internal/runner/service"
 	sshrunner "github.com/nao1215/atago/internal/runner/ssh"
+	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 	"github.com/nao1215/atago/internal/store"
 )
@@ -50,6 +51,9 @@ type suiteRuntime struct {
 	// groups collects the process groups suite-level run steps left running,
 	// stopped with the suite.
 	groups *procgroup.Registry
+	// releaseRoot closes the descriptor confined reads and writes of the suite
+	// dir go through (see security.PinRoot).
+	releaseRoot func()
 }
 
 // set records a suite variable in both the suite store (for later setup steps)
@@ -71,6 +75,9 @@ func (rt *suiteRuntime) stop() []StepResult {
 	for _, c := range rt.sshConns {
 		_ = c.Close()
 	}
+	if rt.releaseRoot != nil {
+		rt.releaseRoot()
+	}
 	if rt.dir != "" {
 		_ = os.RemoveAll(rt.dir)
 	}
@@ -90,6 +97,11 @@ func (e *Engine) newSuiteRuntime(s *spec.Spec, specDir, fixturesDir string) (*su
 	if err != nil {
 		return nil, diag.SandboxSetupFailed.Errorf("could not create suite dir: %w", err)
 	}
+	releaseRoot, err := security.PinRoot(dir)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return nil, diag.SandboxSetupFailed.Errorf("could not open suite dir: %w", err)
+	}
 	rt := &suiteRuntime{
 		dir:      dir,
 		st:       store.New(),
@@ -97,6 +109,8 @@ func (e *Engine) newSuiteRuntime(s *spec.Spec, specDir, fixturesDir string) (*su
 		vars:     map[string]string{},
 		sshConns: map[string]*sshrunner.Runner{},
 		groups:   procgroup.NewRegistry(),
+
+		releaseRoot: releaseRoot,
 	}
 	for k, v := range e.builtins {
 		rt.st.Set(k, v)

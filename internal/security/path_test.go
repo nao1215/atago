@@ -607,3 +607,158 @@ func TestWriteConfinedFile(t *testing.T) {
 		t.Fatalf("read back = %q, %v; want %q", got, err, "v2")
 	}
 }
+
+// TestReadFileNoFollow_LeafSwappedAfterTheCheck is the race between the leaf
+// check and the open. ReadFileNoFollow refused a symlink it saw in Lstat, then
+// opened the name again without refusing one, so a program that turned the
+// regular file into a link in between had the read follow it. leafChecked lets
+// the test make that swap at exactly the moment a racing program would need to.
+// The link stays inside the root, so os.Root does not stop it; only the leaf
+// rule can.
+func TestReadFileNoFollow_LeafSwappedAfterTheCheck(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation is not reliably available on Windows CI")
+	}
+	root := t.TempDir()
+	leaf := filepath.Join(root, "out.txt")
+	other := filepath.Join(root, "other.txt")
+	if err := os.WriteFile(leaf, []byte("checked"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(other, []byte("swapped-in"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	orig := leafChecked
+	t.Cleanup(func() { leafChecked = orig })
+	leafChecked = func() {
+		if err := os.Remove(leaf); err != nil {
+			t.Error(err)
+		}
+		if err := os.Symlink("other.txt", leaf); err != nil {
+			t.Error(err)
+		}
+	}
+	got, err := ReadFileNoFollow(root, leaf)
+	if err == nil {
+		t.Fatalf("ReadFileNoFollow read %q through a symlink swapped in after the check; want refusal", got)
+	}
+	if !strings.Contains(err.Error(), "symlink") {
+		t.Errorf("error %q should name the refused symlink", err)
+	}
+
+	// The same swap when the leaf was absent at the check: the open must not
+	// follow a link created in between either.
+	if err := os.Remove(leaf); err != nil {
+		t.Fatal(err)
+	}
+	leafChecked = func() {
+		if err := os.Symlink("other.txt", leaf); err != nil {
+			t.Error(err)
+		}
+	}
+	if got, err := ReadFileNoFollow(root, leaf); err == nil {
+		t.Fatalf("ReadFileNoFollow read %q through a symlink created after the check; want refusal", got)
+	}
+}
+
+// TestPinRoot_FollowsTheDirectoryNotItsName pins the two halves of PinRoot:
+// once the root's name is taken over by a link to a host directory, the path
+// check refuses, and an operation that got past an earlier check still reaches
+// the directory atago created rather than the host directory.
+func TestPinRoot_FollowsTheDirectoryNotItsName(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation is not reliably available on Windows CI")
+	}
+	base := t.TempDir()
+	root := filepath.Join(base, "wd")
+	if err := os.Mkdir(root, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "in.txt"), []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	release, err := PinRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	if _, err := PinRoot(root); err == nil {
+		t.Error("PinRoot pinned the same root twice")
+	}
+
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "in.txt"), []byte("HOST"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	moved := filepath.Join(base, "wd.moved")
+	if err := os.Rename(root, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, root); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := ResolveWorkdirPath("f", root, "in.txt"); err == nil || !strings.Contains(err.Error(), "no longer names") {
+		t.Errorf("ResolveWorkdirPath after the swap = %v, want a refusal naming the replaced workdir", err)
+	}
+	// Past the check, the descriptor decides.
+	got, err := ReadFileNoFollow(root, filepath.Join(root, "in.txt"))
+	if err != nil || string(got) != "original" {
+		t.Errorf("ReadFileNoFollow = %q, %v; want the pinned directory's %q", got, err, "original")
+	}
+	if err := WriteConfinedFile(root, filepath.Join(root, "out.txt"), []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(filepath.Join(outside, "out.txt")); err == nil {
+		t.Error("WriteConfinedFile wrote into the host directory")
+	}
+	if _, err := os.Lstat(filepath.Join(moved, "out.txt")); err != nil {
+		t.Errorf("WriteConfinedFile did not write into the pinned directory: %v", err)
+	}
+
+	// Released, the name is free again and is opened per operation.
+	release()
+	if _, ok := pinnedRoot(root); ok {
+		t.Error("release left the root pinned")
+	}
+}
+
+// TestMkdirConfined covers the directory half of the download destination: a
+// new nested directory is created, an in-root link to a directory is accepted,
+// and a link out of the root is refused even though it sits at the leaf the
+// path check leaves to the operation.
+func TestMkdirConfined(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation is not reliably available on Windows CI")
+	}
+	t.Parallel()
+	root := t.TempDir()
+	if err := MkdirConfined(root, filepath.Join(root, "a", "b")); err != nil {
+		t.Fatalf("nested directory: %v", err)
+	}
+	if fi, err := os.Stat(filepath.Join(root, "a", "b")); err != nil || !fi.IsDir() {
+		t.Fatalf("a/b was not created: %v", err)
+	}
+	if err := MkdirConfined(root, root); err != nil {
+		t.Errorf("the root itself: %v", err)
+	}
+	if err := os.Symlink("a", filepath.Join(root, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	if err := MkdirConfined(root, filepath.Join(root, "alias")); err != nil {
+		t.Errorf("in-root link to a directory: %v", err)
+	}
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(root, "escape")); err != nil {
+		t.Fatal(err)
+	}
+	if err := MkdirConfined(root, filepath.Join(root, "escape")); err == nil {
+		t.Error("MkdirConfined accepted a link out of the root")
+	}
+	if err := MkdirConfined(root, filepath.Join(root, "escape", "sub")); err == nil {
+		t.Error("MkdirConfined created a directory through a link out of the root")
+	}
+	if _, err := os.Lstat(filepath.Join(outside, "sub")); err == nil {
+		t.Error("a directory was created in the host directory")
+	}
+}

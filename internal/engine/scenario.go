@@ -108,10 +108,21 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 	}
 	x.workdir = workdir
 	// Cleanup runs LIFO at scenario end, however it ends: stop services, then
-	// mock servers, then close the lazy connections, then remove the workdir.
-	// Each stop/close tolerates an empty set, so registering them up front is
-	// safe even when an early resource-setup failure returns before they fill.
+	// mock servers, then close the lazy connections, then release the workdir
+	// root, then remove the workdir. Each stop/close tolerates an empty set, so
+	// registering them up front is safe even when an early resource-setup
+	// failure returns before they fill.
 	defer os.RemoveAll(workdir)
+	// Every confined read and write of the scenario goes through this one
+	// descriptor, so a program that moves the workdir and puts a link in its
+	// place cannot turn the workdir's name into a host directory.
+	releaseRoot, err := security.PinRoot(workdir)
+	if err != nil {
+		x.out.Status = StatusError
+		x.out.Steps = append(x.out.Steps, StepResult{Kind: spec.StepNone, Setup: true, ErrMsg: fmt.Sprintf("could not open workdir: %v", err)})
+		return x.out
+	}
+	defer releaseRoot()
 	defer x.closeConns()
 	defer x.stopMocks()
 	defer x.stopServices()
