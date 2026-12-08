@@ -53,7 +53,7 @@ func CapturePTY(command string, shell bool, in, out *os.File, timeout time.Durat
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 
 	rows, cols := terminalSize(out)
-	master, tty, err := ptyrun.OpenTerminal(uint16(rows), uint16(cols)) // #nosec G115 -- geometry is bounded by terminalSize
+	master, tty, err := ptyrun.OpenSessionTerminal(uint16(rows), uint16(cols)) // #nosec G115 -- geometry is bounded by terminalSize
 	if err != nil {
 		return PTYRecording{}, fmt.Errorf("record --pty: start %q: %w", command, err)
 	}
@@ -62,7 +62,10 @@ func CapturePTY(command string, shell bool, in, out *os.File, timeout time.Durat
 	// holds the moment its last slave handle closes, so a command that prints and
 	// exits at once would lose its final bytes even to a read already parked in
 	// the kernel. Holding one handle here puts that last close after the drain,
-	// on a schedule the recorder controls.
+	// on a schedule the recorder controls. On FreeBSD there is no such handle
+	// (tty is nil): the child opens the slave itself, because there a handle
+	// still open when the session leader exits makes the kernel revoke the
+	// terminal and discard its unread output (see ptyrun.StartChild).
 	var ttyOnce sync.Once
 	releaseTTY := func() { ttyOnce.Do(func() { _ = tty.Close() }) }
 	defer releaseTTY()
@@ -109,7 +112,7 @@ func CapturePTY(command string, shell bool, in, out *os.File, timeout time.Durat
 	}()
 	<-reading
 
-	if err := cmd.Start(); err != nil {
+	if err := ptyrun.StartChild(cmd, master); err != nil {
 		// Nothing started, so nothing is waiting to be read: drop the slave handle
 		// before waiting, or the master read has no reason to end and the wait
 		// below would hang instead of reporting that the child never started.
