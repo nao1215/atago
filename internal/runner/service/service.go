@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/nao1215/atago/internal/diag"
+	"github.com/nao1215/atago/internal/fskind"
 	"github.com/nao1215/atago/internal/runner/cmd"
 	"github.com/nao1215/atago/internal/runner/procgroup"
 	"github.com/nao1215/atago/internal/security"
@@ -578,7 +579,7 @@ func (p *Proc) waitReady(ctx context.Context, r *spec.Ready, workdir string) (st
 // only produces under a race.
 var readReadyFile = security.ReadFileNoFollow
 
-// waitFile waits until path exists and is non-empty, then returns its trimmed
+// waitFile waits until path is a non-empty regular file, then returns its trimmed
 // content when store is set (so the caller can bind a dynamic address).
 //
 // The probe neither stats nor reads through a symlink at path: a service that
@@ -604,6 +605,13 @@ func (p *Proc) waitFile(ctx context.Context, workdir, path, store string, timeou
 			if !errors.Is(err, fs.ErrNotExist) {
 				lastErr = err
 			}
+			return false
+		}
+		// Only a regular file is a ready file. A directory has a nonzero size
+		// on most POSIX filesystems, so the size test alone declared a service
+		// ready the moment it created a directory at the path.
+		if !fi.Mode().IsRegular() {
+			lastErr = fmt.Errorf("%q is a %s, not a regular file", path, fskind.Name(fi.Mode()))
 			return false
 		}
 		if fi.Size() == 0 {

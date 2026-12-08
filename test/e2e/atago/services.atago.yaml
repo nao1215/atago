@@ -133,6 +133,39 @@ scenarios:
           stdout:
             contains: booting-up
 
+  # A directory at the ready path is not a ready file. Its stat size is nonzero
+  # on most POSIX filesystems, so the size test alone declared the service ready
+  # the moment it created the directory, before it wrote anything.
+  - name: a directory at the ready file path does not make the service ready
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: dirready.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: sample
+            scenarios:
+              - name: ready path is a directory
+                services:
+                  - name: svc
+                    shell: true
+                    command: 'mkdir ready.d && touch ready.d/x && sleep 30'
+                    ready:
+                      file: ready.d
+                      timeout: 500ms
+                steps:
+                  - run:
+                      command: echo reached
+      - run:
+          command: ${atago} run dirready.atago.yaml
+      - assert:
+          exit_code: 4
+          stdout:
+            contains: "is a directory, not a regular file"
+            not_contains: "1 passed"
+
   - name: a step failure after the service is ready preserves the service log
     steps:
       - fixture:

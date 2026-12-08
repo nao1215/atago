@@ -977,7 +977,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Ready when this workdir-relative file exists and is non-empty — the canonical pattern for a server publishing its listen address. `file` picks the kind of readiness check, next to `log`, `store`, and `delay`."
+              "description": "Ready when this workdir-relative path is a non-empty regular file (a directory or a symlink there does not count) — the canonical pattern for a server publishing its listen address. `file` picks the kind of readiness check, next to `log`, `store`, and `delay`."
             },
             "port": {
               "type": [

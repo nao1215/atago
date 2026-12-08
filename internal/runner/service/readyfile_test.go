@@ -132,3 +132,32 @@ func TestWaitReady_FileStoreRefusesLeafSymlink(t *testing.T) {
 		t.Errorf("error %q should name the refused symlink", err)
 	}
 }
+
+// TestWaitReady_FileRefusesADirectory pins ready.file to a regular file. Without
+// ready.store the probe accepted any entry whose stat size was nonzero, and a
+// directory has a nonzero size on most POSIX filesystems (4096 on ext4, 64 and
+// up on APFS), so a service that created a directory at the ready path was
+// declared ready before it wrote anything. The wait must go on, and its timeout
+// must say what is in the way.
+func TestWaitReady_FileRefusesADirectory(t *testing.T) {
+	t.Parallel()
+	workdir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(workdir, "ready.d"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	// A child keeps the directory's size nonzero on filesystems that report 0
+	// for an empty directory.
+	if err := os.WriteFile(filepath.Join(workdir, "ready.d", "x"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, store := range []string{"", "addr"} {
+		p := &Proc{name: "svc", done: make(chan struct{})}
+		_, err := p.waitReady(context.Background(), &spec.Ready{File: "ready.d", Store: store, Timeout: "200ms"}, workdir)
+		if err == nil {
+			t.Fatalf("store=%q: waitReady accepted a directory as the ready file", store)
+		}
+		if !strings.Contains(err.Error(), "directory") {
+			t.Errorf("store=%q: error %q should say the ready path is a directory", store, err)
+		}
+	}
+}
