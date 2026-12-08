@@ -134,7 +134,7 @@ type jsonArtifact struct {
 }
 
 // buildJSON converts a suite result into the serializable report shape.
-func buildJSON(res *engine.SuiteResult, allowXPass bool) jsonReport {
+func buildJSON(res *engine.SuiteResult, allowFlaky, allowXPass bool) jsonReport {
 	out := jsonReport{
 		Suite:      res.Suite,
 		SetupSteps: stepTimings(res.Setup), TeardownSteps: stepTimings(res.Teardown),
@@ -198,10 +198,21 @@ func buildJSON(res *engine.SuiteResult, allowXPass bool) jsonReport {
 			if !allowXPass {
 				out.Failures = append(out.Failures, jsonFailure{Scenario: sc.Name, Error: xpassMessage(sc)})
 			}
-		case engine.StatusPassed, engine.StatusFailed, engine.StatusSkipped, engine.StatusError, engine.StatusFlaky:
+		case engine.StatusFlaky:
+			// The xpass rule again: a flaky scenario fails the run unless
+			// --allow-flaky accepts it, and its retained steps are the attempt
+			// that passed, so it has no failing check to describe itself with.
+			// Without the flag it gets a synthesized entry, so failures[] agrees
+			// with the exit code; with it, the status row "flaky" is the record.
+			fs := failuresOf(sc)
+			if len(fs) == 0 && !allowFlaky {
+				fs = []jsonFailure{{Scenario: sc.Name, Error: flakyMessage(sc) + flakyRejectedSuffix}}
+			}
+			out.Failures = append(out.Failures, fs...)
+		case engine.StatusPassed, engine.StatusFailed, engine.StatusSkipped, engine.StatusError:
 			// Every ordinary verdict: the failing checks are what the bucket
 			// describes. A passed or skipped scenario has none, so it contributes
-			// nothing here; a flaky one contributes the attempt that failed.
+			// nothing here.
 			out.Failures = append(out.Failures, failuresOf(sc)...)
 		}
 	}

@@ -377,13 +377,11 @@ func TestRender_TAP_BackslashBeforeHashCannotForgeADirective(t *testing.T) {
 // flakyResults builds a suite whose single scenario failed once and then passed
 // on retry (#29).
 //
-// Two different questions get two different answers here. Per scenario, the
-// recovery is a fact each format records in its own idiom — a TAP ok point with a
+// A flaky scenario fails the run unless --allow-flaky, and every format follows
+// the exit code (R14): without the flag it is a TAP not-ok point, a junit
+// <failure>, and a gha error; with the flag it is a TAP ok point with a
 // diagnostic, junit's flakyFailure inside a passed testcase (the Surefire
-// convention), a gha warning rather than an error — and none of them is a hard
-// failure, because the scenario did pass. At run level the verdict follows the
-// exit code, and a flaky scenario fails the run unless --allow-flaky, so the
-// console summary line reads FAILED where the per-scenario rows do not.
+// convention), and a gha warning. Either way the recovery stays visible.
 func flakyResults() []*engine.SuiteResult {
 	return []*engine.SuiteResult{{
 		Suite:    "s1",
@@ -398,16 +396,47 @@ func flakyResults() []*engine.SuiteResult {
 }
 
 // TestRender_FlakyIsDistinctFromFailed is a parity check across formats: a
-// scenario that recovered on retry is never rendered as a hard failure, and it is
-// never rendered as an unremarkable pass either. The run-level verdict is checked
-// separately, because that one follows the exit code.
+// scenario that recovered on retry is never rendered as an unremarkable pass,
+// and it is green only when --allow-flaky accepted it, matching the exit code.
 func TestRender_FlakyIsDistinctFromFailed(t *testing.T) {
 	t.Parallel()
 
-	t.Run("tap marks a flaky scenario ok, not failed", func(t *testing.T) {
+	t.Run("rejected flaky scenario fails every machine format", func(t *testing.T) {
+		t.Parallel()
+		for _, f := range []Format{FormatTAP, FormatJUnit, FormatGHA, FormatJSON} {
+			var b bytes.Buffer
+			if err := Render(&b, f, flakyResults()); err != nil {
+				t.Fatal(err)
+			}
+			out := b.String()
+			if !strings.Contains(out, "flaky: passed after 2 attempts") {
+				t.Errorf("%s should keep the recovery visible:\n%s", f, out)
+			}
+			var failing bool
+			switch f {
+			case FormatTAP:
+				failing = strings.Contains(out, "not ok 1 - s1 / flake")
+			case FormatJUnit:
+				var root junitTestsuites
+				if err := xml.Unmarshal(b.Bytes(), &root); err != nil {
+					t.Fatalf("JUnit output is not valid XML: %v\n%s", err, out)
+				}
+				failing = root.Failures == 1
+			case FormatGHA:
+				failing = strings.Contains(out, "::error title=s1 / flake::")
+			case FormatJSON:
+				failing = !strings.Contains(out, `"failures": []`) && strings.Contains(out, `"failures": [`)
+			}
+			if !failing {
+				t.Errorf("%s reported a flaky scenario as passing although the run fails without --allow-flaky:\n%s", f, out)
+			}
+		}
+	})
+
+	t.Run("tap marks an accepted flaky scenario ok, not failed", func(t *testing.T) {
 		t.Parallel()
 		var b bytes.Buffer
-		if err := Render(&b, FormatTAP, flakyResults()); err != nil {
+		if err := Render(&b, FormatTAP, flakyResults(), WithAllowFlaky(true)); err != nil {
 			t.Fatal(err)
 		}
 		out := b.String()
@@ -424,10 +453,10 @@ func TestRender_FlakyIsDistinctFromFailed(t *testing.T) {
 		}
 	})
 
-	t.Run("junit counts a flaky scenario as passed", func(t *testing.T) {
+	t.Run("junit counts an accepted flaky scenario as passed", func(t *testing.T) {
 		t.Parallel()
 		var b bytes.Buffer
-		if err := Render(&b, FormatJUnit, flakyResults()); err != nil {
+		if err := Render(&b, FormatJUnit, flakyResults(), WithAllowFlaky(true)); err != nil {
 			t.Fatal(err)
 		}
 		var root junitTestsuites
@@ -440,10 +469,10 @@ func TestRender_FlakyIsDistinctFromFailed(t *testing.T) {
 		}
 	})
 
-	t.Run("gha warns instead of erroring on a flaky scenario", func(t *testing.T) {
+	t.Run("gha warns instead of erroring on an accepted flaky scenario", func(t *testing.T) {
 		t.Parallel()
 		var b bytes.Buffer
-		if err := Render(&b, FormatGHA, flakyResults()); err != nil {
+		if err := Render(&b, FormatGHA, flakyResults(), WithAllowFlaky(true)); err != nil {
 			t.Fatal(err)
 		}
 		out := b.String()

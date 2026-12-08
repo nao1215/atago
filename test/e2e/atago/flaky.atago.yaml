@@ -77,6 +77,59 @@ scenarios:
               - '"status": "flaky"'
               - '"attempts": 2'
 
+  - name: machine reports fail a flaky scenario unless --allow-flaky accepts it
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: flaky.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: inner
+            scenarios:
+              - name: flaky once
+                steps:
+                  - run:
+                      shell: true
+                      command: "if [ -f '${workdir}/seen.txt' ]; then echo recovered; else touch '${workdir}/seen.txt'; exit 1; fi"
+                  - assert:
+                      exit_code: 0
+      # The run exits 1, so a CI system that imports only the report has to see
+      # a failing test too: junit <failure>, a TAP not-ok point, a gha error.
+      - run: {command: "${atago} run --retry-failed 1 --report junit flaky.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: ['failures="1"', '<failure message="flaky: passed after 2 attempts']
+            not_contains: "<flakyFailure"
+      - run: {shell: true, command: rm -f seen.txt}
+      - run: {command: "${atago} run --retry-failed 1 --report tap flaky.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "not ok 1 - inner / flaky once"
+      - run: {shell: true, command: rm -f seen.txt}
+      - run: {command: "${atago} run --retry-failed 1 --report gha flaky.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "::error title=inner / flaky once::flaky: passed after 2 attempts"
+      # Accepted flakiness is green everywhere, with the recovery still shown.
+      - run: {shell: true, command: rm -f seen.txt}
+      - run: {command: "${atago} run --retry-failed 1 --allow-flaky --report junit flaky.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: ['failures="0"', "<flakyFailure"]
+      - run: {shell: true, command: rm -f seen.txt}
+      - run: {command: "${atago} run --retry-failed 1 --allow-flaky --report tap flaky.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: "ok 1 - inner / flaky once"
+            not_contains: "not ok"
+
   - name: repeat surfaces flakiness that a single run would miss
     skip:
       os: windows

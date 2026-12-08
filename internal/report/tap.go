@@ -13,7 +13,7 @@ import (
 // `ok`/`not ok` line per scenario across every suite, numbered from 1; failures
 // and errors carry a YAML diagnostic block, and skips use the `# SKIP` directive.
 // Rendered by Render (FormatTAP).
-func writeTAP(w io.Writer, results []*engine.SuiteResult, loadFailures []LoadFailure, snapsUpdated int, emptySelection string) error {
+func writeTAP(w io.Writer, results []*engine.SuiteResult, allowFlaky bool, loadFailures []LoadFailure, snapsUpdated int, emptySelection string) error {
 	var b strings.Builder
 	total := len(loadFailures)
 	if emptySelection != "" {
@@ -59,13 +59,17 @@ func writeTAP(w io.Writer, results []*engine.SuiteResult, loadFailures []LoadFai
 			case engine.StatusSkipped:
 				fmt.Fprintf(&b, "ok %d - %s # SKIP %s\n", n, name, tapInline(sc.SkipReason))
 			case engine.StatusFlaky:
-				// A scenario that was unstable but green (a retry recovery or a
-				// partial --repeat) is green for the verdict, matching the exit
-				// code, console, gha, and junit. Emit a passing point so a TAP
-				// consumer agrees, and keep the instability visible in the
-				// diagnostic rather than hiding it.
-				fmt.Fprintf(&b, "ok %d - %s\n", n, name)
-				writeTAPDiagnostic(&b, flakyMessage(sc), detailText(sc))
+				// A scenario that was unstable (a retry recovery or a partial
+				// --repeat) fails the run unless --allow-flaky accepts it, so
+				// the point follows the exit code: ok only when accepted. The
+				// instability stays in the diagnostic either way.
+				if allowFlaky {
+					fmt.Fprintf(&b, "ok %d - %s\n", n, name)
+					writeTAPDiagnostic(&b, flakyMessage(sc), detailText(sc))
+					break
+				}
+				fmt.Fprintf(&b, "not ok %d - %s\n", n, name)
+				writeTAPDiagnostic(&b, flakyMessage(sc)+flakyRejectedSuffix, detailText(sc))
 			case engine.StatusXFail:
 				// This is what TAP's TODO directive is for: a point that is
 				// allowed to fail because the work is known to be outstanding.

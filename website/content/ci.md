@@ -4,7 +4,7 @@ title: Use it in CI
 description: Run atago suites in CI with JUnit/JSON/TAP/GitHub reports, loud retries for flaky scenarios, repeat-based flake detection, expected failures for known bugs, kept artifacts, and secret masking.
 ---
 
-Real E2E suites flake on timing, ports, and external tools. `--retry-failed N` runs a failed scenario again in a fresh workdir and reports a recovered one as flaky in every report format; atago does not retry silently. A flaky scenario still fails the run unless you pass `--allow-flaky`. `--repeat N` runs each scenario N times to find flakiness before it reaches CI; an `expect_fail:` scenario still runs once.
+Real E2E suites flake on timing, ports, and external tools. `--retry-failed N` runs a failed scenario again in a fresh workdir and reports a recovered one as flaky in every report format; atago does not retry silently. A flaky scenario still fails the run unless you pass `--allow-flaky`, and the machine reports follow the exit code: without the flag it is a `<failure>` in junit, a `not ok` point in tap, an `::error` in gha, and an entry in json's `failures[]`; with it, a `<flakyFailure>`, an `ok` point with a diagnostic, and a `::warning`. `--repeat N` runs each scenario N times to find flakiness before it reaches CI; an `expect_fail:` scenario still runs once.
 
 ```shell
 atago run --ci --retry-failed 2 ./specs          # retry, report instability loudly, still fail

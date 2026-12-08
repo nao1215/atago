@@ -144,9 +144,12 @@ func factCatalog() map[string]reportFact {
 			proofs: map[Format]factProof{
 				FormatConsole: {contains: "1 flaky"},
 				FormatJSON:    {contains: `"status": "flaky"`},
-				FormatJUnit:   {contains: "flakyFailure"},
-				FormatTAP:     {contains: "flaky: passed after 2 attempts"},
-				FormatGHA:     {contains: "flaky: passed after 2 attempts"},
+				// Without --allow-flaky the run exits non-zero for this scenario,
+				// so every machine format has to fail it too (R14): a CI consumer
+				// that reads only the report must not see a green test.
+				FormatJUnit: {contains: "<failure message=\"flaky: passed after 2 attempts"},
+				FormatTAP:   {contains: "not ok 1 - "},
+				FormatGHA:   {contains: "::error title=matrix / greets::flaky: passed after 2 attempts"},
 			},
 		},
 		"expected failure with its reason": {
@@ -269,10 +272,10 @@ func factCatalog() map[string]reportFact {
 			opts: []Option{WithAllowFlaky(true)},
 			proofs: map[Format]factProof{
 				FormatConsole: {contains: "PASSED"},
-				FormatJSON:    {exempt: "the per-scenario classification is identical either way; the flag moves only the exit code and the console verdict word"},
-				FormatJUnit:   {exempt: "same: a flaky scenario is a flakyFailure with or without the flag"},
-				FormatTAP:     {exempt: "same: the point is ok with the instability in its diagnostic either way"},
-				FormatGHA:     {exempt: "same: the annotation stays a warning either way"},
+				FormatJSON:    {contains: `"failures": []`},
+				FormatJUnit:   {contains: "flakyFailure", absent: "<failure"},
+				FormatTAP:     {contains: "ok 1 - ", absent: "not ok"},
+				FormatGHA:     {contains: "::warning", absent: "::error"},
 			},
 		},
 		"warnings already announced at load time": {
