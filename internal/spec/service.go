@@ -155,7 +155,7 @@ func (w *MockWhere) Label() string {
 // Ready is a service readiness probe. Exactly one of File/Port/Log/
 // Delay decides when the service is considered up; Timeout bounds the wait.
 type Ready struct {
-	// File waits until this workdir-relative file exists and is non-empty — the
+	// File waits until this workdir-relative path is a non-empty regular file — the
 	// canonical pattern for a server that publishes its (ephemeral) listen address
 	// to a file once bound.
 	File string `yaml:"file,omitempty"`

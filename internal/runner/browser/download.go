@@ -13,6 +13,8 @@ import (
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/chromedp"
 	"github.com/nao1215/atago/internal/diag"
+	"github.com/nao1215/atago/internal/fsread"
+	"github.com/nao1215/atago/internal/security"
 )
 
 // willBeginGrace bounds how long a completed download waits for the
@@ -32,19 +34,35 @@ var errDownloadCanceled = errors.New("the browser canceled the download")
 var errEventsEnded = errors.New("the browser stopped sending download events")
 
 // downloadAction returns a chromedp action that captures a click-triggered
-// download into destDir with a deterministic name (#75). It enables Chrome's
-// download events into destDir, clicks the trigger selector, waits for the
-// download to complete, and renames the GUID-named file to the server-suggested
-// filename. The final base name is written to *name so it can be captured as the
-// cdp step's value for file/dir/pdf/image assertions.
+// download into destDir, which lies in workdir, with a deterministic name
+// (#75). It enables Chrome's download events into a private staging directory,
+// clicks the trigger selector, waits for the download to complete, and writes
+// the bytes to the server-suggested filename in destDir. The final base name is
+// written to *name so it can be captured as the cdp step's value for
+// file/dir/pdf/image assertions.
+//
+// Chrome never writes into the workdir itself. destDir is checked only up to
+// its parent when the action is built, and the program under test can make
+// destDir a link to a host directory; Chrome would save there and the rename
+// that named the file could replace a host file. The download lands in a
+// directory only atago writes to, and the one write into the workdir goes
+// through its confinement, which refuses a directory link out of it and a
+// symlink at the file.
 //
 // The action keeps the browser surface intentionally narrow: no scripted dialogs
 // or conditional state, just "click this, save what comes down, here".
-func downloadAction(clickSelector, destDir string, name *string) chromedp.Action[chromedp.Void] {
+func downloadAction(clickSelector, workdir, destDir string, name *string) chromedp.Action[chromedp.Void] {
 	return chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
-		if err := os.MkdirAll(destDir, 0o750); err != nil {
+		// Create the destination first, through the workdir's confinement, so a
+		// destination out of the workdir is refused before anything downloads.
+		if err := security.MkdirConfined(workdir, destDir); err != nil {
+			return diag.StepFileUnusable.Errorf("cdp download: %w", err)
+		}
+		staging, err := os.MkdirTemp("", "atago-download-")
+		if err != nil {
 			return fmt.Errorf("cdp download: %w", err)
 		}
+		defer func() { _ = os.RemoveAll(staging) }()
 
 		// The subscriptions end with the action, not with the browser session.
 		listenCtx, stopListening := context.WithCancel(ctx)
@@ -58,7 +76,7 @@ func downloadAction(clickSelector, destDir string, name *string) chromedp.Action
 		eventsEnabled := true
 		if _, err := cdp.Call(ctx, t, browser.SetDownloadBehavior, browser.SetDownloadBehaviorParams{
 			Behavior:      browser.SetDownloadBehaviorBehaviorAllowAndName,
-			DownloadPath:  destDir,
+			DownloadPath:  staging,
 			EventsEnabled: &eventsEnabled,
 		}); err != nil {
 			return diag.BrowserActionFailed.Errorf("cdp download: enabling downloads: %w", err)
@@ -85,12 +103,12 @@ func downloadAction(clickSelector, destDir string, name *string) chromedp.Action
 		}
 
 		final := downloadFinalName(out.guid, out.suggested)
-		src := filepath.Join(destDir, out.guid)
-		dst := filepath.Join(destDir, final)
-		if src != dst {
-			if err := os.Rename(src, dst); err != nil {
-				return diag.StepFileUnusable.Errorf("cdp download: naming the downloaded file: %w", err)
-			}
+		data, err := fsread.ReadFile(filepath.Join(staging, out.guid))
+		if err != nil {
+			return diag.StepFileUnusable.Errorf("cdp download: reading the downloaded file: %w", err)
+		}
+		if err := security.WriteConfinedFile(workdir, filepath.Join(destDir, final), data); err != nil {
+			return diag.StepFileUnusable.Errorf("cdp download: writing %q: %w", filepath.Join(destDir, final), err)
 		}
 		*name = final
 		return nil

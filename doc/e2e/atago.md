@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 817 scenarios
+100 suites · 819 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -726,7 +726,7 @@ Tags: `slow` (1)
   - [kitty placeholders count in live waits and final regions](#scenario-kitty-placeholders-count-in-live-waits-and-final-regions)
   - [a kitty placeholder copy cannot satisfy another blocks minimum](#scenario-a-kitty-placeholder-copy-cannot-satisfy-another-blocks-minimum)
   - [max_count catches a block that draws its picture twice](#scenario-max_count-catches-a-block-that-draws-its-picture-twice)
-- [atago self-hosting / security](#atago-self-hosting--security) — 11 scenarios
+- [atago self-hosting / security](#atago-self-hosting--security) — 12 scenarios
   - [retry keeps a security violation from an earlier attempt](#scenario-retry-keeps-a-security-violation-from-an-earlier-attempt)
   - [repeat keeps a security violation from a later iteration](#scenario-repeat-keeps-a-security-violation-from-a-later-iteration)
   - [security denial in teardown is a failing report](#scenario-security-denial-in-teardown-is-a-failing-report)
@@ -738,6 +738,7 @@ Tags: `slow` (1)
   - [a symlinked directory inside the workdir still resolves](#scenario-a-symlinked-directory-inside-the-workdir-still-resolves)
   - [no key that reads a file follows a symlink out of the workdir](#scenario-no-key-that-reads-a-file-follows-a-symlink-out-of-the-workdir)
   - [a snapshot path may not escape the spec directory](#scenario-a-snapshot-path-may-not-escape-the-spec-directory)
+  - [a workdir replaced by a link to a host directory is not written or read through](#scenario-a-workdir-replaced-by-a-link-to-a-host-directory-is-not-written-or-read-through)
 - [atago self-hosting / selection](#atago-self-hosting--selection) — 7 scenarios
   - [--filter runs only matching scenarios](#scenario---filter-runs-only-matching-scenarios)
   - [--filter selects multiple scenarios with OR (comma and repeated)](#scenario---filter-selects-multiple-scenarios-with-or-comma-and-repeated)
@@ -746,13 +747,14 @@ Tags: `slow` (1)
   - [an empty tag is a load-time error](#scenario-an-empty-tag-is-a-load-time-error)
   - [a ready.store that shadows a built-in is a load-time error](#scenario-a-readystore-that-shadows-a-built-in-is-a-load-time-error)
   - [a scenario service that shadows a suite service is a load-time error](#scenario-a-scenario-service-that-shadows-a-suite-service-is-a-load-time-error)
-- [atago self-hosting / background services](#atago-self-hosting--background-services) — 11 scenarios
+- [atago self-hosting / background services](#atago-self-hosting--background-services) — 12 scenarios
   - [file readiness captures a dynamic value into a variable](#scenario-file-readiness-captures-a-dynamic-value-into-a-variable)
   - [a leading fixture expands a value the service stores when ready](#scenario-a-leading-fixture-expands-a-value-the-service-stores-when-ready)
   - [log readiness waits for a line on the service output](#scenario-log-readiness-waits-for-a-line-on-the-service-output)
   - [delay readiness waits a fixed duration](#scenario-delay-readiness-waits-a-fixed-duration)
   - [multiple services start and capture independently](#scenario-multiple-services-start-and-capture-independently)
   - [a readiness failure preserves the service log as an artifact](#scenario-a-readiness-failure-preserves-the-service-log-as-an-artifact)
+  - [a directory at the ready file path does not make the service ready](#scenario-a-directory-at-the-ready-file-path-does-not-make-the-service-ready)
   - [a step failure after the service is ready preserves the service log](#scenario-a-step-failure-after-the-service-is-ready-preserves-the-service-log)
   - [a green run with a healthy service writes no service log](#scenario-a-green-run-with-a-healthy-service-writes-no-service-log)
   - [a service that dies before readiness names its exit status](#scenario-a-service-that-dies-before-readiness-names-its-exit-status)
@@ -16972,6 +16974,50 @@ ${atago} run snap_escape.atago.yaml
 - exit code is `1`
 - stdout contains `escapes the spec directory`
 
+### Scenario: a workdir replaced by a link to a host directory is not written or read through
+_skipped on Windows_
+#### Given
+- Fixture file `host/secret.txt` is created.
+- Fixture file `swap_workdir.atago.yaml` is created.
+
+#### Inputs
+_Fixture `host/secret.txt`:_
+```text
+HOST-SECRET
+```
+_Fixture `swap_workdir.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: inner
+scenarios:
+  - name: write after the swap
+    steps:
+      - run:
+          shell: true
+          command: 'mv "$${workdir}" "$${workdir}.moved" && ln -s "${workdir}/host" "$${workdir}"'
+      - fixture:
+          path: planted.txt
+          content: written outside
+    teardown:
+      - run:
+          shell: true
+          command: 'unlink "$${workdir}" && mv "$${workdir}.moved" "$${workdir}"'
+  - name: read after the swap
+    steps:
+      - run:
+          shell: true
+… (truncated, 9 more lines)
+```
+#### When
+```shell
+${atago} run swap_workdir.atago.yaml
+```
+#### Then
+- exit code is `4`
+- stdout contains `no longer names the directory atago created`, `0 passed`
+- file `host/planted.txt` does not exist
+
 ## atago self-hosting / selection
 Source: `test/e2e/atago/select.atago.yaml`
 ### Scenario: --filter runs only matching scenarios
@@ -17277,6 +17323,38 @@ cat arts/*/*/service-chatty.log
 - after `cat arts/*/*/service-chatty.log`:
   - exit code is `0`
   - stdout contains `booting-up`
+
+### Scenario: a directory at the ready file path does not make the service ready
+_skipped on Windows_
+#### Given
+- Fixture file `dirready.atago.yaml` is created.
+
+#### Inputs
+_Fixture `dirready.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: sample
+scenarios:
+  - name: ready path is a directory
+    services:
+      - name: svc
+        shell: true
+        command: 'mkdir ready.d && touch ready.d/x && sleep 30'
+        ready:
+          file: ready.d
+          timeout: 500ms
+    steps:
+      - run:
+          command: echo reached
+```
+#### When
+```shell
+${atago} run dirready.atago.yaml
+```
+#### Then
+- exit code is `4`
+- stdout contains `is a directory, not a regular file`, does not contain `1 passed`
 
 ### Scenario: a step failure after the service is ready preserves the service log
 #### Given
