@@ -182,6 +182,7 @@ func loadBytesWithProject(path string, data []byte, proj *Project) (*spec.Spec, 
 	}
 	attachRuntimeSources(path, doc, &s)
 	s.Deprecations = append(s.Deprecations, deprecatedUses(path, doc)...)
+	s.Deprecations = append(s.Deprecations, sessionBusWarnings(path, doc, &s, proj)...)
 	return &s, doc, nil
 }
 

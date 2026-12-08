@@ -59,6 +59,9 @@ type Project struct {
 	// under it carries them, so the warning reaches whichever command read the
 	// spec; the caller reports each place once.
 	Deprecations []spec.DeprecatedUse `yaml:"-"`
+	// doc is the manifest as written, which a warning about a key it sets
+	// (ATG2111) locates the key in.
+	doc *yaml.Node
 }
 
 // FindProject returns the nearest manifest at or above dir, or nil when there
@@ -113,6 +116,7 @@ func LoadProject(path string) (*Project, error) {
 		return nil, &Error{Path: path, Kind: KindParse, Code: classifyYAMLError(derr), Msg: formatYAMLError(derr, f.Source())}
 	}
 	p.Path = path
+	p.doc = firstDocument(f)
 	p.Deprecations = deprecatedUses(path, firstDocument(f))
 
 	var msgs []string
