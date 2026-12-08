@@ -35,6 +35,13 @@ func checkChanges(c *spec.ChangesAssert, res *runner.Result, env Env) *CheckResu
 	deleted, deletedIgnored := ignorePaths(c.Ignore, d.Deleted)
 
 	var problems []string
+	// A directory the scan could not list hides whatever the step did under
+	// it, so no exhaustive claim about the delta can be checked. An ignore glob
+	// that covers the directory takes it out of the assertion like any path.
+	unscanned, _ := ignorePaths(c.Ignore, d.Unscanned)
+	for _, dir := range unscanned {
+		problems = append(problems, fmt.Sprintf("directory %q could not be read before or after the step, so what changed under it is unknown; give it read and search permission again before the step ends, or leave it out with ignore:", dir))
+	}
 	checkCategory("created", c.Created, created, &problems, env.Workdir)
 	checkCategory("modified", c.Modified, modified, &problems, env.Workdir)
 	checkCategory("deleted", c.Deleted, deleted, &problems, env.Workdir)
@@ -47,7 +54,7 @@ func checkChanges(c *spec.ChangesAssert, res *runner.Result, env Env) *CheckResu
 	return &CheckResult{
 		Desc:     desc,
 		Expected: describeChangesExpected(c),
-		Actual:   describeChangesActual(created, modified, deleted, ignored),
+		Actual:   describeChangesActual(created, modified, deleted, ignored, unscanned),
 		Hint:     strings.Join(problems, "; "),
 	}
 }
@@ -237,12 +244,15 @@ func describeChangesExpected(c *spec.ChangesAssert) string {
 // put an ignored path inside "created [...]" as evidence while the exhaustive
 // entry list that omits it raised no problem, leaving the reader a claim and
 // an observation that could not both be true.
-func describeChangesActual(created, modified, deleted, ignored []string) string {
+func describeChangesActual(created, modified, deleted, ignored, unscanned []string) string {
 	s := fmt.Sprintf("created %s, modified %s, deleted %s",
 		bracket(created), bracket(modified), bracket(deleted))
 	if len(ignored) > 0 {
 		sort.Strings(ignored)
 		s += ", ignored " + bracket(ignored)
+	}
+	if len(unscanned) > 0 {
+		s += ", unreadable directories " + bracket(unscanned)
 	}
 	return s
 }

@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 819 scenarios
+100 suites · 821 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -34,8 +34,9 @@ Tags: `slow` (1)
   - [an upload action without a file fails validation (exit 2)](#scenario-an-upload-action-without-a-file-fails-validation-exit-2)
   - [a download action without a click selector fails validation (exit 2)](#scenario-a-download-action-without-a-click-selector-fails-validation-exit-2)
   - [a navigate to a denied host is a policy violation (exit 6)](#scenario-a-navigate-to-a-denied-host-is-a-policy-violation-exit-6)
-- [atago self-hosting / changes (workdir delta assertions)](#atago-self-hosting--changes-workdir-delta-assertions) — 24 scenarios
+- [atago self-hosting / changes (workdir delta assertions)](#atago-self-hosting--changes-workdir-delta-assertions) — 25 scenarios
   - [a generator touches exactly the files it should (POSIX)](#scenario-a-generator-touches-exactly-the-files-it-should-posix)
+  - [an unreadable directory fails the changes assertion (POSIX)](#scenario-an-unreadable-directory-fails-the-changes-assertion-posix)
   - [an unexpected creation breaks the exact contract (POSIX)](#scenario-an-unexpected-creation-breaks-the-exact-contract-posix)
   - [stdout_to counts as created, and modified nothing holds (portable)](#scenario-stdout_to-counts-as-created-and-modified-nothing-holds-portable)
   - [ignore expands ${name} like the categories beside it (portable)](#scenario-ignore-expands-name-like-the-categories-beside-it-portable)
@@ -796,8 +797,9 @@ Tags: `slow` (1)
   - [updating a snapshot is deterministic](#scenario-updating-a-snapshot-is-deterministic)
   - [a real content change still fails the snapshot](#scenario-a-real-content-change-still-fails-the-snapshot)
   - [a missing golden names the update flag](#scenario-a-missing-golden-names-the-update-flag)
-- [atago self-hosting / snapshots](#atago-self-hosting--snapshots) — 4 scenarios
+- [atago self-hosting / snapshots](#atago-self-hosting--snapshots) — 5 scenarios
   - [two scenarios writing different content to one snapshot path fail the update](#scenario-two-scenarios-writing-different-content-to-one-snapshot-path-fail-the-update)
+  - [a directory link to the same golden is the same snapshot path](#scenario-a-directory-link-to-the-same-golden-is-the-same-snapshot-path)
   - [the rewrite count covers teardown and the suite lifecycle](#scenario-the-rewrite-count-covers-teardown-and-the-suite-lifecycle)
   - [a red run still reports the goldens it rewrote](#scenario-a-red-run-still-reports-the-goldens-it-rewrote)
   - [a clash with the scenario's own earlier attempt names the attempt](#scenario-a-clash-with-the-scenarios-own-earlier-attempt-names-the-attempt)
@@ -1559,6 +1561,36 @@ printf 'theme: dark\n' > config.yaml && rm stale.html && mkdir -p site/assets &&
 #### Then
 - exit code is `0`
 - the step changed exactly created `site/index.html`, `site/assets/*.css`, modified `config.yaml`, deleted `stale.html`
+
+### Scenario: an unreadable directory fails the changes assertion (POSIX)
+_skipped on Windows · skipped when `test "$(id -u)" = 0` succeeds_
+#### Given
+- Fixture file `hidden.atago.yaml` is created.
+
+#### Inputs
+_Fixture `hidden.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: hidden
+scenarios:
+  - name: hides a created file
+    steps:
+      - run:
+          shell: true
+          command: "mkdir hidden && echo x > hidden/new.txt && chmod 000 hidden"
+      - assert:
+          changes: {created: [], modified: [], deleted: []}
+    teardown:
+      - run: {shell: true, command: "chmod 755 hidden"}
+```
+#### When
+```shell
+${atago} run hidden.atago.yaml
+```
+#### Then
+- exit code is `1`
+- stdout contains `directory "hidden" could not be read`
 
 ### Scenario: an unexpected creation breaks the exact contract (POSIX)
 _skipped on Windows_
@@ -18441,6 +18473,40 @@ ${atago} run --parallel 1 shared_golden.atago.yaml
   - exit code is `0`
   - stdout contains `2 passed`
   - stdout does not contain `2 snapshots updated`
+
+### Scenario: a directory link to the same golden is the same snapshot path
+_skipped on Windows_
+#### Given
+- Fixture file `alias.atago.yaml` is created.
+
+#### Inputs
+_Fixture `alias.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: alias
+scenarios:
+  - name: alpha
+    steps:
+      - run: {shell: true, command: "echo from-alpha"}
+      - assert: {stdout: {snapshot: goldens/r.snap}}
+  - name: beta
+    steps:
+      - run: {shell: true, command: "echo from-beta"}
+      - assert: {stdout: {snapshot: alias/r.snap}}
+```
+#### When
+```shell
+mkdir goldens && ln -s goldens alias
+${atago} run --parallel 1 --update-snapshots alias.atago.yaml
+```
+#### Then
+- after `mkdir goldens && ln -s goldens alias`:
+  - exit code is `0`
+- after `${atago} run --parallel 1 --update-snapshots alias.atago.yaml`:
+  - exit code is `1`
+  - stdout contains `already written in this run with different content`
+  - file `goldens/r.snap` equals exact bytes
 
 ### Scenario: the rewrite count covers teardown and the suite lifecycle
 #### Given
