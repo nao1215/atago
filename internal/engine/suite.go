@@ -144,6 +144,7 @@ func (e *Engine) runSuiteSteps(ctx context.Context, steps []spec.Step, rt *suite
 		// A suite service that crashed while this step ran fails the block
 		// here, as a scenario service fails its scenario.
 		if ck := serviceExitCheck(suiteServiceKind, rt.services); ck != nil {
+			e.recordChecks(rc.masker, []*assert.CheckResult{ck}, suiteArtifactScope(rc, label), i)
 			sr.Checks = append(sr.Checks, ck)
 			failed = true
 		}

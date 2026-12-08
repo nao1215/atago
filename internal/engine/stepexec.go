@@ -319,6 +319,8 @@ func (x *scenarioRun) execStepBody(ctx context.Context, steps []spec.Step, i int
 			sr.ErrMsg = err.Error()
 			status = StatusError
 		}
+		// The check names the service, which a secret's value can be part of.
+		x.e.recordChecks(x.masker, checks, x.artifactScope(), i)
 		sr.Checks = append(sr.Checks, checks...)
 		if !assert.AllOK(checks) {
 			status = StatusFailed
