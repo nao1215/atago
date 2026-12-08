@@ -56,7 +56,7 @@ func TestAlive_SeesAMemberForkedDuringTheScan(t *testing.T) {
 	requireHold(t)
 	// The leader stays a member until it is told to fork the sleep and exit.
 	// It is the test's child, so it stays a zombie until the test reaps it.
-	c := exec.Command("sh", "-c", "read _; sleep 300 & exit 0")
+	c := exec.CommandContext(t.Context(), "sh", "-c", "read _; sleep 300 & exit 0")
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	in, err := c.StdinPipe()
 	if err != nil {
@@ -92,7 +92,7 @@ func TestLeftAfterExit_SeesAMemberForkedDuringTheScan(t *testing.T) {
 		t.Fatal(err)
 	}
 	pidFile := fifo + ".pid"
-	c := exec.Command("sh", "-c", `sh -c 'read _ < "$1"; sleep 300 & exit 0' sh "$1" & echo $! > "$2"`, "sh", fifo, pidFile)
+	c := exec.CommandContext(t.Context(), "sh", "-c", `sh -c 'read _ < "$1"; sleep 300 & exit 0' sh "$1" & echo $! > "$2"`, "sh", fifo, pidFile)
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := c.Start(); err != nil {
 		t.Fatal(err)
@@ -119,7 +119,7 @@ func TestLeftAfterExit_SeesAMemberForkedDuringTheScan(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		_, _ = f.Write([]byte("\n"))
+		_, _ = f.WriteString("\n")
 		_ = f.Close()
 		waitExited(t, member)
 	})
