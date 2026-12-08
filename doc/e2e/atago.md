@@ -4916,7 +4916,7 @@ ${atago} run --ci bus.atago.yaml
 ```
 #### Then
 - exit code is `0`
-- stderr contains `bus.atago.yaml:5:5: warning: ATG2111: suite.env sets DBUS_SESSION_BUS_ADDRESS to "unix:path=/nonexistent/bus"`
+- stderr contains `bus.atago.yaml:5:5: warning: ATG2111: suite.env sets DBUS_SESSION_BUS_ADDRESS, and a step or service that runs with sandbox_home receives it`, does not contain `/nonexistent/bus`
 
 ### Scenario: ATG2201 is a required key that is absent
 #### Given

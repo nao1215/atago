@@ -150,13 +150,11 @@ func (w *busWarner) check(layers []envLayer) {
 			return
 		}
 		w.seen[id] = true
-		text := ""
-		if value != nil {
-			text = value.Value
-		}
+		// The value is left out: the address can be a declared secret, and a
+		// warning is printed and written into reports without masking.
 		w.out = append(w.out, spec.DeprecatedUse{
 			Code: diag.SessionBusUnderSandbox, File: l.file, Line: key.Line, Col: key.Col,
-			Note: fmt.Sprintf("%s sets %s to %q, and a step or service that runs with sandbox_home receives it, so it still connects to that bus; sandbox_home withholds only the inherited value. Remove it, or point it at a bus under ${workdir}", l.path, sessionBusVar, text),
+			Note: fmt.Sprintf("%s sets %s, and a step or service that runs with sandbox_home receives it, so it still connects to the bus it names; sandbox_home withholds only the inherited value. Remove it, or point it at a bus under ${workdir}", l.path, sessionBusVar),
 		})
 		return
 	}

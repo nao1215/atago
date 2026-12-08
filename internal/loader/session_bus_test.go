@@ -45,7 +45,7 @@ scenarios:
 	if w.File != "s.atago.yaml" || w.Line != 5 || w.Col != 5 {
 		t.Errorf("warning at %s:%d:%d, want s.atago.yaml:5:5", w.File, w.Line, w.Col)
 	}
-	if msg := w.Message(); !strings.Contains(msg, "suite.env sets DBUS_SESSION_BUS_ADDRESS") || !strings.Contains(msg, "still connects to that bus") {
+	if msg := w.Message(); !strings.Contains(msg, "suite.env sets DBUS_SESSION_BUS_ADDRESS") || !strings.Contains(msg, "still connects to the bus it names") {
 		t.Errorf("message = %q, want the key path and the consequence", msg)
 	}
 }
@@ -130,5 +130,33 @@ func TestLoad_SessionBusFromManifest(t *testing.T) {
 	got := busWarnings(s)
 	if len(got) != 1 || filepath.Base(got[0].File) != ProjectFileName || got[0].Line != 5 || !strings.Contains(got[0].Message(), "defaults.run.env sets") {
 		t.Errorf("ATG2111 warnings = %+v, want one at %s:5 naming defaults.run.env", got, ProjectFileName)
+	}
+}
+
+// TestLoad_SessionBusWarningOmitsTheValue: the address can be declared a
+// secret, and a warning is printed and written into reports unmasked, so the
+// warning names the key and where it is, never the value.
+func TestLoad_SessionBusWarningOmitsTheValue(t *testing.T) {
+	t.Parallel()
+	src := `version: "1"
+suite:
+  name: s
+  env:
+    DBUS_SESSION_BUS_ADDRESS: unix:path=/private/secret-bus-token
+scenarios:
+  - name: a
+    steps:
+      - run: {command: echo, sandbox_home: true}
+`
+	got := busWarnings(mustLoadSpec(t, "s.atago.yaml", src))
+	if len(got) != 1 {
+		t.Fatalf("ATG2111 warnings = %+v, want one", got)
+	}
+	msg := got[0].Message()
+	if strings.Contains(msg, "secret-bus-token") {
+		t.Errorf("message = %q, carries the value", msg)
+	}
+	if !strings.Contains(msg, "suite.env sets DBUS_SESSION_BUS_ADDRESS") {
+		t.Errorf("message = %q, want the key path kept", msg)
 	}
 }

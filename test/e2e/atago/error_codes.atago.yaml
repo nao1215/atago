@@ -369,7 +369,9 @@ scenarios:
       - assert:
           exit_code: 0
           stderr:
-            contains: 'bus.atago.yaml:5:5: warning: ATG2111: suite.env sets DBUS_SESSION_BUS_ADDRESS to "unix:path=/nonexistent/bus"'
+            contains: 'bus.atago.yaml:5:5: warning: ATG2111: suite.env sets DBUS_SESSION_BUS_ADDRESS, and a step or service that runs with sandbox_home receives it'
+            # The address can be a secret, so the warning never prints it.
+            not_contains: /nonexistent/bus
 
   # --- ATG22xx: something required is missing -------------------------------
 
