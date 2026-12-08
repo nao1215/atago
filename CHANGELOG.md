@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-08
+
 ### Changed
 
 - Breaking: a `run` step that no assert states the exit code of has to exit 0. A non-zero exit fails the step (`run exits 0`, with the code and the tail of stderr), in a scenario's steps and in `suite.setup`; in a teardown it is reported as a teardown failure, which does not change the verdict. A command that failed used to pass unless an assert named its exit code, so a broken prerequisite was skipped over and a spec that checked only stdout passed on a crash. An `exit_code` in an assert after the step, before the next step that runs something, states the exit, and so does one in a retry's `until`. Migrate by adding `exit_code: N` (or `{not: 0}`, or `{in: [...]}`) to the assert after each run step that is meant to fail.
