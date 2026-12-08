@@ -116,7 +116,7 @@ scenarios:
                   - assert:
                       stdout:
                         contains: [bus=unset, display=:42]
-                        matches: 'run=\S*/\.atago-runtime '
+                        matches: 'run=.+/\.atago-runtime display='
       - run:
           command: ${atago} run bus.atago.yaml
           env:

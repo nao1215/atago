@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/nao1215/atago/internal/diag"
+	"github.com/nao1215/atago/internal/security"
 )
 
 // SandboxHomeDirName is the fixed directory created inside the scenario workdir
@@ -26,8 +27,10 @@ const SandboxRuntimeDirName = ".atago-runtime"
 // DBUS_SESSION_BUS_ADDRESS is the user's session bus: through it a keyring
 // write (Secret Service), a desktop notification or a single-instance
 // hand-off reaches the user's own session however well the home is isolated.
-// DISPLAY and WAYLAND_DISPLAY are deliberately kept, for specs that exercise a
-// clipboard or a window; a spec that wants them gone sets them empty in env.
+// Withholding it is not a wall around the bus: a client on X11 can read the
+// address from the display, and on macOS ask launchd, which the reference
+// documents. DISPLAY and WAYLAND_DISPLAY are deliberately kept, for specs that
+// exercise a clipboard or a window; a spec can give them empty values in env.
 var sandboxDroppedVars = []string{"DBUS_SESSION_BUS_ADDRESS"}
 
 // SandboxHomeVars returns the environment variables that redirect a child
@@ -94,14 +97,31 @@ func EnsureSandboxHome(workdir string) (map[string]string, error) {
 			return nil, diag.SandboxSetupFailed.Errorf("sandbox_home: %w", err)
 		}
 	}
-	if run, ok := vars["XDG_RUNTIME_DIR"]; ok {
-		// MkdirAll's mode is filtered by the umask, so the mode is set again.
-		if err := os.MkdirAll(run, 0o700); err != nil {
+	if _, ok := vars["XDG_RUNTIME_DIR"]; ok {
+		// The directory is created and its mode set through the workdir's
+		// root, so a link a program left at .atago-runtime cannot carry
+		// either out of the workdir. The mode is set again because the one
+		// given at creation is filtered by the umask, and a directory left by
+		// an earlier step keeps whatever it had.
+		run := filepath.Join(workdir, SandboxRuntimeDirName)
+		if err := security.MkdirConfined(workdir, run); err != nil {
 			return nil, diag.SandboxSetupFailed.Errorf("sandbox_home: %w", err)
 		}
-		if err := os.Chmod(run, 0o700); err != nil { // #nosec G302 -- a directory needs its search bit; 0700 is owner-only
+		if err := security.ChmodConfined(workdir, run, 0o700); err != nil {
 			return nil, diag.SandboxSetupFailed.Errorf("sandbox_home: %w", err)
 		}
 	}
 	return vars, nil
+}
+
+// sandboxDropped reports whether name is one of sandboxDroppedVars. Windows
+// reads environment names without regard to case, so the comparison does too
+// there.
+func sandboxDropped(name string) bool {
+	for _, v := range sandboxDroppedVars {
+		if v == name || (runtime.GOOS == "windows" && strings.EqualFold(v, name)) {
+			return true
+		}
+	}
+	return false
 }

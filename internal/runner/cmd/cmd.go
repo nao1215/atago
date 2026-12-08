@@ -564,7 +564,7 @@ func buildEnv(overrides map[string]string, clearEnv bool, passEnv []string, sand
 		if len(sandbox) > 0 {
 			env = slices.DeleteFunc(env, func(kv string) bool {
 				name, _, _ := strings.Cut(kv, "=")
-				return slices.Contains(sandboxDroppedVars, name)
+				return sandboxDropped(name)
 			})
 		}
 		for k, v := range sandbox {
@@ -584,7 +584,7 @@ func buildEnv(overrides map[string]string, clearEnv bool, passEnv []string, sand
 		}
 	}
 	for _, name := range passEnv {
-		if len(sandbox) > 0 && slices.Contains(sandboxDroppedVars, name) {
+		if len(sandbox) > 0 && sandboxDropped(name) {
 			continue
 		}
 		if v, ok := lookupHostEnv(name); ok {

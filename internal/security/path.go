@@ -288,6 +288,22 @@ func MkdirConfined(root, dest string) error {
 	return nil
 }
 
+// ChmodConfined sets the mode of dest, which lies under root, through the
+// root's descriptor. A link at dest, or in a directory on the way to it, that
+// leads out of root is refused, so the mode can only change something inside
+// root.
+func ChmodConfined(root, dest string, mode os.FileMode) error {
+	r, rel, release, err := openConfined(root, dest)
+	if err != nil {
+		return err
+	}
+	defer release()
+	if err := r.Chmod(rel, mode); err != nil {
+		return fmt.Errorf("setting the mode of %q in the scenario root: %w", dest, err)
+	}
+	return nil
+}
+
 // WriteWorkdirFile resolves rel against the scenario workdir and writes data
 // there, confined to the workdir. field names the spec field so both the
 // containment error and the write error say which key produced them. It returns

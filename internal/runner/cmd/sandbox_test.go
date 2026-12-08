@@ -199,3 +199,44 @@ func TestBuildEnv_SandboxDropsSessionBus(t *testing.T) {
 		t.Errorf("without sandbox_home DBUS_SESSION_BUS_ADDRESS = %q, want it inherited", got)
 	}
 }
+
+// TestEnsureSandboxHome_RuntimeDirLinkOutsideRefused: a link a program left at
+// .atago-runtime that leads out of the workdir is refused. Following it would
+// chmod a host directory to 0700 and hand the child a runtime directory
+// outside the workdir.
+func TestEnsureSandboxHome_RuntimeDirLinkOutsideRefused(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("XDG_RUNTIME_DIR is POSIX-only")
+	}
+	workdir := t.TempDir()
+	outside := t.TempDir()
+	if err := os.Chmod(outside, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(workdir, SandboxRuntimeDirName)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := EnsureSandboxHome(workdir); err == nil {
+		t.Error("EnsureSandboxHome followed a runtime-dir link out of the workdir")
+	}
+	fi, err := os.Stat(outside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mode := fi.Mode().Perm(); mode != 0o755 {
+		t.Errorf("outside dir mode = %o, want it untouched (755)", mode)
+	}
+}
+
+// TestSandboxDropped_WindowsIgnoresCase: Windows reads environment names
+// without regard to case, so a differently cased bus variable is dropped
+// there too; elsewhere names are case-sensitive.
+func TestSandboxDropped_WindowsIgnoresCase(t *testing.T) {
+	t.Parallel()
+	if !sandboxDropped("DBUS_SESSION_BUS_ADDRESS") {
+		t.Error("exact name not dropped")
+	}
+	if got, want := sandboxDropped("dbus_session_bus_address"), runtime.GOOS == "windows"; got != want {
+		t.Errorf("sandboxDropped(lowercase) = %t, want %t on %s", got, want, runtime.GOOS)
+	}
+}
