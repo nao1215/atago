@@ -722,11 +722,12 @@ func shellCommand(format string, paths ...string) string {
 	return strconv.Quote(fmt.Sprintf(format, args...))
 }
 
-// TestEngine_ServiceCrashAfterLastStepFails: the last step sets off the crash
-// and ends before it is reaped, so no step is left to notice it. The scenario
-// used to pass. It now fails: the services are checked once more when the
-// steps and teardown are done, before atago stops them. The teardown step
-// waits until the crash was reaped, so the check cannot race it.
+// TestEngine_ServiceCrashAfterLastStepFails: the service crashes after the
+// last step's check, so no step is left to notice it. The scenario used to
+// pass. It now fails: the services are checked once more when the steps and
+// teardown are done, before atago stops them. The teardown sets off the crash
+// and waits until it was reaped, so only that last check can see it, and it
+// cannot race the crash.
 func TestEngine_ServiceCrashAfterLastStepFails(t *testing.T) {
 	t.Parallel()
 	res := runSpec(t, `
@@ -741,11 +742,11 @@ scenarios:
         command: "echo $$ > server.pid; echo booted; while [ ! -e crash ]; do sleep 0.02; done; kill -SEGV $$"
         ready: {log: booted}
     steps:
-      - run: {command: touch crash}
+      - run: {command: "true"}
     teardown:
       - run:
           shell: true
-          command: "while kill -0 $(cat server.pid) 2>/dev/null; do sleep 0.02; done; sleep 0.2"
+          command: "touch crash; while kill -0 $(cat server.pid) 2>/dev/null; do sleep 0.02; done; sleep 0.2"
 `)
 	sc := &res.Scenarios[0]
 	if res.Status != StatusFailed {
@@ -773,11 +774,11 @@ suite:
 scenarios:
   - name: only
     steps:
-      - run: {command: "touch ${suitedir}/crash"}
+      - run: {command: "true"}
     teardown:
       - run:
           shell: true
-          command: "while kill -0 $(cat ${suitedir}/api.pid) 2>/dev/null; do sleep 0.02; done; sleep 0.2"
+          command: "touch ${suitedir}/crash; while kill -0 $(cat ${suitedir}/api.pid) 2>/dev/null; do sleep 0.02; done; sleep 0.2"
 `))
 	if err != nil {
 		t.Fatalf("load: %v", err)
