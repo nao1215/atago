@@ -64,6 +64,40 @@ scenarios:
           stdout:
             not_contains: "2 snapshots updated"
 
+  # Regression: the claim was keyed by the path's spelling, so a golden named
+  # through an in-root directory link escaped the conflict check, the second
+  # scenario overwrote the first, and the next verify run was red.
+  - name: a directory link to the same golden is the same snapshot path
+    # Creating a symlink on Windows needs a privilege CI runners may lack.
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: alias.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: alias
+            scenarios:
+              - name: alpha
+                steps:
+                  - run: {shell: true, command: "echo from-alpha"}
+                  - assert: {stdout: {snapshot: goldens/r.snap}}
+              - name: beta
+                steps:
+                  - run: {shell: true, command: "echo from-beta"}
+                  - assert: {stdout: {snapshot: alias/r.snap}}
+      - run: {shell: true, command: "mkdir goldens && ln -s goldens alias"}
+      - assert: {exit_code: 0}
+      - run:
+          command: ${atago} run --parallel 1 --update-snapshots alias.atago.yaml
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "already written in this run with different content"
+      - assert:
+          file: {path: goldens/r.snap, equals_bytes: "from-alpha\n"}
+
   # Regression: the rewrite count was derived by walking the scenarios' numbered
   # steps, so a golden written by a teardown or by the suite lifecycle was
   # rewritten with the summary reporting fewer — or none.
