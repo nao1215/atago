@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -1068,5 +1069,230 @@ func TestDriveSession_ExpectScreenSeesGraphicsAppliedAfterTheAppend(t *testing.T
 	// then.
 	if elapsed := time.Since(start); elapsed > 2*time.Second {
 		t.Errorf("the wait matched only at its %s deadline, %s in; it should match once the delete is applied", p.Timeout, elapsed)
+	}
+}
+
+// stuckInputPTY is a terminal whose program stopped reading its input: every
+// Write blocks until the terminal is closed, the way a write to a pty master
+// does once the program's input buffer is full. Reads have nothing to say
+// until the close either. kill reports the child gone on exit.
+type stuckInputPTY struct {
+	*fakePTY
+
+	unblock   chan struct{}
+	closeOnce sync.Once
+	exit      chan int
+	killOnce  sync.Once
+}
+
+func newStuckInputPTY() *stuckInputPTY {
+	return &stuckInputPTY{fakePTY: &fakePTY{}, unblock: make(chan struct{}), exit: make(chan int, 1)}
+}
+
+func (s *stuckInputPTY) Write([]byte) (int, error) {
+	<-s.unblock
+	return 0, io.ErrClosedPipe
+}
+
+func (s *stuckInputPTY) close() {
+	s.fakePTY.close()
+	s.closeOnce.Do(func() { close(s.unblock) })
+}
+
+func (s *stuckInputPTY) session() ptyProcess {
+	return ptyProcess{
+		rw:        s,
+		exit:      s.exit,
+		kill:      func() { s.killOnce.Do(func() { s.exit <- 137 }) },
+		closeTerm: s.close,
+		dir:       "/tmp/fake",
+	}
+}
+
+// driveSessionWithin runs driveSession and fails the test if it does not
+// return within limit. The goroutine is left behind on failure; the test's
+// cleanup releases the terminal so it can end.
+func driveSessionWithin(t *testing.T, ctx context.Context, limit time.Duration, p *spec.PTY, proc ptyProcess) (*sessionOutcome, time.Duration) {
+	t.Helper()
+	got := make(chan *sessionOutcome, 1)
+	start := time.Now()
+	go func() {
+		res, ef, err := driveSession(ctx, p, proc)
+		got <- &sessionOutcome{res: res, ef: ef, err: err}
+	}()
+	select {
+	case out := <-got:
+		return out, time.Since(start)
+	case <-time.After(limit):
+		t.Fatalf("driveSession did not return within %s: a send to a program that stopped reading its input outlived the session", limit)
+		return nil, 0
+	}
+}
+
+// TestDriveSession_SendToAProgramThatStoppedReadingIsBounded is the regression
+// for a send that hung past pty.timeout. A program in raw mode that never reads
+// stdin lets the terminal's input buffer fill, and the next write to the master
+// blocks. The write had no deadline and the session's budget was only checked
+// by the waits, so the step hung for as long as the program lived.
+func TestDriveSession_SendToAProgramThatStoppedReadingIsBounded(t *testing.T) {
+	t.Parallel()
+	s := newStuckInputPTY()
+	t.Cleanup(s.close)
+	p := &spec.PTY{
+		Command: "stuck-tui",
+		Timeout: "300ms",
+		Session: []spec.PTYAction{{Send: &spec.PTYSend{Key: "enter", Times: 64}}},
+	}
+	out, elapsed := driveSessionWithin(t, context.Background(), 5*time.Second, p, s.session())
+	if out.err != nil {
+		t.Fatalf("a send that outlived the session budget is a timed-out session, not a hard error: %v", out.err)
+	}
+	if out.res == nil || !out.res.TimedOut {
+		t.Fatalf("result = %+v, want a timed-out session", out.res)
+	}
+	if out.ef == nil || out.ef.Check == nil || !strings.Contains(out.ef.Check.Desc, "session[0]") {
+		t.Errorf("expect failure = %+v, want one naming the send at session[0]", out.ef)
+	}
+	if elapsed > 3*time.Second {
+		t.Errorf("the session ended %s in; its budget was %s", elapsed, p.Timeout)
+	}
+}
+
+// TestDriveSession_SendIsCanceledWithTheRun proves the stuck write also
+// yields to a parent cancellation (Ctrl-C, suite teardown), which is a hard
+// interruption rather than a timeout.
+func TestDriveSession_SendIsCanceledWithTheRun(t *testing.T) {
+	t.Parallel()
+	s := newStuckInputPTY()
+	t.Cleanup(s.close)
+	p := &spec.PTY{
+		Command: "stuck-tui",
+		Timeout: "1h",
+		Session: []spec.PTYAction{{Send: &spec.PTYSend{Key: "enter"}}},
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(200*time.Millisecond, cancel)
+	out, _ := driveSessionWithin(t, ctx, 5*time.Second, p, s.session())
+	if out.err == nil || !errors.Is(out.err, context.Canceled) {
+		t.Fatalf("err = %v, want the cancellation", out.err)
+	}
+}
+
+// TestDriveSession_SendWaitingForTheWriteLockIsBounded covers the other half
+// of the write: before it reaches the terminal a send takes the lock it
+// shares with the answers to the program's terminal queries. An answer stuck
+// on the same full input buffer holds that lock, so the wait for it has to
+// end with the session too.
+func TestDriveSession_SendWaitingForTheWriteLockIsBounded(t *testing.T) {
+	t.Parallel()
+	f := &fakePTY{}
+	p := &spec.PTY{
+		Command: "stuck-tui",
+		Timeout: "300ms",
+		Session: []spec.PTYAction{{Send: &spec.PTYSend{Key: "enter"}}},
+	}
+	term := startTranscriptDrain(f, p)
+	term.writeMu.Lock()
+	t.Cleanup(term.writeMu.Unlock)
+	exit := make(chan int, 1)
+	var once sync.Once
+	proc := ptyProcess{
+		rw:        f,
+		trans:     term,
+		exit:      exit,
+		kill:      func() { once.Do(func() { exit <- 137 }) },
+		closeTerm: f.close,
+		dir:       "/tmp/fake",
+	}
+	out, _ := driveSessionWithin(t, context.Background(), 5*time.Second, p, proc)
+	if out.res == nil || !out.res.TimedOut {
+		t.Fatalf("result = %+v err = %v, want a timed-out session", out.res, out.err)
+	}
+}
+
+// deadlinePTY is a terminal whose writes honor a write deadline, like a pty
+// master the runtime poller owns. When stuck is set, a Write blocks until a
+// deadline in the past is set, then fails with os.ErrDeadlineExceeded. It
+// records the goroutine each Write ran on.
+type deadlinePTY struct {
+	*fakePTY
+
+	stuck    bool
+	mu       sync.Mutex
+	expired  chan struct{}
+	once     sync.Once
+	writerGo []string
+}
+
+func newDeadlinePTY(stuck bool) *deadlinePTY {
+	return &deadlinePTY{fakePTY: &fakePTY{}, stuck: stuck, expired: make(chan struct{})}
+}
+
+func (d *deadlinePTY) SetWriteDeadline(at time.Time) error {
+	if !at.IsZero() && !at.After(time.Now()) {
+		d.once.Do(func() { close(d.expired) })
+	}
+	return nil
+}
+
+func (d *deadlinePTY) Write(p []byte) (int, error) {
+	d.mu.Lock()
+	d.writerGo = append(d.writerGo, goroutineID())
+	d.mu.Unlock()
+	if d.stuck {
+		<-d.expired
+		return 0, os.ErrDeadlineExceeded
+	}
+	return d.fakePTY.Write(p)
+}
+
+// goroutineID returns the id of the calling goroutine from its stack header.
+func goroutineID() string {
+	buf := make([]byte, 64)
+	buf = buf[:runtime.Stack(buf, false)]
+	return strings.Fields(string(buf))[1]
+}
+
+// TestTypeInput_WritesOnTheCallersGoroutineWhenItCan is the regression for a
+// send that lost its Enter. Moving every write to its own goroutine made the
+// session goroutine yield between a typed line and its Enter, and the reader's
+// answers to the program's terminal queries (sqly asks for the window size
+// after every keystroke) then slipped in between; sqly's line editor read an
+// answer and the Enter together and dropped the Enter. Where the terminal
+// takes a write deadline the write stays on the caller's goroutine.
+func TestTypeInput_WritesOnTheCallersGoroutineWhenItCan(t *testing.T) {
+	t.Parallel()
+	d := newDeadlinePTY(false)
+	term := startTranscriptDrain(d, &spec.PTY{})
+	t.Cleanup(func() { term.waitDrain(d.close, 0) })
+	if err := term.typeInput(context.Background(), []byte("abc"), 1); err != nil {
+		t.Fatalf("typeInput() error = %v", err)
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if len(d.writerGo) != 1 || d.writerGo[0] != goroutineID() {
+		t.Errorf("Write ran on goroutine %v, want the caller's (%s)", d.writerGo, goroutineID())
+	}
+}
+
+// TestTypeInput_DeadlineWakesABlockedWrite proves the inline write is still
+// bounded: an ended context moves the write deadline into the past, which
+// wakes the blocked write.
+func TestTypeInput_DeadlineWakesABlockedWrite(t *testing.T) {
+	t.Parallel()
+	d := newDeadlinePTY(true)
+	term := startTranscriptDrain(d, &spec.PTY{})
+	t.Cleanup(func() { term.waitDrain(d.close, 0) })
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- term.typeInput(ctx, []byte("abc"), 1) }()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("typeInput() error = %v, want the context's deadline", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a blocked write was not woken when the context ended")
 	}
 }

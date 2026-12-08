@@ -314,7 +314,7 @@ func (x *scenarioRun) execStepBody(ctx context.Context, steps []spec.Step, i int
 		// itself started (scenario services first, then suite services),
 		// so delivery is race-free under --parallel, unlike name-based
 		// kill/killall shell hacks.
-		checks, err := runSignal(step.Signal, x.st, x.services, x.rc.suiteServices)
+		checks, err := runSignal(ctx, step.Signal, x.st, x.services, x.rc.suiteServices)
 		if err != nil {
 			sr.ErrMsg = err.Error()
 			status = StatusError
@@ -579,6 +579,7 @@ func resolveRunTarget(run *spec.Run, st *store.Store, rc runConfig) (remote bool
 		switch rdef.Type {
 		case "ssh":
 			remote = true
+			runnerTimeout = rdef.Timeout
 		case "cmd", "":
 			// Layer the runner's cwd beneath the step's own value; the step
 			// wins. cwd gets the same use-time ${name} expansion as the other
@@ -591,31 +592,28 @@ func resolveRunTarget(run *spec.Run, st *store.Store, rc runConfig) (remote bool
 			return false, diag.InternalError.Errorf("runner %q (type %q) cannot run a command step; use a step matching its type", run.Runner, rdef.Type)
 		}
 	}
-	if !remote {
-		// Resolve the effective timeout across all five levels (#17) and
-		// remember which level supplied it so a timeout kill can name the knob
-		// in its hint. Remote (ssh) runs apply only the step's own explicit
-		// timeout — the other levels shape local execution, and the ssh
-		// runner's dial-time timeout already bounds every remote command.
-		run.Timeout, run.TimeoutSource = resolveTimeout(run.Timeout, runnerTimeout, rc.defaultsRunTimeout, rc.suiteTimeout)
-	} else if run.Timeout != "" {
-		run.TimeoutSource = "run.timeout"
-	}
+	// Resolve the effective timeout across all five levels (#17) and remember
+	// which level supplied it so a timeout kill can name the knob in its hint.
+	// A remote (ssh) command walks the same chain as a local one, with the
+	// ssh runner's timeout as the runner level, so moving a command to a
+	// remote runner keeps its bound, including an explicit "0".
+	run.Timeout, run.TimeoutSource = resolveTimeout(run.Timeout, runnerTimeout, rc.defaultsRunTimeout, rc.suiteTimeout)
 	return remote, nil
 }
 
 // runRemote executes one command over the step's ssh runner.
 func runRemote(ctx context.Context, run *spec.Run, st *store.Store, rc runConfig, sshConns map[string]*sshrunner.Runner) (*runner.Result, error) {
-	conn, err := sshConn(run.Runner, st, rc, sshConns)
+	// Dialing the runner on first use has its own bound (the runner's
+	// timeout, else the defaults below the step level) and ends with a
+	// cancellation; the step's timeout is about the command.
+	conn, err := sshConn(ctx, run.Runner, st, rc, sshConns)
 	if err != nil {
 		return nil, err
 	}
-	// The loader whitelists `timeout` on ssh run steps because it is
-	// honored remotely — so honor it: the step's own timeout arrives at
-	// the runner as a context deadline and takes precedence over the
-	// runner-level timeout applied inside conn.Run.
-	if run.Timeout != "" {
-		d, _ := time.ParseDuration(run.Timeout) // validated at load time
+	// The effective timeout reaches the runner as a context deadline, which
+	// also covers opening the session. "0" arms no deadline: the command runs
+	// unbounded, as a local one does.
+	if d, _ := time.ParseDuration(run.Timeout); d > 0 { // validated at load time
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, d)
 		defer cancel()

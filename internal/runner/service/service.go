@@ -340,12 +340,46 @@ func (p *Proc) Signal(name string) (toLeader bool, err error) {
 // WaitExit blocks until the service has exited or timeout elapses, reporting
 // whether it exited (#23). Exited means the whole process group: a worker
 // that ignored the signal is still the service even when the leader is gone.
-func (p *Proc) WaitExit(timeout time.Duration) bool {
+//
+// It also ends when ctx does, returning ctx's error. A signal step waits here
+// while the run is live, and a worker that ignores the signal would otherwise
+// hold the canceled run for the whole timeout before teardown could stop it.
+func (p *Proc) WaitExit(ctx context.Context, timeout time.Duration) (bool, error) {
 	if p == nil || p.c == nil {
-		return true
+		return true, nil
 	}
-	return p.awaitExit(time.Now().Add(timeout))
+	deadline := time.Now().Add(timeout)
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-p.done:
+	case <-timer.C:
+		return false, nil
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
+	// The leader is gone; the rest of the group is watched in slices, so the
+	// wait notices a cancellation within one slice.
+	for {
+		slice := time.Now().Add(exitWaitSlice)
+		if slice.After(deadline) {
+			slice = deadline
+		}
+		if p.c.waitGone(slice) {
+			return true, nil
+		}
+		if !time.Now().Before(deadline) {
+			return false, nil
+		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+	}
 }
+
+// exitWaitSlice is how long WaitExit watches the group between checks of its
+// context.
+const exitWaitSlice = 50 * time.Millisecond
 
 // LeaderExited reports whether the process atago started has exited, whether
 // or not other members of its group still run.
@@ -504,7 +538,7 @@ func (p *Proc) waitReady(ctx context.Context, r *spec.Ready, workdir string) (st
 		if _, _, err := net.SplitHostPort(r.Port); err != nil {
 			return "", diag.BadEndpoint.Errorf("invalid ready.port %q (use host:port, e.g. 127.0.0.1:8080 or :8080): %w", r.Port, err)
 		}
-		dialer := net.Dialer{Timeout: pollInterval}
+		dialer := readyPortDialer(timeout)
 		return "", p.poll(ctx, timeout, func() bool {
 			conn, err := dialer.DialContext(ctx, "tcp", r.Port)
 			if err != nil {
@@ -644,6 +678,25 @@ func (p *Proc) waitDelay(ctx context.Context, wait time.Duration, cappedByTimeou
 			return p.exitedEarly()
 		}
 	}
+}
+
+// readyPortAttempt bounds one ready.port connection attempt. It has to cover a
+// real round trip, not just loopback: a peer in a container or VM, or a loaded
+// CI machine, takes well over the poll interval to answer a SYN. A refused
+// connect still returns at once, so a longer bound does not slow the probe
+// while the service is starting.
+const readyPortAttempt = time.Second
+
+// readyPortDialer is the dialer a ready.port probe connects with, made when
+// the wait starts. One attempt gets readyPortAttempt, and no attempt runs past
+// the end of the readiness timeout.
+func readyPortDialer(timeout time.Duration) *net.Dialer {
+	d := &net.Dialer{Timeout: readyPortAttempt}
+	if timeout > 0 {
+		d.Deadline = time.Now().Add(timeout)
+		d.Timeout = min(d.Timeout, timeout)
+	}
+	return d
 }
 
 // poll calls check every pollInterval until it returns true, the service exits,

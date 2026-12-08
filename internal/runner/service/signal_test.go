@@ -31,7 +31,7 @@ func TestSignal_TrapReceivesTERM(t *testing.T) {
 	if _, err := p.Signal("TERM"); err != nil {
 		t.Fatalf("Signal(TERM) error = %v", err)
 	}
-	if !p.WaitExit(5 * time.Second) {
+	if !mustWaitExit(t, p, 5*time.Second) {
 		t.Fatal("service did not exit within 5s after SIGTERM")
 	}
 	b, err := os.ReadFile(filepath.Join(wd, "marker.txt"))
@@ -102,13 +102,13 @@ func TestSignal_KILLStopsATermIgnorer(t *testing.T) {
 	if _, err := p.Signal("TERM"); err != nil {
 		t.Fatalf("Signal(TERM) error = %v", err)
 	}
-	if p.WaitExit(300 * time.Millisecond) {
+	if mustWaitExit(t, p, 300*time.Millisecond) {
 		t.Fatal("TERM-ignoring service exited on TERM; the fixture is broken")
 	}
 	if _, err := p.Signal("KILL"); err != nil {
 		t.Fatalf("Signal(KILL) error = %v", err)
 	}
-	if !p.WaitExit(5 * time.Second) {
+	if !mustWaitExit(t, p, 5*time.Second) {
 		t.Fatal("service did not exit within 5s after SIGKILL")
 	}
 }
@@ -123,7 +123,7 @@ func TestSignal_AlreadyExited(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Start() error = %v", err)
 	}
-	if !p.WaitExit(5 * time.Second) {
+	if !mustWaitExit(t, p, 5*time.Second) {
 		t.Fatal("echo service did not exit")
 	}
 	_, err = p.Signal("TERM")
@@ -146,4 +146,15 @@ func TestSignal_UnknownName(t *testing.T) {
 	if _, err := p.Signal("WINCH"); err == nil || !strings.Contains(err.Error(), "accepted") {
 		t.Errorf("Signal(WINCH) = %v, want an unknown-signal error listing the accepted set", err)
 	}
+}
+
+// mustWaitExit is WaitExit under a context that never ends, where an error is
+// the test's failure.
+func mustWaitExit(t *testing.T, p *Proc, timeout time.Duration) bool {
+	t.Helper()
+	exited, err := p.WaitExit(context.Background(), timeout)
+	if err != nil {
+		t.Fatalf("WaitExit() error = %v", err)
+	}
+	return exited
 }

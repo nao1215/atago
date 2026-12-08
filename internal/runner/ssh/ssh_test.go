@@ -1,6 +1,9 @@
 package ssh
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 func TestWithDefaultPort(t *testing.T) {
 	t.Parallel()
@@ -41,7 +44,7 @@ func TestAuthMethods(t *testing.T) {
 
 func TestOpen_RequiresUser(t *testing.T) {
 	t.Parallel()
-	if _, err := Open(Config{Addr: "127.0.0.1:22", Password: "x"}); err == nil {
+	if _, err := Open(context.Background(), Config{Addr: "127.0.0.1:22", Password: "x"}); err == nil {
 		t.Error("Open without a user should error")
 	}
 }

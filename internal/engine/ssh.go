@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"time"
 
 	sshrunner "github.com/nao1215/atago/internal/runner/ssh"
@@ -12,9 +13,12 @@ import (
 // sshConn returns the scenario's connection for a named ssh runner, dialing it on
 // first use and caching it for the rest of the scenario. The connection fields
 // are ${name}-expanded so host/user/password/key can reference stored values or
-// built-ins (e.g. a key written under ${workdir}).
-func sshConn(name string, st *store.Store, rc runConfig, conns map[string]*sshrunner.Runner) (*sshrunner.Runner, error) {
-	return resolveConn(name, "run step", "ssh", rc, conns, false, func(rdef spec.Runner, timeout time.Duration) (*sshrunner.Runner, error) {
+// built-ins (e.g. a key written under ${workdir}). The dial (TCP connect, SSH
+// handshake, authentication) is bounded by the runner's timeout, else
+// defaults.run.timeout, suite.timeout or the built-in default, and ends early
+// when ctx is canceled.
+func sshConn(ctx context.Context, name string, st *store.Store, rc runConfig, conns map[string]*sshrunner.Runner) (*sshrunner.Runner, error) {
+	return resolveConn(name, "run step", "ssh", rc, conns, true, func(rdef spec.Runner, timeout time.Duration) (*sshrunner.Runner, error) {
 		cfg := sshrunner.Config{
 			Addr:            st.Expand(rdef.Host),
 			User:            st.Expand(rdef.User),
@@ -29,6 +33,6 @@ func sshConn(name string, st *store.Store, rc runConfig, conns map[string]*sshru
 		if err := security.CheckHost(rc.allow, cfg.Addr); err != nil {
 			return nil, err
 		}
-		return sshrunner.Open(cfg)
+		return sshrunner.Open(ctx, cfg)
 	})
 }

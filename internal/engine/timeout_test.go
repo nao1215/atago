@@ -351,3 +351,42 @@ scenarios:
 		t.Fatalf("status = %s, want failed (a killed pty program must not pass): %+v", res.Status, res.Scenarios)
 	}
 }
+
+// TestResolveRunTarget_SSHStepsWalkTheTimeoutChain pins the precedence for a
+// remote run step: the same chain as a local one, with the ssh runner's own
+// timeout as the runner level, ending at the built-in default. An explicit
+// "0" stops the walk.
+func TestResolveRunTarget_SSHStepsWalkTheTimeoutChain(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name                  string
+		step, runner          string
+		defaultsRun, suite    string
+		wantValue, wantSource string
+	}{
+		{"nothing set", "", "", "", "", DefaultStepTimeout, defaultTimeoutSource},
+		{"suite", "", "", "", "2m", "2m", "suite.timeout"},
+		{"defaults.run", "", "", "30s", "2m", "30s", "defaults.run.timeout"},
+		{"runner", "", "10s", "30s", "2m", "10s", "runner.timeout"},
+		{"step", "5s", "10s", "30s", "2m", "5s", "run.timeout"},
+		{"step zero", "0", "10s", "30s", "2m", "0", "run.timeout"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			rc := runConfig{
+				runners:            map[string]spec.Runner{"box": {Type: "ssh", Timeout: tt.runner}},
+				defaultsRunTimeout: tt.defaultsRun,
+				suiteTimeout:       tt.suite,
+			}
+			run := &spec.Run{Runner: "box", Command: "true", Timeout: tt.step}
+			remote, err := resolveRunTarget(run, store.New(), rc)
+			if err != nil || !remote {
+				t.Fatalf("resolveRunTarget() = %v, %v; want remote", remote, err)
+			}
+			if run.Timeout != tt.wantValue || run.TimeoutSource != tt.wantSource {
+				t.Errorf("timeout = %q from %q, want %q from %q", run.Timeout, run.TimeoutSource, tt.wantValue, tt.wantSource)
+			}
+		})
+	}
+}

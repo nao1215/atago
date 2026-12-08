@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"sync"
 	"syscall"
 	"time"
 
@@ -23,7 +24,10 @@ type processCmd struct {
 	cmd *exec.Cmd
 	// group holds the service's process group from the moment it started
 	// (see procgroup.Hold), so it can be signaled after the leader is reaped
-	// without the id having passed to an unrelated group.
+	// without the id having passed to an unrelated group. mu guards it: exec
+	// runs the cancel hook on its own goroutine as soon as the process starts,
+	// which can be before started records the group.
+	mu    sync.Mutex
 	group *procgroup.Group
 }
 
@@ -42,10 +46,21 @@ func newProcessCmd(ctx context.Context, name string, args []string) *processCmd 
 // have been reaped yet. A group that cannot be held is followed through its
 // leader alone.
 func (p *processCmd) started() error {
-	if p.cmd.Process != nil {
-		p.group = procgroup.Hold(p.cmd.Process.Pid)
+	if p.cmd.Process == nil {
+		return nil
 	}
+	g := procgroup.Hold(p.cmd.Process.Pid)
+	p.mu.Lock()
+	p.group = g
+	p.mu.Unlock()
 	return nil
+}
+
+// heldGroup returns the group started recorded, nil before that.
+func (p *processCmd) heldGroup() *procgroup.Group {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.group
 }
 
 func (p *processCmd) terminate() { _ = p.signal(syscall.SIGTERM) }
@@ -54,16 +69,16 @@ func (p *processCmd) kill()      { _ = p.signal(syscall.SIGKILL) }
 // sweep releases the group once the service is stopped: the signals in
 // terminate and kill already reached every member, including those the leader
 // left behind.
-func (p *processCmd) sweep() { p.group.Release() }
+func (p *processCmd) sweep() { p.heldGroup().Release() }
 
 // alive reports whether a member of the group other than the leader atago
 // reaps is still running. A group atago does not hold reports false: the
 // leader alone stands for the service then.
-func (p *processCmd) alive() bool { return p.group.Alive() }
+func (p *processCmd) alive() bool { return p.heldGroup().Alive() }
 
 // waitGone waits, up to deadline, for the group's members to be gone.
 func (p *processCmd) waitGone(deadline time.Time) bool {
-	return procgroup.WaitGone(deadline, p.group)
+	return procgroup.WaitGone(deadline, p.heldGroup())
 }
 
 // namedSignals maps the signal names a `signal:` step accepts (#23) to their
@@ -93,8 +108,8 @@ func (p *processCmd) signalByName(name string) error {
 // refuses once the leader is reaped: the group's id alone could name another
 // group by then.
 func (p *processCmd) signal(sig syscall.Signal) error {
-	if p.group.Held() {
-		return p.group.Signal(sig)
+	if g := p.heldGroup(); g.Held() {
+		return g.Signal(sig)
 	}
 	if p.cmd.Process == nil {
 		return nil

@@ -2,6 +2,7 @@ package ptyrun
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"sync"
@@ -160,15 +161,60 @@ type inputEncoder interface {
 // times > 1 repeats one key: each repeat is encoded on its own, so pressing Esc
 // three times is three Esc presses rather than one sequence of three ESC bytes,
 // and all of them still go out in one write, as a held key does.
-func (t *transcriptDrain) typeInput(b []byte, times int) error {
+//
+// The write gives up when ctx ends and returns ctx's error. A program that
+// stopped reading its input lets the terminal's input buffer fill, and a write
+// to the master then blocks until something reads or the terminal is closed;
+// the wait for writeMu blocks the same way behind a query answer stuck on that
+// buffer.
+//
+// Where the terminal supports write deadlines (a master the runtime poller
+// owns, as on Linux), the write stays on the caller's goroutine and an ended
+// ctx moves the deadline into the past, which wakes it and a query answer
+// blocked the same way. Staying on this goroutine matters: consecutive sends
+// go out back to back, as they always have, instead of yielding to the reader,
+// whose answers to the program's terminal queries would otherwise slip in
+// between a typed line and its Enter. A line editor that reads an answer and
+// the Enter in one chunk can drop the Enter. Elsewhere the write runs on its
+// own goroutine; the caller ends the session when ctx ends, and closing the
+// terminal releases that goroutine.
+func (t *transcriptDrain) typeInput(ctx context.Context, b []byte, times int) error {
 	if t.encodeInput != nil {
 		b = t.encodeInput(b)
 	}
 	if times > 1 {
 		b = bytes.Repeat(b, times)
 	}
-	_, err := t.write(b)
-	return err
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if dl, ok := t.rw.(writeDeadliner); ok && dl.SetWriteDeadline(time.Time{}) == nil {
+		stop := context.AfterFunc(ctx, func() { _ = dl.SetWriteDeadline(time.Unix(1, 0)) })
+		_, err := t.write(b)
+		stop()
+		if cerr := ctx.Err(); cerr != nil {
+			return cerr
+		}
+		return err
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := t.write(b)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// writeDeadliner is a terminal whose writes can be given a deadline. An
+// *os.File reports os.ErrNoDeadline from SetWriteDeadline when the runtime
+// poller does not own it, which typeInput reads as "no".
+type writeDeadliner interface {
+	SetWriteDeadline(t time.Time) error
 }
 
 // growth returns a channel that is closed when the transcript next grows. Take
