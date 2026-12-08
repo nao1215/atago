@@ -31,5 +31,8 @@ func validateSignal(add addFunc, where string, sg *spec.Signal, serviceNames map
 	}
 	if sg.Wait != nil {
 		positiveDuration(add, where+".signal.wait.timeout", sg.Wait.Timeout, "5s", "5s")
+		if sg.Wait.ExitCode != nil {
+			validateExitCode(add, where+".signal.wait.exit_code", sg.Wait.ExitCode)
+		}
 	}
 }

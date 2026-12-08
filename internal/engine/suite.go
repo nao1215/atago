@@ -12,6 +12,7 @@ import (
 	"github.com/nao1215/atago/internal/fixture"
 	"github.com/nao1215/atago/internal/runner"
 	mockrunner "github.com/nao1215/atago/internal/runner/mock"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	servicerunner "github.com/nao1215/atago/internal/runner/service"
 	sshrunner "github.com/nao1215/atago/internal/runner/ssh"
 	"github.com/nao1215/atago/internal/spec"
@@ -46,6 +47,9 @@ type suiteRuntime struct {
 	env      map[string]string // raw suite.env; expanded per use
 	vars     map[string]string // seeded into every scenario store
 	sshConns map[string]*sshrunner.Runner
+	// groups collects the process groups suite-level run steps left running,
+	// stopped with the suite.
+	groups *procgroup.Registry
 }
 
 // set records a suite variable in both the suite store (for later setup steps)
@@ -56,12 +60,11 @@ func (rt *suiteRuntime) set(name, value string) {
 }
 
 // stop tears the suite runtime down: services in LIFO order (after suite
-// teardown has run — the caller sequences that), ssh connections, and the
-// scratch directory.
-func (rt *suiteRuntime) stop() {
-	for i := len(rt.services) - 1; i >= 0; i-- {
-		rt.services[i].Stop()
-	}
+// teardown has run — the caller sequences that), what suite steps left
+// running, ssh connections, and the scratch directory. It returns what the
+// stop had to kill, as teardown failures (see stopAndReport).
+func (rt *suiteRuntime) stop() []StepResult {
+	killed := stopAndReport(rt.services, rt.groups)
 	for i := len(rt.mocks) - 1; i >= 0; i-- {
 		rt.mocks[i].Stop()
 	}
@@ -71,6 +74,7 @@ func (rt *suiteRuntime) stop() {
 	if rt.dir != "" {
 		_ = os.RemoveAll(rt.dir)
 	}
+	return killed
 }
 
 // newSuiteRuntime prepares the suite scratch dir and store. It returns nil
@@ -92,6 +96,7 @@ func (e *Engine) newSuiteRuntime(s *spec.Spec, specDir, fixturesDir string) (*su
 		env:      s.Suite.Env,
 		vars:     map[string]string{},
 		sshConns: map[string]*sshrunner.Runner{},
+		groups:   procgroup.NewRegistry(),
 	}
 	for k, v := range e.builtins {
 		rt.st.Set(k, v)
@@ -119,6 +124,7 @@ func (e *Engine) runSuiteSteps(ctx context.Context, steps []spec.Step, rt *suite
 	// carries it.
 	rc.snapshotWriter = rc.specPath + " / " + label
 	x := &suiteStepper{e: e, rt: rt, rc: rc, label: label}
+	ctx = procgroup.WithRegistry(ctx, rt.groups)
 	ok := true
 
 	for i := range steps {
@@ -134,6 +140,13 @@ func (e *Engine) runSuiteSteps(ctx context.Context, steps []spec.Step, rt *suite
 		start := time.Now()
 		failed := x.exec(ctx, step, i, &sr)
 		sr.Duration = time.Since(start)
+		// A suite service that crashed while this step ran fails the block
+		// here, as a scenario service fails its scenario.
+		if ck := serviceExitCheck(suiteServiceKind, rt.services); ck != nil {
+			e.recordChecks(rc.masker, []*assert.CheckResult{ck}, suiteArtifactScope(rc, label), i)
+			sr.Checks = append(sr.Checks, ck)
+			failed = true
+		}
 		if !checkStepRSS(step, &sr) {
 			failed = true
 		}

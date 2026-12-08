@@ -67,7 +67,7 @@ func Open(path string, follow bool) (*os.File, error) {
 		}
 		flag |= openNoFollow
 	}
-	f, err := os.OpenFile(path, flag, 0) // #nosec G304 -- callers pass a path they resolved or the spec author declared
+	f, err := openReadOnly(path, flag)
 	if err != nil {
 		return nil, err
 	}

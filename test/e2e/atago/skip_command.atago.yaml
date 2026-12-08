@@ -84,3 +84,35 @@ scenarios:
           exit_code: 0
           stdout:
             contains: passed
+
+  # What a skip/only probe leaves running is stopped before the run goes on.
+  - name: a probe's background child does not outlive the run
+    skip:
+      os: windows
+    steps:
+      - fixture:
+          path: probe.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: probe
+            scenarios:
+              - name: probed
+                only:
+                  command: 'sleep 300 >/dev/null 2>&1 & echo $! > "$PIDFILE"'
+                steps:
+                  - run: {command: "true"}
+      - run:
+          command: ${atago} run probe.atago.yaml
+          env:
+            PIDFILE: ${workdir}/probe.pid
+          timeout: 30s
+      - assert:
+          exit_code: 0
+      - run:
+          shell: true
+          command: 'pid=$(cat probe.pid); for i in $(seq 1 50); do s=$(ps -o stat= -p "$pid" 2>/dev/null); case "$s" in ""|Z*) echo gone; exit 0;; esac; sleep 0.1; done; echo "still running: $pid"; kill -9 "$pid"; exit 1'
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: gone

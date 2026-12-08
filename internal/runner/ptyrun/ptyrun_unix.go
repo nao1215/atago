@@ -14,6 +14,7 @@ import (
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/runner"
 	runnercmd "github.com/nao1215/atago/internal/runner/cmd"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -32,9 +33,21 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 	// group (Setsid), not only the direct child. The session-budget timeout is
 	// driveSession's job — it kills via proc.kill on abort.
 	cmd := exec.CommandContext(ctx, name, args...) // #nosec G204 -- the spec author's declared command is the subject under test
-	cmd.Cancel = func() error {
+	// Once the program is reaped its pid may name another group, so nothing
+	// signals the group any more; reaped records that under reapMu.
+	var (
+		reapMu sync.Mutex
+		reaped bool
+	)
+	kill := func() error {
+		reapMu.Lock()
+		defer reapMu.Unlock()
+		if reaped || cmd.Process == nil {
+			return nil
+		}
 		return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	}
+	cmd.Cancel = kill
 	cmd.Dir = workdir
 	if p.Cwd != "" {
 		cmd.Dir = runnercmd.ResolveDir(workdir, p.Cwd)
@@ -96,7 +109,31 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 	// child reports 128+signal here exactly as it does through a run: step. The
 	// abort paths (session budget, parent cancel) resolve to -1 before this value
 	// is ever consumed, which is what keeps a timeout kill from looking like 137.
-	go func() { exitCh <- runnercmd.ExitCode(cmd.Wait()) }()
+	//
+	// Before it reaps, the reaper stops what the program left in its process
+	// group (Setsid made the program the leader of a session and a group no
+	// process of atago's can join, so nothing else can hold the group's id).
+	// The program has exited but is not reaped yet, so its pid, the group's
+	// id, cannot have been handed to another group. A job an interactive shell
+	// moved to a process group of its own is outside it.
+	pid := cmd.Process.Pid
+	markReaped := func() {
+		reapMu.Lock()
+		reaped = true
+		reapMu.Unlock()
+	}
+	go func() {
+		if procgroup.AwaitExit(pid) {
+			procgroup.StopLeftovers(ctx, pid)
+			// The program has exited, so a kill has nothing left to reach.
+			markReaped()
+			exitCh <- runnercmd.ExitCode(cmd.Wait())
+			return
+		}
+		code := runnercmd.ExitCode(cmd.Wait())
+		markReaped()
+		exitCh <- code
+	}()
 
 	proc := ptyProcess{
 		peakRSS: func() int64 { return runner.PeakRSS(cmd.ProcessState) },
@@ -104,7 +141,7 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 		trans:   term,
 		exit:    exitCh,
 		// Negative pid signals the whole process group created by Setsid.
-		kill:       func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) },
+		kill:       func() { _ = kill() },
 		closeTerm:  func() { _ = master.Close() },
 		releaseTTY: releaseTTY,
 		// setTerminalSize's TIOCSWINSZ on the master is the whole mechanism: the

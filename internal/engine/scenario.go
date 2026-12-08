@@ -13,6 +13,7 @@ import (
 	dbrunner "github.com/nao1215/atago/internal/runner/db"
 	grpcrunner "github.com/nao1215/atago/internal/runner/grpc"
 	mockrunner "github.com/nao1215/atago/internal/runner/mock"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	servicerunner "github.com/nao1215/atago/internal/runner/service"
 	sshrunner "github.com/nao1215/atago/internal/runner/ssh"
 	"github.com/nao1215/atago/internal/security"
@@ -48,8 +49,11 @@ type scenarioRun struct {
 	// current is the most recent step's raw result; assertions run against it.
 	current *runner.Result
 
-	mocks        []*mockrunner.Server
-	services     []*servicerunner.Proc
+	mocks    []*mockrunner.Server
+	services []*servicerunner.Proc
+	// groups collects the process groups run steps, pty sessions and pty exec
+	// helpers left running, so they are stopped when the scenario ends.
+	groups       *procgroup.Registry
 	dbConns      map[string]*dbrunner.Runner
 	sshConns     map[string]*sshrunner.Runner
 	grpcConns    map[string]*grpcrunner.Runner
@@ -93,6 +97,7 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 		browserConns: map[string]*browserrunner.Runner{},
 		start:        time.Now(),
 		out:          ScenarioResult{Name: sc.Name, Status: StatusPassed},
+		groups:       procgroup.NewRegistry(),
 	}
 
 	workdir, err := os.MkdirTemp("", "atago-")
@@ -110,6 +115,7 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 	defer x.closeConns()
 	defer x.stopMocks()
 	defer x.stopServices()
+	defer x.groups.StopAll()
 
 	x.initStore()
 
@@ -126,15 +132,19 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 	if !ok {
 		return x.out
 	}
+	// From here on a service may be running, so a setup failure stops what
+	// is and reports a SIGKILL that took, as the end of a full run does. The
+	// deferred stops above would stop it too, but after x.out was returned.
 	if !x.startServices(ctx) {
-		return x.out
+		return x.abort()
 	}
 
 	if !x.resolveProxies() {
-		return x.out
+		return x.abort()
 	}
 	x.runSteps(ctx, leadingFixtures)
 	x.runTeardown(ctx)
+	x.stopProcesses()
 
 	// Preserve running services' logs when a step failed or errored after the
 	// services came up, so a post-readiness failure is just as inspectable as a
@@ -145,6 +155,15 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 		x.e.writeMockLogs(&x.out, x.masker, x.mocks, x.artifactScope())
 	}
 
+	x.out.Duration = time.Since(x.start)
+	return x.out
+}
+
+// abort ends a scenario whose setup failed after its services started: it
+// stops what is still running, records what the stop had to kill, and
+// returns the result.
+func (x *scenarioRun) abort() ScenarioResult {
+	x.stopProcesses()
 	x.out.Duration = time.Since(x.start)
 	return x.out
 }
@@ -200,6 +219,12 @@ func (e *Engine) probeSucceeds(ctx context.Context, command string) bool {
 	if err == nil {
 		defer os.RemoveAll(dir)
 	}
+	// What the probe leaves running in its process group (its job on
+	// Windows) is stopped before the selection moves on, whatever the probe
+	// decided: no scenario exists yet to own it.
+	groups := procgroup.NewRegistry()
+	defer groups.StopAll()
+	ctx = procgroup.WithRegistry(ctx, groups)
 	res, err := e.cmd.Run(ctx, &spec.Run{Command: command, Shell: spec.Bool(true)}, dir)
 	if err != nil {
 		return false

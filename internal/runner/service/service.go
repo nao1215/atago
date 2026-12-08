@@ -10,16 +10,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
+	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/nao1215/atago/internal/diag"
 	"github.com/nao1215/atago/internal/runner/cmd"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
 )
@@ -63,16 +67,61 @@ const pollInterval = 5 * time.Millisecond
 // tail is far more than any readiness excerpt or preserved log artifact needs.
 const defaultMaxLogBytes = 8 << 20
 
+// outputWait bounds how long Stop waits for the output pipe to reach EOF once
+// the group is gone, matching the WaitDelay exec gives a command: a process
+// that left the group (setsid) can hold the pipe open for as long as it runs.
+const outputWait = 5 * time.Second
+
 // Proc is a running background service. Stop terminates it and its children.
 type Proc struct {
 	name string
 	c    *processCmd
 	out  *syncBuffer
+	// done is closed once the process atago started has exited and been
+	// reaped. It does not wait for the output: a process the leader left in
+	// its group inherits the output pipe and can hold it open long after the
+	// leader's exit, which is already final.
 	done chan struct{}
 	// waitErr is what Wait returned, written before done is closed and read only
 	// after done is received from, so the channel's close orders the two. It lets
 	// a readiness failure say HOW the process ended instead of only that it did.
 	waitErr error
+	// outR is atago's end of the output pipe, and drained is closed when the
+	// copy from it into out has ended.
+	outR    *os.File
+	drained chan struct{}
+
+	stopOnce sync.Once
+	stopped  StopResult
+
+	// mu guards the fields below, which signal steps and the engine's
+	// per-step check touch from the scenario's goroutine while teardown may
+	// run from another.
+	mu sync.Mutex
+	// sent lists the signals signal steps delivered, so a death by one of
+	// them is told apart from a crash.
+	sent []*sentSignal
+	// judged is set once a step has judged the exit status (a signal step's
+	// wait), so it is not judged a second time as an unexpected exit.
+	judged bool
+}
+
+// sentSignal is a signal a signal step delivered to the service's group.
+type sentSignal struct {
+	num int
+	// toLeader is false when the process atago started had already exited:
+	// the signal reached only what it left in its group, so it cannot be how
+	// the leader ended.
+	toLeader bool
+}
+
+// StopResult records what Stop had to send to the service's process group.
+type StopResult struct {
+	// Terminated is true when a member of the group was still running and got
+	// SIGTERM (a tree kill on Windows).
+	Terminated bool
+	// Killed is true when a member outlived the grace and got SIGKILL.
+	Killed bool
 }
 
 // Name returns the service's declared name.
@@ -107,10 +156,21 @@ func Start(ctx context.Context, svc *spec.Service, workdir string) (*Proc, strin
 	pc.cmd.Dir = cmd.ResolveDir(workdir, svc.Cwd)
 	pc.cmd.Env = cmd.BuildEnv(svc.Env, svc.ClearEnvEnabled(), svc.PassEnv, nil)
 	cmd.UseEnvPath(pc.cmd)
-	pc.cmd.Stdout = out
-	pc.cmd.Stderr = out
+	// The output goes through a pipe atago copies from itself rather than
+	// one exec copies in Wait. Wait would then return only once every holder
+	// of the pipe closed it, and a process the leader leaves in its group
+	// holds it: the leader's exit would stay unseen until teardown.
+	outR, outW, err := os.Pipe()
+	if err != nil {
+		return nil, "", diag.CommandNotStarted.Errorf("service %q: failed to create its output pipe: %w", svc.Name, err)
+	}
+	pc.cmd.Stdout = outW
+	pc.cmd.Stderr = outW
 
-	if err := pc.cmd.Start(); err != nil {
+	err = pc.cmd.Start()
+	_ = outW.Close() // the child has its copy; EOF comes when every holder closes it
+	if err != nil {
+		_ = outR.Close()
 		return nil, "", diag.CommandNotStarted.Errorf("service %q: failed to start %q: %w", svc.Name, svc.Command, err)
 	}
 	// Tie the process to its teardown mechanism now that it has a pid: a job
@@ -119,7 +179,11 @@ func Start(ctx context.Context, svc *spec.Service, workdir string) (*Proc, strin
 	// single-process kill — so it must not abort a working start.
 	_ = pc.started()
 
-	p := &Proc{name: svc.Name, c: pc, out: out, done: make(chan struct{})}
+	p := &Proc{name: svc.Name, c: pc, out: out, done: make(chan struct{}), outR: outR, drained: make(chan struct{})}
+	go func() {
+		_, _ = io.Copy(out, outR)
+		close(p.drained)
+	}()
 	go func() {
 		p.waitErr = pc.cmd.Wait()
 		close(p.done)
@@ -142,57 +206,258 @@ func Start(ctx context.Context, svc *spec.Service, workdir string) (*Proc, strin
 	return p, captured, nil
 }
 
+// stopGrace is how long Stop lets the group exit after SIGTERM before it
+// sends SIGKILL.
+const stopGrace = procgroup.StopGrace
+
+// reapWait bounds the wait for the group after SIGKILL: an orphaned member is
+// reaped by init, not by atago, so it can stay visible for a moment.
+const reapWait = 2 * time.Second
+
 // Stop terminates the service's process group: a graceful signal first, then a
-// hard kill if it does not exit within a short grace period. It is safe to call
-// once; subsequent calls are no-ops because the process has already exited.
-func (p *Proc) Stop() {
+// hard kill if anything in the group outlives a short grace period. It follows
+// the group, not only the process atago started: a launcher that exited after
+// starting the real server in the background has left the service running,
+// and the grace applies to that server the same as to a leader. It reports what
+// it had to send. Later calls return the first call's result.
+func (p *Proc) Stop() StopResult {
 	if p == nil || p.c == nil {
+		return StopResult{}
+	}
+	p.stopOnce.Do(func() { p.stopped = p.stop() })
+	return p.stopped
+}
+
+func (p *Proc) stop() StopResult {
+	defer p.closeOutput()
+	defer p.c.sweep()
+	if !p.running() {
+		return StopResult{}
+	}
+	res := StopResult{Terminated: true}
+	p.c.terminate() // graceful (SIGTERM to the group on unix)
+	if p.awaitExit(time.Now().Add(stopGrace)) {
+		return res
+	}
+	res.Killed = true
+	p.c.kill() // hard (SIGKILL to the group on unix)
+	<-p.done
+	p.awaitExit(time.Now().Add(reapWait))
+	return res
+}
+
+// awaitOutput waits up to d for the output pipe to reach EOF, which it does
+// once every process holding it has exited, and reports whether it did.
+func (p *Proc) awaitOutput(d time.Duration) bool {
+	if p.drained == nil {
+		return true
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-p.drained:
+		return true
+	case <-timer.C:
+		return false
+	}
+}
+
+// closeOutput lets the output copy finish, up to outputWait, then closes
+// atago's end of the pipe, which ends the copy if a process outside the group
+// still holds the other end. Output is complete once it returns.
+func (p *Proc) closeOutput() {
+	if p.outR == nil {
 		return
 	}
+	p.awaitOutput(outputWait)
+	_ = p.outR.Close()
+	<-p.drained
+}
+
+// running reports whether the leader or any other member of its process
+// group is still running.
+func (p *Proc) running() bool {
 	select {
 	case <-p.done:
-		return // already exited
 	default:
+		return true
 	}
-	p.c.terminate() // graceful (SIGTERM to the group on unix)
+	return p.c.alive()
+}
+
+// awaitExit waits until running reports false, and reports whether that
+// happened before the deadline. It takes a deadline rather than a context
+// because teardown calls it when the scenario's context may be canceled.
+func (p *Proc) awaitExit(deadline time.Time) bool {
+	timer := time.NewTimer(time.Until(deadline))
+	defer timer.Stop()
 	select {
 	case <-p.done:
-	case <-time.After(2 * time.Second):
-		p.c.kill() // hard (SIGKILL to the group on unix)
-		<-p.done
+	case <-timer.C:
+		return false
 	}
+	return p.c.waitGone(deadline)
 }
 
 // Signal delivers the named POSIX signal (TERM, INT, HUP, USR1, USR2, KILL)
 // to the service's whole process group (#23), consistent with the teardown
 // kill semantics. Signaling a service that already exited is an error naming
 // the service — a graceful-shutdown spec that signals a dead process is
-// asserting against nothing.
-func (p *Proc) Signal(name string) error {
+// asserting against nothing. A service whose leader exited while the rest of
+// its group runs has not exited: the signal reaches what is left.
+//
+// toLeader reports whether the process atago started was still running when
+// the signal was sent. When it was not, the signal reached only what it left
+// behind, and cannot be how it ended.
+func (p *Proc) Signal(name string) (toLeader bool, err error) {
 	if p == nil || p.c == nil {
-		return diag.ServiceNotRunning.Errorf("service is not running")
+		return false, diag.ServiceNotRunning.Errorf("service is not running")
 	}
-	select {
-	case <-p.done:
-		return diag.ServiceNotRunning.Errorf("service %q already exited", p.name)
-	default:
+	if !p.running() {
+		return false, diag.ServiceNotRunning.Errorf("service %q already exited", p.name)
 	}
-	return p.c.signalByName(name)
+	// Recorded before it is sent: a scenario asking whether a suite service
+	// crashed must not see the leader dead by the signal before the record
+	// that explains it.
+	var rec *sentSignal
+	if n, ok := signalNumber(name); ok {
+		rec = &sentSignal{num: n, toLeader: !p.LeaderExited()}
+		p.mu.Lock()
+		p.sent = append(p.sent, rec)
+		p.mu.Unlock()
+	}
+	if err := p.c.signalByName(name); err != nil {
+		if rec != nil {
+			p.mu.Lock()
+			p.sent = slices.DeleteFunc(p.sent, func(s *sentSignal) bool { return s == rec })
+			p.mu.Unlock()
+		}
+		return false, err
+	}
+	return rec != nil && rec.toLeader, nil
 }
 
-// WaitExit blocks until the service's process exits or timeout elapses,
-// reporting whether it exited (#23). The exit is observed through the same
-// done channel Stop uses, so a later teardown Stop is a clean no-op.
+// WaitExit blocks until the service has exited or timeout elapses, reporting
+// whether it exited (#23). Exited means the whole process group: a worker
+// that ignored the signal is still the service even when the leader is gone.
 func (p *Proc) WaitExit(timeout time.Duration) bool {
 	if p == nil || p.c == nil {
 		return true
 	}
+	return p.awaitExit(time.Now().Add(timeout))
+}
+
+// LeaderExited reports whether the process atago started has exited, whether
+// or not other members of its group still run.
+func (p *Proc) LeaderExited() bool {
+	if p == nil || p.c == nil {
+		return true
+	}
 	select {
 	case <-p.done:
 		return true
-	case <-time.After(timeout):
+	default:
 		return false
 	}
+}
+
+// Exit is how the process atago started ended.
+type Exit struct {
+	// Code is the exit code in the convention every atago runner reports:
+	// 128+N for a death by signal N on POSIX. It is what wait.exit_code is
+	// compared against.
+	Code int
+	// Signal is the number of the signal that killed the process, or 0 when
+	// it exited on its own. A process that ran `exit 143` has Code 143 and
+	// Signal 0: it was not killed, whatever the number says.
+	Signal int
+	// Desc names the ending for a message, the signal by name.
+	Desc string
+}
+
+// ExitStatus reports how the process atago started ended. ok is false while
+// the process has not been reaped. It is the leader's status: the other
+// members of the group are not atago's children, so their statuses are not
+// atago's to read.
+func (p *Proc) ExitStatus() (Exit, bool) {
+	if !p.LeaderExited() || p.c == nil {
+		return Exit{}, false
+	}
+	ps := p.c.cmd.ProcessState
+	if ps == nil {
+		return Exit{Code: -1, Desc: fmt.Sprintf("no exit status (%v)", p.waitErr)}, true
+	}
+	return Exit{Code: cmd.ExitCode(&exec.ExitError{ProcessState: ps}), Signal: killSignal(ps), Desc: describeExit(ps)}, true
+}
+
+// ShutDownBy reports whether e is how a service ends when it handles signal
+// sig cleanly: it exits 0, or it is killed by sig itself. An exit code that
+// merely equals 128+N is not a death by signal N, and a death by another
+// signal, one an earlier step sent included, is not a shutdown on sig.
+// toLeader is what Signal reported for sig: a signal sent after the process
+// atago started had exited did not kill it, whatever signal it died by.
+func ShutDownBy(e Exit, sig string, toLeader bool) bool {
+	if e.Signal == 0 {
+		return e.Code == 0
+	}
+	n, ok := signalNumber(sig)
+	return ok && toLeader && e.Signal == n
+}
+
+// expectedExit reports whether e is an exit a service may end with when no
+// step judged it: a clean exit, or a death by a signal a signal step sent it
+// while it ran. Anything else (a non-zero exit, a crash) is a failure the
+// scenario has to report.
+func (p *Proc) expectedExit(e Exit) bool {
+	if e.Signal == 0 {
+		return e.Code == 0
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, s := range p.sent {
+		if s.toLeader && e.Signal == s.num {
+			return true
+		}
+	}
+	return false
+}
+
+// MarkJudged records that a step judged the exit status, so UnexpectedExit
+// does not judge it again.
+func (p *Proc) MarkJudged() {
+	p.mu.Lock()
+	p.judged = true
+	p.mu.Unlock()
+}
+
+// UnexpectedExit reports, once, a process atago started for a service that
+// ended in a way no step judged and that is neither a clean exit nor a death
+// by a signal a step sent it: a crash or a non-zero exit in the middle of a
+// scenario. Its exit is final as soon as it happens, so it is judged then,
+// whether or not other processes of its group still run: a launcher that
+// exits 0 leaving its server running is fine, and one that exits 3 has failed
+// whatever it left behind. It returns the exit description and true the first
+// time, and false afterwards or while the process runs. It is safe to call
+// from several scenarios at once: exactly one of them gets true.
+func (p *Proc) UnexpectedExit() (string, bool) {
+	if p == nil || p.c == nil {
+		return "", false
+	}
+	e, ok := p.ExitStatus()
+	if !ok {
+		return "", false
+	}
+	p.mu.Lock()
+	if p.judged {
+		p.mu.Unlock()
+		return "", false
+	}
+	p.judged = true
+	p.mu.Unlock()
+	if p.expectedExit(e) {
+		return "", false
+	}
+	return e.Desc, true
 }
 
 // waitReady blocks until the readiness probe passes or its timeout elapses. A
@@ -224,28 +489,7 @@ func (p *Proc) waitReady(ctx context.Context, r *spec.Ready, workdir string) (st
 		if timeout > 0 && timeout < d {
 			wait, cappedByTimeout = timeout, true
 		}
-		select {
-		case <-ctx.Done():
-			return "", ctx.Err()
-		case <-p.done:
-			// The process exited during the delay window: it is not ready, matching
-			// how the file/port/log probes detect an early exit via p.done. Without
-			// this, a command that crashes (e.g. `exit 3`) during the delay was
-			// reported READY and the scenario ran against a dead peer.
-			return "", p.exitedEarly()
-		case <-time.After(wait):
-			if cappedByTimeout {
-				return "", diag.ReadinessTimeout.Errorf("timed out after %s waiting for readiness (ready.delay %s exceeds ready.timeout)", timeout, r.Delay)
-			}
-			// Delay elapsed with the process still running — unless it exited in the
-			// same instant; check once more so a crash at the boundary is not missed.
-			select {
-			case <-p.done:
-				return "", p.exitedEarly()
-			default:
-				return "", nil
-			}
-		}
+		return "", p.waitDelay(ctx, wait, cappedByTimeout, timeout, r.Delay)
 	case r.File != "":
 		path, err := security.ResolveWorkdirPath("service.ready.file", workdir, r.File)
 		if err != nil {
@@ -351,6 +595,57 @@ func (p *Proc) waitFile(ctx context.Context, workdir, path, store string, timeou
 	return captured, nil
 }
 
+// waitDelay waits out a ready.delay of wait. The service fails readiness when
+// it exits during the window: that is, when every process of its group has.
+// A leader that exited while the rest of its group runs (a launcher that
+// started the real server and returned) has not ended the service, so the
+// wait goes on, and only the group's liveness can end it early.
+func (p *Proc) waitDelay(ctx context.Context, wait time.Duration, cappedByTimeout bool, timeout time.Duration, delay string) error {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	done := p.done
+	var (
+		ticker *time.Ticker
+		tick   <-chan time.Time
+	)
+	defer func() {
+		if ticker != nil {
+			ticker.Stop()
+		}
+	}()
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-done:
+			// From now on the group's liveness decides, polled: nothing
+			// notifies atago when a process it is not the parent of exits.
+			done = nil
+			ticker = time.NewTicker(pollInterval)
+			tick = ticker.C
+		case <-tick:
+		case <-timer.C:
+			if cappedByTimeout {
+				return diag.ReadinessTimeout.Errorf("timed out after %s waiting for readiness (ready.delay %s exceeds ready.timeout)", timeout, delay)
+			}
+			// The delay elapsed with the service still running, unless it
+			// ended in the same instant; check once more so a crash at the
+			// boundary is not missed.
+			if !p.running() {
+				return p.exitedEarly()
+			}
+			return nil
+		}
+		if done == nil && !p.running() {
+			// The process exited during the delay window: it is not ready,
+			// matching how the file/port/log probes detect an early exit.
+			// Without this, a command that crashes (e.g. `exit 3`) during the
+			// delay was reported READY and the scenario ran against a dead peer.
+			return p.exitedEarly()
+		}
+	}
+}
+
 // poll calls check every pollInterval until it returns true, the service exits,
 // the timeout elapses, or ctx is canceled. A non-positive timeout means
 // "unbounded" (matching the documented ready semantics and the delay probe): the
@@ -358,6 +653,12 @@ func (p *Proc) waitFile(ctx context.Context, workdir, path, store string, timeou
 // the process staying alive or the scenario context. Without this, ready.timeout
 // "0" made the file/port/log probes fail immediately via a zero-duration timer,
 // contradicting the delay probe which already treated 0 as unbounded.
+//
+// The service has exited when every process of its group has. A leader that
+// exited while the rest of its group runs (a launcher that started the real
+// server and returned) has not ended it, so polling goes on until the probe
+// passes or the group is gone; the error then still names how the leader
+// ended.
 func (p *Proc) poll(ctx context.Context, timeout time.Duration, check func() bool) error {
 	var deadlineC <-chan time.Time
 	if timeout > 0 {
@@ -367,24 +668,30 @@ func (p *Proc) poll(ctx context.Context, timeout time.Duration, check func() boo
 	}
 	tick := time.NewTicker(pollInterval)
 	defer tick.Stop()
+	done := p.done
 	for {
 		if check() {
 			return nil
 		}
 		select {
-		case <-p.done:
-			// One last check: the signal we waited for may have appeared as the
-			// process exited (e.g. a single-shot server that writes its ready file
-			// then keeps serving, or that already finished).
-			if check() {
-				return nil
-			}
-			return p.exitedEarly()
+		case <-done:
+			done = nil
 		case <-deadlineC:
 			return diag.ReadinessTimeout.Errorf("timed out after %s waiting for readiness", timeout)
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-tick.C:
+		}
+		if done == nil && !p.running() {
+			// One last check: the signal we waited for may have appeared as the
+			// process exited (e.g. a single-shot server that writes its ready file
+			// then keeps serving, or that already finished). Its last output
+			// may still be in the pipe.
+			p.awaitOutput(outputWait)
+			if check() {
+				return nil
+			}
+			return p.exitedEarly()
 		}
 	}
 }

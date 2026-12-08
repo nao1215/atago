@@ -12,6 +12,7 @@ import (
 	"github.com/nao1215/atago/internal/fixture"
 	"github.com/nao1215/atago/internal/fsdelta"
 	"github.com/nao1215/atago/internal/runner"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	sshrunner "github.com/nao1215/atago/internal/runner/ssh"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
@@ -242,6 +243,9 @@ func (x *scenarioRun) fail(sr *StepResult, i int, ck *assert.CheckResult) Status
 }
 
 func (x *scenarioRun) execStepBody(ctx context.Context, steps []spec.Step, i int, step *spec.Step, beforeAttempt func()) (StepResult, Status, bool) {
+	// What the step's commands leave running in their process groups is the
+	// scenario's to stop when it ends.
+	ctx = procgroup.WithRegistry(ctx, x.groups)
 	sr := StepResult{Index: i, Kind: step.Kind()}
 	status := StatusPassed
 	secViolation := false
@@ -310,9 +314,16 @@ func (x *scenarioRun) execStepBody(ctx context.Context, steps []spec.Step, i int
 		// itself started (scenario services first, then suite services),
 		// so delivery is race-free under --parallel, unlike name-based
 		// kill/killall shell hacks.
-		if err := runSignal(step.Signal, x.st, x.services, x.rc.suiteServices); err != nil {
+		checks, err := runSignal(step.Signal, x.st, x.services, x.rc.suiteServices)
+		if err != nil {
 			sr.ErrMsg = err.Error()
 			status = StatusError
+		}
+		// The check names the service, which a secret's value can be part of.
+		x.e.recordChecks(x.masker, checks, x.artifactScope(), i)
+		sr.Checks = append(sr.Checks, checks...)
+		if !assert.AllOK(checks) {
+			status = StatusFailed
 		}
 	case spec.StepService, spec.StepMockServer:
 		// Suite-level only, and the loader says so with ATG-2106 before a run
@@ -416,6 +427,17 @@ func (x *scenarioRun) runSteps(ctx context.Context, leadingFixtures int) {
 		}
 
 		sr, status, secViolation := x.execStep(ctx, x.sc.Steps, i, step, rescan)
+		// A service that crashed or failed while this step ran fails the
+		// scenario here, at the step it happened under, rather than passing
+		// because nothing asked.
+		// A suite service is the suite's: the first scenario to notice its
+		// crash carries the failure, once for the whole run.
+		if ck := serviceExitCheck(scenarioServiceKind, x.services); ck != nil {
+			status = worseStatus(status, x.fail(&sr, i, ck))
+		}
+		if ck := serviceExitCheck(suiteServiceKind, x.rc.suiteServices); ck != nil {
+			status = worseStatus(status, x.fail(&sr, i, ck))
+		}
 		if scanChanges && x.current != nil {
 			post, _ := fsdelta.Scan(x.workdir)
 			delta := fsdelta.Diff(preScan, post)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nao1215/atago/internal/diag"
 	runnercmd "github.com/nao1215/atago/internal/runner/cmd"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 	"github.com/nao1215/atago/internal/spec"
 )
 
@@ -69,6 +70,11 @@ func runSessionExec(ctx context.Context, e *spec.PTYExec, dir string, env []stri
 	// full thirty seconds until this was added — the whole point of the timeout
 	// is that a stuck helper does not hold the session, so cap the grace after
 	// the kill rather than waiting on an orphan.
+	//
+	// The helper gets its own process group, as a run step does, so a timeout
+	// kills what it started along with it rather than only its shell. On
+	// Windows the same call kills the tree with taskkill.
+	runnercmd.ConfigureCancellation(runCtx, cmd)
 	cmd.WaitDelay = execWaitDelay
 	// Captured, not streamed: this output is not what the TERMINAL showed, so it
 	// has no business in the transcript. It exists to explain a failure.
@@ -77,8 +83,21 @@ func runSessionExec(ctx context.Context, e *spec.PTYExec, dir string, env []stri
 	cmd.Stdout = &out
 	cmd.Stderr = &out
 
+	// On Windows the helper starts suspended, so it is in the scenario's job
+	// before it can start anything.
+	procgroup.Prepare(ctx, cmd)
 	start := time.Now()
-	runErr := cmd.Run()
+	runErr := cmd.Start()
+	if runErr == nil {
+		if err := procgroup.Started(ctx, cmd); err != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			return diag.CommandNotStarted.Errorf("exec %q could not run: %w", e.Command, err)
+		}
+		// A helper that put something in the background left it in its group;
+		// the scenario stops it when it ends.
+		runErr = procgroup.Wait(ctx, cmd)
+	}
 	if runErr == nil {
 		return nil
 	}

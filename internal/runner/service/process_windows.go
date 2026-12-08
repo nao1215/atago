@@ -4,6 +4,8 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"os/exec"
 	"sync"
 	"time"
@@ -98,6 +100,41 @@ func (p *processCmd) started() error {
 func (p *processCmd) terminate() { p.killTree() }
 func (p *processCmd) kill()      { p.killTree() }
 
+// sweep ends whatever is left in the job after the leader has exited. taskkill
+// /T cannot help then: it walks the tree from the leader's pid, and a child the
+// leader left behind is no longer under it. The job still holds that child, so
+// terminating the job reaches it. Without a job (its creation failed), there is
+// nothing left to follow.
+func (p *processCmd) sweep() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.job != 0 {
+		_ = windows.TerminateJobObject(p.job, 1)
+		_ = windows.CloseHandle(p.job)
+		p.job = 0
+	}
+	p.down = true
+}
+
+// alive reports false: Windows has no process groups, so liveness is the
+// leader's alone and the job object stands in for the group at teardown.
+func (p *processCmd) alive() bool { return false }
+
+// waitGone has no group to wait for; see alive.
+func (p *processCmd) waitGone(time.Time) bool { return true }
+
+// signalNumber reports no signal: signal steps are refused on Windows.
+func signalNumber(string) (int, bool) { return 0, false }
+
+// killSignal returns 0: Windows has no signals to die by.
+func killSignal(*os.ProcessState) int { return 0 }
+
+// describeExit names a reaped process's exit code. Windows has no signals to
+// report.
+func describeExit(ps *os.ProcessState) string {
+	return fmt.Sprintf("exit code %d", ps.ExitCode())
+}
+
 // killTree terminates the whole process tree and releases the job handle. It is
 // idempotent: the graceful-then-hard teardown in service.Stop calls it twice,
 // and once the tree is down the second call is a no-op.
@@ -115,8 +152,11 @@ func (p *processCmd) killTree() {
 		runnercmd.KillTree(p.teardown, p.cmd.Process.Pid)
 	}
 	// Release the job. Its KILL_ON_JOB_CLOSE is crash-insurance (if atago dies
-	// without a clean teardown); the taskkill above already stopped the tree.
+	// without a clean teardown); the taskkill above already stopped the tree,
+	// and terminating the job also reaches a child the leader orphaned, which
+	// the tree walk cannot find.
 	if p.job != 0 {
+		_ = windows.TerminateJobObject(p.job, 1)
 		_ = windows.CloseHandle(p.job)
 		p.job = 0
 	}
