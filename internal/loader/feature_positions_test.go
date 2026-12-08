@@ -76,3 +76,39 @@ func TestPositionErrors_FirstLineOnly(t *testing.T) {
 		t.Errorf("withPosition = %q", got)
 	}
 }
+
+// TestLoadBytes_PositionOnlyForTheSubject: a path inside a quoted value is not
+// what the message is about, and a name two scenarios share cannot say which
+// of them an error belongs to, so neither gets a position borrowed from
+// somewhere else.
+func TestLoadBytes_PositionOnlyForTheSubject(t *testing.T) {
+	t.Parallel()
+	const head = "version: \"1\"\nsuite: {name: s}\n"
+	t.Run("path inside a value", func(t *testing.T) {
+		t.Parallel()
+		src := head + "scenarios:\n  - name: version\n    steps: [{run: {command: echo}}]\n  - name: version\n    steps: [{run: {command: echo}}]\n"
+		_, err := LoadBytes("p.atago.yaml", []byte(src))
+		if err == nil {
+			t.Fatal("LoadBytes() error = nil, want the duplicate refused")
+		}
+		for line := range strings.SplitSeq(err.Error(), "\n") {
+			if strings.Contains(line, `duplicate scenario name "version"`) && strings.Contains(line, "(line 1,") {
+				t.Errorf("duplicate-name error points at the version key: %q", line)
+			}
+		}
+	})
+	t.Run("shared scenario name", func(t *testing.T) {
+		t.Parallel()
+		src := head + "scenarios:\n  - name: a\n    steps:\n      - run: {command: echo}\n      - assert: {stdout: {matches: \"[\"}}\n" +
+			"  - name: a\n    steps:\n      - run: {command: echo}\n      - assert: {stdout: {matches: ok}}\n"
+		_, err := LoadBytes("p.atago.yaml", []byte(src))
+		if err == nil {
+			t.Fatal("LoadBytes() error = nil, want the spec refused")
+		}
+		for line := range strings.SplitSeq(err.Error(), "\n") {
+			if strings.Contains(line, "not a valid regexp") && strings.Contains(line, "(line 11,") {
+				t.Errorf("the first scenario's regexp error points at the second scenario: %q", line)
+			}
+		}
+	})
+}

@@ -177,8 +177,37 @@ func applyProject(s *spec.Spec, p *Project) {
 		// applied first and the manifest's is applied to whatever is still
 		// unset — the same "an explicit value always wins" rule, one pass later.
 		applyDefaults(s)
-		s.Defaults = p.Defaults
+		s.Defaults = beneathFileDefaults(p.Defaults, s.Defaults)
 	}
+}
+
+// beneathFileDefaults returns the manifest's defaults without the runner and
+// cwd keys the file's own defaults wrote. Those two read "" as a value once
+// written (`defaults.run.cwd: ""` is the workdir), and after the file's pass
+// a step cannot tell an empty value the file chose from one nobody set, so
+// the manifest must not get to fill it. The manifest's block is shared by
+// every spec under it, so it is copied, never changed.
+func beneathFileDefaults(manifest, file *spec.Defaults) *spec.Defaults {
+	if file == nil {
+		return manifest
+	}
+	out := *manifest
+	if file.Run != nil && out.Run != nil && (file.Run.RunnerSet || file.Run.CwdSet) {
+		run := *out.Run
+		if file.Run.RunnerSet {
+			run.Runner = ""
+		}
+		if file.Run.CwdSet {
+			run.Cwd = ""
+		}
+		out.Run = &run
+	}
+	if file.Service != nil && out.Service != nil && file.Service.CwdSet {
+		svc := *out.Service
+		svc.Cwd = ""
+		out.Service = &svc
+	}
+	return &out
 }
 
 // Subject declares the binary under test (#393).

@@ -1457,3 +1457,29 @@ scenarios:
 		}
 	}
 }
+
+// TestMarkAuthoredKeys_SuiteSteps: a suite.setup or suite.teardown run step
+// takes no defaults, but a cmd runner's cwd is layered beneath it when it
+// runs, so its authored cwd: "" is marked like a scenario step's.
+func TestMarkAuthoredKeys_SuiteSteps(t *testing.T) {
+	t.Parallel()
+	src := `
+version: "1"
+suite:
+  name: sample
+  setup:
+    - run: {runner: located, cwd: "", command: echo setup}
+  teardown:
+    - run: {runner: located, cwd: "", command: echo teardown}
+runners:
+  located: {type: cmd, cwd: sub}
+scenarios:
+  - name: a
+    steps:
+      - run: {command: echo}
+`
+	s := mustLoadSpec(t, "sample.atago.yaml", src)
+	if !s.Suite.Setup[0].Run.CwdSet || !s.Suite.Teardown[0].Run.CwdSet {
+		t.Errorf("suite step cwd: \"\" not marked (setup %t, teardown %t)", s.Suite.Setup[0].Run.CwdSet, s.Suite.Teardown[0].Run.CwdSet)
+	}
+}

@@ -101,10 +101,11 @@ func runnerHasCwd(name string, runners map[string]spec.Runner) bool {
 // defaults.run so a stray value is never silently ignored).
 func mergeRunDefaults(def, r *spec.Run, runners map[string]spec.Runner) {
 	// An authored runner, even "", is the step's own decision: "" means a local
-	// command, not "take the default". The mark travels with the value, so a
-	// file default of "" also keeps a manifest default out.
-	if !r.RunnerSet {
-		r.Runner, r.RunnerSet = def.Runner, def.RunnerSet
+	// command, not "take the default". A value an earlier (stronger) defaults
+	// layer filled is kept too; applyProject keeps a manifest default out where
+	// the file's own defaults wrote the key, even as "".
+	if !r.RunnerSet && r.Runner == "" {
+		r.Runner = def.Runner
 	}
 	// An ssh step runs its command on a remote host, where none of the
 	// environment-shaping or shell/cwd defaults have any effect —
@@ -123,8 +124,10 @@ func mergeRunDefaults(def, r *spec.Run, runners map[string]spec.Runner) {
 	// defaults.run.cwd: the engine layers the runner's value beneath the step's
 	// at exec time, and a string-fill here would leave that layering nothing to
 	// do, inverting the documented step > runner > defaults.run order (#498).
-	if !r.CwdSet && !runnerHasCwd(r.Runner, runners) {
-		r.Cwd, r.CwdSet = def.Cwd, def.CwdSet
+	// CwdSet stays the step's own mark: an empty default is not the step
+	// asking for the workdir, so a runner's cwd still applies beneath it.
+	if !r.CwdSet && r.Cwd == "" && !runnerHasCwd(r.Runner, runners) {
+		r.Cwd = def.Cwd
 	}
 	// Timeout is deliberately NOT merged here: the engine resolves the full
 	// precedence chain (step > runner > defaults.run > suite > built-in, #17)
@@ -177,8 +180,8 @@ func mergeServiceDefaults(def, svc *spec.Service) {
 	if svc.Shell == nil {
 		svc.Shell = def.Shell
 	}
-	if !svc.CwdSet {
-		svc.Cwd, svc.CwdSet = def.Cwd, def.CwdSet
+	if !svc.CwdSet && svc.Cwd == "" {
+		svc.Cwd = def.Cwd
 	}
 	svc.Env = mergeStringMap(def.Env, svc.Env)
 	if svc.ClearEnv == nil {
@@ -207,6 +210,11 @@ func markAuthoredKeys(doc *yaml.Node, s *spec.Spec) {
 		markRun(doc.Get("defaults").Get("run"), d.Run)
 		markService(doc.Get("defaults").Get("service"), d.Service)
 	}
+	// Suite lifecycle steps take no defaults, but a cmd runner's cwd is layered
+	// beneath them at exec time, so an authored cwd: "" has to be marked there too.
+	suite := doc.Get("suite")
+	markSteps(suite.Get("setup"), s.Suite.Setup)
+	markSteps(suite.Get("teardown"), s.Suite.Teardown)
 	scenarios := doc.Get("scenarios")
 	for i := range s.Scenarios {
 		sc := &s.Scenarios[i]
