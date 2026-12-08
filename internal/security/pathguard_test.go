@@ -7,7 +7,9 @@ import (
 	"go/token"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -209,17 +211,26 @@ func repoRootDir(t *testing.T) string {
 	}
 }
 
-// directReadFuncs are the os functions that open a file by name. Reading a path a
-// spec names through any of them skips the two rules every such read needs:
-// never block on a named pipe or device (fsread), and, for a file the program
-// under test produced, stay inside the workdir without following a symlink at
-// the leaf (security.ReadWorkdirFile). Each field that called one of these
-// itself — image, pdf, store, stdin, http bodies, ready files — hung on a pipe
-// and read through a planted link while the file assertion refused both.
-var directReadFuncs = map[string]bool{
-	"ReadFile": true,
-	"Open":     true,
-	"OpenFile": true,
+// directReadFuncs are the functions that open a file by name, keyed by import
+// path. Reading a path a spec names through any of them skips the two rules
+// every such read needs: never block on a named pipe or device (fsread), and,
+// for a file the program under test produced, stay inside the workdir without
+// following a symlink at the leaf (security.ReadWorkdirFile). Each field that
+// called one of these itself — image, pdf, store, stdin, http bodies, ready
+// files — hung on a pipe and read through a planted link while the file
+// assertion refused both.
+//
+// The os functions are the direct form. The others open the file inside a
+// dependency, which hides the read from a search for os calls: ssh.known_hosts
+// went through knownhosts.New and hung on a named pipe that way. A library
+// that takes a filename belongs here when atago starts calling it.
+var directReadFuncs = map[string]map[string]bool{
+	"os":                                 {"ReadFile": true, "Open": true, "OpenFile": true},
+	"io/ioutil":                          {"ReadFile": true},
+	"crypto/tls":                         {"LoadX509KeyPair": true},
+	"text/template":                      {"ParseFiles": true, "ParseGlob": true},
+	"html/template":                      {"ParseFiles": true, "ParseGlob": true},
+	"golang.org/x/crypto/ssh/knownhosts": {"New": true},
 }
 
 // readGatePackages hold the one implementation of the read rules and are the
@@ -236,12 +247,13 @@ var allowedDirectReads = map[string]string{
 	"internal/conpty:installFile":                 "compares atago's own OpenConsole cache file, which no spec names",
 	"internal/runner/procgroup:memberRunning":     "reads /proc/<pid>/stat to tell a live process group member from a zombie; procfs, which no spec names",
 	"internal/runner/procgroup:scanLeftAfterExit": "reads /proc/sys/kernel/ns_last_pid, the last pid the kernel handed out; procfs, which no spec names",
+	"internal/runner/ssh:knownHostsCallback":      "knownhosts.New reads atago's own staging copy of ssh.known_hosts, made from bytes fsread already read",
 }
 
 // TestSpecFileReadsGoThroughTheReadGate is the structural half of the read rule:
-// a call to os.ReadFile, os.Open or os.OpenFile outside internal/fsread is a
-// finding unless allowedDirectReads explains why the path is not one a spec
-// names. A new field that reads a file has to use fsread.ReadFile (the author's
+// a call to os.ReadFile, os.Open, os.OpenFile or another directReadFuncs entry
+// outside internal/fsread is a finding unless allowedDirectReads explains why
+// the path is not one a spec names. A new field that reads a file has to use fsread.ReadFile (the author's
 // own file) or security.ReadWorkdirFile (a file the run produced).
 func TestSpecFileReadsGoThroughTheReadGate(t *testing.T) {
 	t.Parallel()
@@ -249,7 +261,7 @@ func TestSpecFileReadsGoThroughTheReadGate(t *testing.T) {
 		if _, allowed := allowedDirectReads[f.key]; allowed {
 			continue
 		}
-		t.Errorf("%s: %s calls os.%s directly.\n"+
+		t.Errorf("%s: %s calls %s directly.\n"+
 			"A path a spec names must be read with fsread.ReadFile (the author's own file) or "+
 			"security.ReadWorkdirFile (a file the run produced), which refuse a named pipe without "+
 			"blocking and, for the workdir, a symlink out of it.\n"+
@@ -292,8 +304,8 @@ func statThing(path string) (os.FileInfo, error) { return os.Stat(path) }
 		t.Fatal(err)
 	}
 	got := directReads(fset, f, "internal/assert")
-	if len(got) != 2 || got[0].key != "internal/assert:checkThing" || got[0].call != "ReadFile" ||
-		got[1].key != "internal/assert:openThing" || got[1].call != "OpenFile" {
+	if len(got) != 2 || got[0].key != "internal/assert:checkThing" || got[0].call != "os.ReadFile" ||
+		got[1].key != "internal/assert:openThing" || got[1].call != "os.OpenFile" {
 		t.Errorf("directReads = %+v, want checkThing's os.ReadFile and openThing's os.OpenFile", got)
 	}
 	if inGate := directReads(fset, f, "internal/fsread"); len(inGate) != 0 {
@@ -301,7 +313,37 @@ func statThing(path string) (os.FileInfo, error) { return os.Stat(path) }
 	}
 }
 
-// directRead is one call to an os open-by-name function.
+// TestDirectReadsFindsADependencyMediatedOpen proves the scanner also sees a
+// library call that opens a file by name, and an os call under another import
+// name. knownhosts.New opened ssh.known_hosts itself, so a named pipe there
+// hung the dial although every os call in the repository went through the
+// gate.
+func TestDirectReadsFindsADependencyMediatedOpen(t *testing.T) {
+	t.Parallel()
+	const src = `package ssh
+
+import (
+	goos "os"
+
+	"golang.org/x/crypto/ssh/knownhosts"
+)
+
+func hostKeys(path string) (any, error) { return knownhosts.New(path) }
+func readAliased(path string) ([]byte, error) { return goos.ReadFile(path) }
+`
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "ssh.go", src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := directReads(fset, f, "internal/runner/ssh")
+	if len(got) != 2 || got[0].key != "internal/runner/ssh:hostKeys" || got[0].call != "knownhosts.New" ||
+		got[1].key != "internal/runner/ssh:readAliased" || got[1].call != "os.ReadFile" {
+		t.Errorf("directReads = %+v, want hostKeys's knownhosts.New and readAliased's os.ReadFile", got)
+	}
+}
+
+// directRead is one call to an open-by-name function.
 type directRead struct {
 	key  string // "<package dir>:<function>"
 	fn   string
@@ -346,11 +388,24 @@ func directReadsInRepo(t *testing.T) []directRead {
 	return out
 }
 
-// directReads reports the os open-by-name calls in f, which lives in pkgDir.
-// The read gate package itself reports none.
+// directReads reports the open-by-name calls in f, which lives in pkgDir. A
+// call is matched through the file's imports, so an aliased import is still
+// seen. The read gate package itself reports none.
 func directReads(fset *token.FileSet, f *ast.File, pkgDir string) []directRead {
 	if readGatePackages[pkgDir] {
 		return nil
+	}
+	imported := map[string]string{} // name in the file -> import path
+	for _, imp := range f.Imports {
+		p, err := strconv.Unquote(imp.Path.Value)
+		if err != nil || directReadFuncs[p] == nil {
+			continue
+		}
+		name := path.Base(p)
+		if imp.Name != nil {
+			name = imp.Name.Name
+		}
+		imported[name] = p
 	}
 	var out []directRead
 	var fn string
@@ -363,17 +418,22 @@ func directReads(fset *token.FileSet, f *ast.File, pkgDir string) []directRead {
 			return true
 		}
 		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok || !directReadFuncs[sel.Sel.Name] {
+		if !ok {
 			return true
 		}
-		if pkg, ok := sel.X.(*ast.Ident); !ok || pkg.Name != "os" {
+		pkg, ok := sel.X.(*ast.Ident)
+		if !ok {
+			return true
+		}
+		p, ok := imported[pkg.Name]
+		if !ok || !directReadFuncs[p][sel.Sel.Name] {
 			return true
 		}
 		pos := fset.Position(call.Pos())
 		out = append(out, directRead{
 			key:  pkgDir + ":" + fn,
 			fn:   fn,
-			call: sel.Sel.Name,
+			call: path.Base(p) + "." + sel.Sel.Name,
 			pos:  fmt.Sprintf("%s:%d", filepath.ToSlash(pos.Filename), pos.Line),
 		})
 		return true
