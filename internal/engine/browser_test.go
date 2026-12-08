@@ -483,3 +483,65 @@ scenarios:
 		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios[0].Steps)
 	}
 }
+
+// TestEngine_CDPDownloadInterrupted is the regression for a download that
+// never completes. The server promises a body, sends part of it and drops the
+// connection, so Chrome reports the download canceled. Only a completed
+// download was ever forwarded to the waiting action, so the step waited for
+// the runner's whole timeout (forever without one) instead of failing.
+func TestEngine_CDPDownloadInterrupted(t *testing.T) {
+	t.Parallel()
+	if !chromeAvailable(t) {
+		t.Skip("no usable Chrome/Chromium for the browser runner")
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, `<!doctype html><html><body><a id="dl" href="/download">download</a></body></html>`)
+	})
+	mux.HandleFunc("/download", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Disposition", `attachment; filename="report.txt"`)
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Content-Length", "1000000")
+		_, _ = io.WriteString(w, strings.Repeat("x", 1000))
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		time.Sleep(200 * time.Millisecond)
+		// Abandon the response mid-body: the client sees the connection end
+		// short of Content-Length.
+		panic(http.ErrAbortHandler)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	src := fmt.Sprintf(`
+version: "1"
+suite:
+  name: browser-download
+runners:
+  web:
+    type: browser
+    timeout: 60s
+scenarios:
+  - name: an interrupted download fails the step
+    steps:
+      - cdp:
+          runner: web
+          actions:
+            - navigate: %s
+            - download: { click: "#dl", dir: downloads }
+`, srv.URL)
+	start := time.Now()
+	res := runSpec(t, src)
+	elapsed := time.Since(start)
+	if res.Status == StatusPassed {
+		t.Fatalf("status = %s, want the interrupted download to fail the step", res.Status)
+	}
+	msg := res.Scenarios[0].Steps[0].ErrMsg
+	if !strings.Contains(msg, "canceled") {
+		t.Errorf("ErrMsg = %q, want it to say the download was canceled", msg)
+	}
+	if elapsed > 30*time.Second {
+		t.Errorf("the step failed after %s; it waited out the runner timeout instead of noticing the cancellation", elapsed)
+	}
+}
