@@ -8624,7 +8624,7 @@ scenarios:
         n: {type: int, min: 0, max: 9223372036854775807}
       runs: 6
     steps:
-      - run: {command: "${atago} version"}
+      - run: {command: "echo ${n}"}
       - assert: {exit_code: 0}
 ```
 #### When
