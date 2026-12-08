@@ -1794,6 +1794,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 # interactive (pty): yazi .
 ```
 #### Then
+- the command is killed by its timeout
 - rendered screen contains `alpha.txt`
 - rendered screen does not contain `.secret`
 
@@ -1810,6 +1811,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 # interactive (pty): yazi .
 ```
 #### Then
+- the command is killed by its timeout
 - rendered screen contains `alpha.txt`
 - rendered screen contains `.secret`
 
@@ -1827,6 +1829,7 @@ _only when `yazi --version` succeeds · skipped on Windows_
 # interactive (pty): yazi .
 ```
 #### Then
+- the command is killed by its timeout
 - rendered screen contains `beta.txt`
 - rendered screen does not contain `alpha.txt`
 - rendered screen does not contain `gamma.log`
@@ -1887,6 +1890,7 @@ old
 # interactive (pty): yazi .
 ```
 #### Then
+- the command is killed by its timeout
 - the step changed exactly created `old.bak.txt`, modified nothing, deleted `old.txt`, ignoring `.atago-home/**`
 - file `old.txt` does not exist
 - file `old.bak.txt` contains `old`

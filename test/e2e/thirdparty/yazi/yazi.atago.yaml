@@ -61,6 +61,8 @@ scenarios:
           session:
             - expect: "alpha.txt"
       - assert:
+          # yazi stays open: the session ends by its timeout, on purpose.
+          timed_out: true
           screen:
             contains: alpha.txt
       - assert:
@@ -92,6 +94,8 @@ scenarios:
             - send: "."
             - expect: "\\.secret"
       - assert:
+          # yazi stays open: the session ends by its timeout, on purpose.
+          timed_out: true
           screen:
             contains: alpha.txt
       - assert:
@@ -128,6 +132,8 @@ scenarios:
             - send: "beta"
             - expect: "filter: beta"
       - assert:
+          # yazi stays open: the session ends by its timeout, on purpose.
+          timed_out: true
           screen:
             contains: beta.txt
       - assert:
@@ -231,6 +237,8 @@ scenarios:
             - send: ".bak"
             - send: {key: enter}
       - assert:
+          # yazi stays open: the session ends by its timeout, on purpose.
+          timed_out: true
           changes:
             ignore: [".atago-home/**"] # yazi writes its state dir on some runs only
             created:
