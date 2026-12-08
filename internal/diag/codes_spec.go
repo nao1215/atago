@@ -176,6 +176,17 @@ var (
 		Warning: true,
 		Label:   "session bus under sandbox",
 	})
+
+	// IgnoredStoreKey is a key under store.from that selects nothing. It is a
+	// warning: the store captures what its selector picks, as before.
+	IgnoredStoreKey = register(2112, "IgnoredStoreKey", Entry{
+		Summary: "a key under store.from selects nothing",
+		Detail:  "A store captures one value with its selector: `json`, `matches`, or `trim` on `stdout`, `body`, `rows`, `message`, and `value`, and `json` or `text` on a `file`. The other keys a store source has always accepted, the assertion matchers (`contains`, `line`, `count`, `equals`, `exists`, ...), are read and not used, and so are the comparisons in a `json` selector (`equals`, `gt`, `length`, ...): `{matches: x, contains: REQUIRED, line: 2}` captures the first match in the whole stream and requires nothing. `text: false` captures the whole file as `text: true` does. Each such key is reported with its file, line, and column; the warning changes no result or exit code, under `--ci` too.",
+		Fix:     "Drop the key from the store. To require something of the output, write an `assert` step before the store; to capture from one line, write a `matches` pattern that finds it.",
+		Since:   "v0.33.0",
+		Warning: true,
+		Label:   "ignored store key",
+	})
 )
 
 // ATG22xx — something required is missing.

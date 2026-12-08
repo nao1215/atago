@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 829 scenarios
+100 suites · 830 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -168,7 +168,7 @@ Tags: `slow` (1)
   - [file not_contains passes when the substring is absent](#scenario-file-not_contains-passes-when-the-substring-is-absent)
   - [not_contains fails when the substring is present](#scenario-not_contains-fails-when-the-substring-is-present)
   - [a shell metacharacter without shell is a load-time error](#scenario-a-shell-metacharacter-without-shell-is-a-load-time-error)
-- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 89 scenarios
+- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 90 scenarios
   - [ATG2001 is a spec file that cannot be read](#scenario-atg2001-is-a-spec-file-that-cannot-be-read)
   - [ATG2002 is a spec file with no YAML document in it](#scenario-atg2002-is-a-spec-file-with-no-yaml-document-in-it)
   - [ATG2003 is a document that is not valid YAML](#scenario-atg2003-is-a-document-that-is-not-valid-yaml)
@@ -190,6 +190,7 @@ Tags: `slow` (1)
   - [ATG2109 also marks equals on a file, whose meaning moves at v1.0.0](#scenario-atg2109-also-marks-equals-on-a-file-whose-meaning-moves-at-v100)
   - [ATG2110 is a matcher that says little about a JSON-only target](#scenario-atg2110-is-a-matcher-that-says-little-about-a-json-only-target)
   - [ATG2111 is an env the spec writes that hands a sandboxed child a session bus](#scenario-atg2111-is-an-env-the-spec-writes-that-hands-a-sandboxed-child-a-session-bus)
+  - [ATG2112 is a key under store.from that selects nothing](#scenario-atg2112-is-a-key-under-storefrom-that-selects-nothing)
   - [ATG2201 is a required key that is absent](#scenario-atg2201-is-a-required-key-that-is-absent)
   - [ATG2202 is a list that must hold an entry and holds none](#scenario-atg2202-is-a-list-that-must-hold-an-entry-and-holds-none)
   - [ATG2203 is a group that needs at least one member and got none](#scenario-atg2203-is-a-group-that-needs-at-least-one-member-and-got-none)
@@ -4917,6 +4918,29 @@ ${atago} run --ci bus.atago.yaml
 #### Then
 - exit code is `0`
 - stderr contains `bus.atago.yaml:5:5: warning: ATG2111: suite.env sets DBUS_SESSION_BUS_ADDRESS, and a step or service that runs with sandbox_home receives it`, does not contain `/nonexistent/bus`
+
+### Scenario: ATG2112 is a key under store.from that selects nothing
+#### Given
+- Fixture file `store.atago.yaml` is created.
+
+#### Inputs
+_Fixture `store.atago.yaml`:_
+```text
+version: "1"
+suite: {name: x}
+scenarios:
+  - name: a
+    steps:
+      - run: {command: echo id=7}
+      - store: {name: id, from: {stdout: {matches: 'id=(\d+)', contains: REQUIRED}}}
+```
+#### When
+```shell
+${atago} run --ci store.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr contains `store.atago.yaml:7:64: warning: ATG2112: store.from.stdout: "contains" selects nothing`
 
 ### Scenario: ATG2201 is a required key that is absent
 #### Given

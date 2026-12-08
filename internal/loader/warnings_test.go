@@ -20,7 +20,7 @@ func TestLoad_KeyWarnings(t *testing.T) {
 		{"file equals in a retry", specSteps("run: {command: echo, retry: {times: 2, until: {file: {path: a, equals: x}}}}"), diag.DeprecatedKey, `write "equals_bytes"`},
 		{"file equals_bytes", specSteps("assert: {file: {path: a, equals_bytes: x}}"), 0, ""},
 		{"stdout equals", specSteps("assert: {stdout: {equals: x}}"), 0, ""},
-		{"store file equals is not an assertion", specSteps("store: {name: v, from: {file: {path: a, equals: x}}}"), 0, ""},
+		{"store file equals is not an assertion", specSteps("store: {name: v, from: {file: {path: a, text: true, equals: x}}}"), diag.IgnoredStoreKey, `"equals" selects nothing`},
 		{"rows line", db + "      - assert: {rows: {line: 1, contains: x}}\n", diag.WeakMatcher, "line: selects the whole document"},
 		{"rows empty", db + "      - assert: {rows: {empty: true}}\n", diag.WeakMatcher, "never empty"},
 		{"rows permutation_of", db + "      - assert: {rows: {permutation_of: x}}\n", diag.WeakMatcher, "the same as equals"},
@@ -69,5 +69,50 @@ func TestLoad_KeyWarningsSkipPayloads(t *testing.T) {
 		if len(s.Deprecations) != 0 {
 			t.Errorf("%s: payload read as an assertion: %+v", tc.name, s.Deprecations)
 		}
+	}
+}
+
+// TestLoad_StoreKeysThatSelectNothing: a store captures with its selector
+// (json, matches, or trim on a stream; json or text on a file) and reads
+// every other key without using it. `contains: REQUIRED, line: 2` next to a
+// matches captured from the whole stream and required nothing, with no word
+// from atago, so each such key warns where it is written.
+func TestLoad_StoreKeysThatSelectNothing(t *testing.T) {
+	t.Parallel()
+	run := "run: {command: echo}"
+	for _, tc := range []struct {
+		name, store string
+		want        []string // one warning per entry, in order
+	}{
+		{"stream matcher and line", `store: {name: v, from: {stdout: {matches: x, contains: REQUIRED, line: 2}}}`,
+			[]string{`store.from.stdout: "contains" selects nothing`, `store.from.stdout: "line" selects nothing`}},
+		{"stream count", `store: {name: v, from: {stdout: {json: {path: $.a}, count: 1}}}`,
+			[]string{`store.from.stdout: "count" selects nothing`}},
+		{"json comparison", `store: {name: v, from: {stdout: {json: {path: $.n, equals: 3}}}}`,
+			[]string{`store.from.stdout.json: "equals" selects nothing`}},
+		{"file assertion key", `store: {name: v, from: {file: {path: o, text: true, exists: true}}}`,
+			[]string{`store.from.file: "exists" selects nothing`}},
+		{"text false", `store: {name: v, from: {file: {path: o, text: false}}}`,
+			[]string{`text: false still captures the whole file`}},
+		{"selectors alone", `store: {name: v, from: {stdout: {matches: x}}}`, nil},
+		{"trim false is a selector", `store: {name: v, from: {stdout: {trim: false}}}`, nil},
+		{"file json", `store: {name: v, from: {file: {path: o, json: {path: $.a}}}}`, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			s, err := LoadBytes("t.atago.yaml", []byte(specSteps(run, tc.store)))
+			if err != nil {
+				t.Fatalf("load: %v", err)
+			}
+			if len(s.Deprecations) != len(tc.want) {
+				t.Fatalf("warnings = %+v, want %d", s.Deprecations, len(tc.want))
+			}
+			for i, want := range tc.want {
+				d := s.Deprecations[i]
+				if d.Code != diag.IgnoredStoreKey || !strings.Contains(d.Message(), want) || d.Line != 8 {
+					t.Errorf("warning %d = %s at line %d: %s, want %s at line 8 containing %q", i, d.Code, d.Line, d.Message(), diag.IgnoredStoreKey, want)
+				}
+			}
+		})
 	}
 }

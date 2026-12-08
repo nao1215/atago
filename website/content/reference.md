@@ -124,6 +124,17 @@ Today, on `stdout`, `stderr`, `body`, and the other streams, `equals`/`not_equal
 
 `value` is not checked: a `cdp` `text` action captures plain text, where every matcher has something to say.
 
+### Store keys that select nothing
+
+A `store` captures one value with its selector: `json`, `matches`, or `trim` on a stream source, and `json` or `text` on `file`. A store source still reads the assertion keys it has always accepted, but they select nothing, and writing one prints a warning (ATG2112) the same way a deprecated key does; the store captures what its selector picks.
+
+| Written under `store.from` | What happens | Write instead |
+| --- | --- | --- |
+| `contains`, `line`, `count`, `empty`, `equals`, ... next to a selector | ignored: `{matches: x, contains: REQUIRED, line: 2}` captures the first match in the whole stream | an `assert` step before the store; a `matches` pattern that finds the line |
+| a comparison in `json` (`{path: $.n, equals: 3}`) | ignored: the store captures the value at `path` | an `assert` with the same `json` check |
+| `exists`, `contains`, `size`, ... on `file` | ignored | an `assert` with `file:` |
+| `text: false` on `file` | captures the whole file, as `text: true` does | `text: true`, or a `json` path |
+
 {{< spec-reference >}}
 
 ## Directory manifest

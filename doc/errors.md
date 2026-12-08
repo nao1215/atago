@@ -8,7 +8,7 @@ Codes are being assigned one family at a time. The table says which families car
 
 | Codes | Exit | Meaning | Assigned |
 |---|---|---|---|
-| `ATG2xxx` | 2 | spec error — the file could not be parsed, or does not describe a runnable suite | 42 codes |
+| `ATG2xxx` | 2 | spec error — the file could not be parsed, or does not describe a runnable suite | 43 codes |
 | `ATG3xxx` | 3 | configuration error — the command line, its flags, or the spec files it selected | 14 codes |
 | `ATG4xxx` | 4 | execution error — a step could not be carried out | 26 codes |
 | `ATG5xxx` | 5 | internal error — a bug in atago | 1 codes |
@@ -42,6 +42,7 @@ Look a code up from the terminal with `atago explain ATG2201`, which prints this
 | [`ATG2109`](#atg2109--the-spec-uses-a-deprecated-key) | the spec uses a deprecated key | none (warning) | v0.31.0 |
 | [`ATG2110`](#atg2110--a-matcher-says-little-or-nothing-about-its-target) | a matcher says little or nothing about its target | none (warning) | v0.31.0 |
 | [`ATG2111`](#atg2111--an-env-the-spec-writes-gives-a-sandbox_home-child-a-session-bus) | an env the spec writes gives a sandbox_home child a session bus | none (warning) | v0.33.0 |
+| [`ATG2112`](#atg2112--a-key-under-storefrom-selects-nothing) | a key under store.from selects nothing | none (warning) | v0.33.0 |
 | [`ATG2201`](#atg2201--a-required-key-is-missing) | a required key is missing | 2 | v0.21.0 |
 | [`ATG2202`](#atg2202--a-list-that-must-hold-at-least-one-entry-is-empty) | a list that must hold at least one entry is empty | 2 | v0.21.0 |
 | [`ATG2203`](#atg2203--a-group-of-keys-that-needs-at-least-one-member-has-none) | a group of keys that needs at least one member has none | 2 | v0.21.0 |
@@ -252,6 +253,14 @@ A warning: the run continues and the exit status is unchanged, under --ci too. S
 `sandbox_home: true` leaves the inherited `DBUS_SESSION_BUS_ADDRESS` out of a run, pty, or service child's environment, so a keyring write or a notification does not find the user's session through it. A value the spec writes is passed on as written, wherever it is written: the step's or service's own `env`, the scenario's, the suite's, `defaults.run.env`, `defaults.service.env`, `defaults.scenario.env`, or the directory manifest's. Such a child connects to the bus the value names, which is easy to miss when the value sits in a suite or defaults env far from the step. A value that mentions `${workdir}` names a bus the scenario started under its own workdir and is not reported. The warning names the key that supplies the value, with its file, line, and column; it never changes a result or an exit code, under `--ci` too.
 
 Fix: Remove the variable from that env if the child should not reach a session bus, or point it at a bus the scenario starts under `${workdir}`. A spec that means to reach the host bus can keep the value and ignore the warning.
+
+A warning: the run continues and the exit status is unchanged, under --ci too. Since v0.33.0.
+
+### ATG2112 — a key under store.from selects nothing
+
+A store captures one value with its selector: `json`, `matches`, or `trim` on `stdout`, `body`, `rows`, `message`, and `value`, and `json` or `text` on a `file`. The other keys a store source has always accepted, the assertion matchers (`contains`, `line`, `count`, `equals`, `exists`, ...), are read and not used, and so are the comparisons in a `json` selector (`equals`, `gt`, `length`, ...): `{matches: x, contains: REQUIRED, line: 2}` captures the first match in the whole stream and requires nothing. `text: false` captures the whole file as `text: true` does. Each such key is reported with its file, line, and column; the warning changes no result or exit code, under `--ci` too.
+
+Fix: Drop the key from the store. To require something of the output, write an `assert` step before the store; to capture from one line, write a `matches` pattern that finds it.
 
 A warning: the run continues and the exit status is unchanged, under --ci too. Since v0.33.0.
 

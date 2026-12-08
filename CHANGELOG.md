@@ -70,6 +70,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### New Features
 
+- Warning ATG2112: a key under `store.from` that selects nothing is reported where it is written. A store captures with `json`, `matches`, or `trim` (`json` or `text` on a file) and read every other key it accepts without using it, so `{matches: x, contains: REQUIRED, line: 2}` captured from the whole stream and required nothing, a comparison in a `json` selector compared nothing, and `text: false` captured the whole file. The store still captures as before; the warning changes no result or exit code.
 - Warning ATG2111: an env the spec writes (the step's or service's own, the scenario's, the suite's, a `defaults` block, or the directory manifest's) that sets `DBUS_SESSION_BUS_ADDRESS` for a step or service running with `sandbox_home: true` is reported at the key that sets it. `sandbox_home` withholds only the inherited value, so such a child still connects to the bus the value names. A value that mentions `${workdir}` is not reported. The value is still passed on as written; the warning changes no result or exit code.
 
 ## [0.32.1] - 2026-12-02

@@ -116,6 +116,7 @@ A line such as `old.atago.yaml:6:19: warning: ATG2109: ...` never fails the run,
 - `ATG2109` `"file" is deprecated; use "path" instead`: rename the key (`fixture: {file: x}` becomes `fixture: {path: x}`).
 - `ATG2109` `"equals" on file compares the bytes exactly`: on a `file:`, `equals`/`not_equals` still compare the bytes exactly until v1.0.0; from v1.0.0 they compare as on `stdout`. Write `equals_bytes` on that `file:` block (`not_equals` becomes `not_equals_bytes`) to keep the byte-exact comparison.
 - `ATG2110` on `rows` or `message`: replace the matcher with a `json` check such as `{path: $, length: 0}`.
+- `ATG2112` under `store.from`: the key selects nothing; move the check to an `assert` before the store, and keep only `json`, `matches`, or `trim` (`json` or `text: true` on a file).
 
 `atago explain <spec>` lists every warning in the spec.
 

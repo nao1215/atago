@@ -4469,7 +4469,7 @@
           "properties": {
             "stdout": {
               "$ref": "#/$defs/stream",
-              "description": "Extracts from the preceding step's stdout via a `json` path or `matches` regex, or captures the whole stream with `trim`."
+              "description": "Extracts from the preceding step's stdout via a `json` path or `matches` regex, or captures the whole stream with `trim`. The assertion matchers a stream accepts select nothing here, and the loader warns (ATG2112) where one is written."
             },
             "body": {
               "$ref": "#/$defs/stream",
@@ -4535,7 +4535,7 @@
       "description": "CSS viewport metrics. Replaces the previous metrics; persists across CDP steps in the scenario."
     },
     "storeFile": {
-      "description": "The keys `store.from.file` reads: a `json` path selects a value, or `text: true` captures the whole content. It accepts the file assertion's keys from before files took the stream matchers; any of them other than path/json/text selects nothing.",
+      "description": "The keys `store.from.file` reads: a `json` path selects a value, or `text: true` captures the whole content. It accepts the file assertion's keys from before files took the stream matchers; any of them other than path/json/text selects nothing, and the loader warns (ATG2112) where one is written, as it does for `text: false`.",
       "type": "object",
       "required": [
         "path"
