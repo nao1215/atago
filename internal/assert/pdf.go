@@ -150,14 +150,21 @@ var (
 	// A page object is `/Type /Page` not followed by another letter (so it does
 	// not match `/Type /Pages`). Whitespace between token parts is flexible.
 	rePageObj = regexp.MustCompile(`/Type\s*/Page(?:[^s]|$)`)
-	// An indirect object header, which starts the dictionary of the stream
-	// that follows it.
-	reObjHeader = regexp.MustCompile(`\d+\s+\d+\s+obj\b`)
+	// An indirect object header `N G obj`, which starts the object's
+	// dictionary.
+	reObjHeader = regexp.MustCompile(`(\d+)\s+(\d+)\s+obj\b`)
+	// An indirect reference `N G R`.
+	reRef = regexp.MustCompile(`(\d+)\s+(\d+)\s+R\b`)
+	// A dictionary key whose value is a reference or an array of references.
+	reKeyRef = regexp.MustCompile(`/([^\s/<>\[\]()%{}]+)\s*(\[[\d\sR]*\]|\d+\s+\d+\s+R\b)`)
 	// Streams that hold no page content: document objects, cross-reference
 	// data, XMP metadata, embedded files, images, and font programs.
 	reNotContent = regexp.MustCompile(`/Type\s*/(?:ObjStm|XRef|Metadata|EmbeddedFile)\b|/Subtype\s*/(?:Image|Type1C|CIDFontType0C|OpenType)\b|/Length[123]\b`)
-	// The filter a stream declares: a single name or the first of an array.
-	reFilter = regexp.MustCompile(`/Filter\s*\[?\s*/([A-Za-z0-9]+)`)
+	// A form XObject is content: a page draws it with the Do operator.
+	reForm = regexp.MustCompile(`/Subtype\s*/Form\b`)
+	// The filters a stream declares: a single name or an array of names.
+	reFilter = regexp.MustCompile(`/Filter\s*(\[[^\]]*\]|/[^\s/<>\[\]()%{}]+)`)
+	reName   = regexp.MustCompile(`/[^\s/<>\[\]()%{}]+`)
 	// A stream's payload starts just after the `stream` keyword and its EOL.
 	reStreamStart = regexp.MustCompile(`stream\r?\n`)
 	// The EOL before `endstream` is recommended by ISO 32000 but not required,
@@ -170,9 +177,32 @@ var (
 	// /Type /ObjStm marks a stream that holds document objects (PDF 1.5+), which
 	// is where a modern writer puts the Info dictionary.
 	reObjStm = regexp.MustCompile(`/Type\s*/ObjStm`)
+	// The object count and the offset of the first object of an object stream.
+	reObjStmN     = regexp.MustCompile(`/N\s+(\d+)\b`)
+	reObjStmFirst = regexp.MustCompile(`/First\s+(\d+)\b`)
 	// A metadata value is either a "(…)" literal string or a "<…>" hex string.
 	reMetaItem = regexp.MustCompile(`/(Title|Author|Subject|Keywords|Creator|Producer)\s*[(<]`)
 )
+
+// pdfRef is an indirect object's number and generation.
+type pdfRef struct{ num, gen int }
+
+// refAt reads the reference whose number and generation are the first two
+// submatches of m in b.
+func refAt(b []byte, m []int) pdfRef {
+	num, _ := strconv.Atoi(string(b[m[2]:m[3]]))
+	gen, _ := strconv.Atoi(string(b[m[4]:m[5]]))
+	return pdfRef{num: num, gen: gen}
+}
+
+// objectStream is a decoded /Type /ObjStm stream.
+type objectStream struct {
+	pdfStream
+
+	decoded []byte
+	// blanked is decoded with strings and comments blanked, same length.
+	blanked []byte
+}
 
 // parsePDF extracts a black-box view of a PDF. It is lenient by design: it reads
 // uncompressed and FlateDecode streams with the standard library, which covers
@@ -184,73 +214,346 @@ var (
 func parsePDF(data []byte) pdfDoc {
 	doc := pdfDoc{metadata: map[string]string{}}
 
-	// Decode every stream. A declared object stream holds document objects —
-	// since PDF 1.5 the Info dictionary and the page objects may live there —
-	// so it is structure, not text. Every other stream that is not an image,
-	// a font, or other data is page content, and only its text-showing
-	// operators supply text.
-	var text strings.Builder
-	var objectStreams [][]byte
-	undecoded := map[string]bool{}
+	// A declared object stream holds document objects — since PDF 1.5 the Info
+	// dictionary and the page objects may live there — so it is structure,
+	// not text.
 	streams := pdfStreams(data)
+	var objStms []objectStream
 	for _, st := range streams {
+		if !reObjStm.Match(st.dict) {
+			continue
+		}
 		decoded := st.payload
-		inflated, ierr := inflate(st.payload)
-		if ierr == nil {
+		if inflated, err := inflate(st.payload); err == nil {
 			decoded = inflated
 		}
-		if reObjStm.Match(st.dict) {
-			objectStreams = append(objectStreams, decoded)
-			continue
-		}
-		if reNotContent.Match(st.dict) {
-			continue
-		}
-		if ierr != nil {
-			if m := reFilter.FindSubmatch(st.dict); m != nil {
-				name := "/" + string(m[1])
-				if name == "/FlateDecode" {
-					name += " data that does not inflate"
-				}
-				undecoded[name] = true
-				continue
-			}
-		}
-		showText(decoded, &text)
-		text.WriteByte(' ')
+		objStms = append(objStms, objectStream{pdfStream: st, decoded: decoded, blanked: blankStringsAndComments(decoded)})
 	}
-	doc.text = strings.TrimSpace(text.String())
-	for f := range undecoded {
-		doc.undecoded = append(doc.undecoded, f)
-	}
-	sort.Strings(doc.undecoded)
+
+	// Stream payloads are masked out of the structure. The Info dictionary is
+	// never inside a stream that is not an object stream, while page content
+	// routinely draws arbitrary text -- so scanning raw bytes let a page that
+	// renders the literal "/Title(...)" supply the document's title. That is
+	// not hypothetical: a deflate stream small enough to be emitted as a STORED
+	// block carries its text verbatim, which is what Go 1.27's compress/flate
+	// does where Go 1.26 emitted a compressed block. Strings and comments are
+	// blanked too wherever a name or a reference is read, so a title or an
+	// annotation that spells `/Type /Page` is not a page.
+	structure := maskStreamPayloads(data, streams)
+	blanked := blankStringsAndComments(structure)
+
+	doc.text, doc.undecoded = extractText(streams, collectRefs(blanked, objStms))
 
 	// Info metadata: read the value after each known field name. The document
 	// structure comes first (a PDF 1.4-style writer leaves the Info dictionary
 	// in the clear); anything still missing is looked for in the decompressed
 	// object streams, which is where Ghostscript 10, LaTeX, and Word put it.
-	//
-	// Stream payloads are masked out first. The Info dictionary is never inside
-	// a stream that is not an object stream, while page content routinely draws
-	// arbitrary text -- so scanning raw bytes let a page that renders the
-	// literal "/Title(...)" supply the document's title. That is not
-	// hypothetical: a deflate stream small enough to be emitted as a STORED
-	// block carries its text verbatim, which is what Go 1.27's compress/flate
-	// does where Go 1.26 emitted a compressed block.
-	structure := maskStreamPayloads(data, streams)
 	readMetadata(doc.metadata, structure, false)
-	for _, decoded := range objectStreams {
-		readMetadata(doc.metadata, decoded, true)
+	for _, ostm := range objStms {
+		readMetadata(doc.metadata, ostm.decoded, true)
 	}
 
-	// Page count: the page objects of the structure. Strings and comments are
-	// blanked first, so a title or an annotation that spells `/Type /Page` is
-	// not a page.
-	doc.pages = len(rePageObj.FindAll(blankStringsAndComments(structure), -1))
-	for _, decoded := range objectStreams {
-		doc.pages += len(rePageObj.FindAll(blankStringsAndComments(decoded), -1))
-	}
+	doc.pages = countPages(blanked, objStms)
 	return doc
+}
+
+// pdfRefs records how the document structure refers to objects, which is
+// what tells a page's content stream from a font's CMap when the stream's
+// own dictionary does not say.
+type pdfRefs struct {
+	// content holds the streams some page lists in /Contents; other holds
+	// objects referenced under any other key.
+	content, other map[pdfRef]bool
+	// sequences are the /Contents arrays of more than one stream, in array
+	// order. ISO 32000 §7.8.2 reads such an array as one stream.
+	sequences [][]pdfRef
+}
+
+// collectRefs reads every `/Key N G R` and `/Key [N G R ...]` of the
+// structure and of the object streams. Both must have their strings and
+// comments blanked.
+func collectRefs(structure []byte, objStms []objectStream) pdfRefs {
+	r := pdfRefs{content: map[pdfRef]bool{}, other: map[pdfRef]bool{}}
+	seen := map[string]bool{}
+	add := func(b []byte) {
+		for _, m := range reKeyRef.FindAllSubmatchIndex(b, -1) {
+			val := b[m[4]:m[5]]
+			var list []pdfRef
+			for _, rm := range reRef.FindAllSubmatchIndex(val, -1) {
+				list = append(list, refAt(val, rm))
+			}
+			mark := r.other
+			if string(b[m[2]:m[3]]) == "Contents" {
+				mark = r.content
+				// An incremental update repeats a page's array; read it once.
+				if key := fmt.Sprint(list); len(list) > 1 && !seen[key] {
+					seen[key] = true
+					r.sequences = append(r.sequences, list)
+				}
+			}
+			for _, ref := range list {
+				mark[ref] = true
+			}
+		}
+	}
+	add(structure)
+	for _, ostm := range objStms {
+		add(ostm.blanked)
+	}
+	return r
+}
+
+// isContent reports whether st may hold page content. A stream that no page
+// lists in /Contents, that is not a form XObject, and that the document
+// references only under other keys (a font's /ToUnicode or /FontFile, an
+// annotation's data) is not; neither is a stream whose own dictionary says it
+// holds document objects, images, fonts, or other data. A stream nothing
+// references is read as content, so a PDF with an incomplete structure still
+// has text.
+func (r pdfRefs) isContent(st pdfStream) bool {
+	if reObjStm.Match(st.dict) || reNotContent.Match(st.dict) {
+		return false
+	}
+	if st.hasRef && r.other[st.ref] && !r.content[st.ref] && !reForm.Match(st.dict) {
+		return false
+	}
+	return true
+}
+
+// textExtractor decodes content streams and remembers the filters it could
+// not decode.
+type textExtractor struct {
+	streams []pdfStream
+	// byRef maps an object to its last definition, the current one.
+	byRef     map[pdfRef]int
+	undecoded map[string]bool
+}
+
+// decode decodes stream i, or records its unsupported filters and reports
+// false.
+func (x *textExtractor) decode(i int) ([]byte, bool) {
+	decoded, unsupported := decodeContent(x.streams[i])
+	for _, f := range unsupported {
+		x.undecoded[f] = true
+	}
+	return decoded, len(unsupported) == 0
+}
+
+// join decodes the streams of a /Contents array and concatenates them in
+// array order. Streams split only at token boundaries, so a newline keeps
+// the last token of one apart from the first of the next.
+func (x *textExtractor) join(seq []pdfRef) []byte {
+	var joined []byte
+	for _, ref := range seq {
+		j, ok := x.byRef[ref]
+		if !ok {
+			continue
+		}
+		if decoded, ok := x.decode(j); ok {
+			joined = append(append(joined, decoded...), '\n')
+		}
+	}
+	return joined
+}
+
+// extractText returns the text the content streams draw, and the filters of
+// content streams atago could not decode. A page whose /Contents is an array
+// is scanned as one sequence, so an operand at the end of one stream reaches
+// the operator at the start of the next; nothing carries over between pages
+// or other streams.
+func extractText(streams []pdfStream, refs pdfRefs) (string, []string) {
+	x := &textExtractor{streams: streams, byRef: map[pdfRef]int{}, undecoded: map[string]bool{}}
+	for i, st := range streams {
+		if st.hasRef {
+			x.byRef[st.ref] = i
+		}
+	}
+	seqOf := map[int][]int{}
+	for si, seq := range refs.sequences {
+		for _, ref := range seq {
+			if i, ok := x.byRef[ref]; ok {
+				seqOf[i] = append(seqOf[i], si)
+			}
+		}
+	}
+
+	var text strings.Builder
+	show := func(b []byte) {
+		showText(b, &text)
+		text.WriteByte(' ')
+	}
+	shown := make([]bool, len(refs.sequences))
+	for i, st := range streams {
+		if !refs.isContent(st) {
+			continue
+		}
+		if len(seqOf[i]) == 0 {
+			if decoded, ok := x.decode(i); ok {
+				show(decoded)
+			}
+			continue
+		}
+		// A sequence is shown where its first stream sits in the file.
+		for _, si := range seqOf[i] {
+			if !shown[si] {
+				shown[si] = true
+				show(x.join(refs.sequences[si]))
+			}
+		}
+	}
+	names := make([]string, 0, len(x.undecoded))
+	for f := range x.undecoded {
+		names = append(names, f)
+	}
+	sort.Strings(names)
+	return strings.TrimSpace(text.String()), names
+}
+
+// decodeContent decodes a content stream through every filter it declares.
+// atago decodes /FlateDecode only; when any declared filter is another one,
+// the stream is not decoded and the unsupported filters are returned, since
+// a partly decoded stream draws nothing and would let not_contains pass. A
+// stream that declares no filter is read as it is, or inflated when it is
+// zlib data.
+func decodeContent(st pdfStream) ([]byte, []string) {
+	var filters []string
+	if m := reFilter.FindSubmatch(st.dict); m != nil {
+		for _, name := range reName.FindAll(m[1], -1) {
+			filters = append(filters, string(name))
+		}
+	}
+	if len(filters) == 0 {
+		if inflated, err := inflate(st.payload); err == nil {
+			return inflated, nil
+		}
+		return st.payload, nil
+	}
+	var unsupported []string
+	for _, f := range filters {
+		if f != "/FlateDecode" {
+			unsupported = append(unsupported, f)
+		}
+	}
+	if len(unsupported) > 0 {
+		return nil, unsupported
+	}
+	out := st.payload
+	for range filters {
+		inflated, err := inflate(out)
+		if err != nil {
+			return nil, []string{"/FlateDecode data that does not inflate"}
+		}
+		out = inflated
+	}
+	return out, nil
+}
+
+// countPages counts the page objects of the structure and of the object
+// streams. Both must have their strings and comments blanked. An object
+// number counts once, as its last definition in the file says: an
+// incremental update appends a new definition of a page and leaves the old one
+// in place, and the later one is what the current cross-reference selects. A
+// page whose object number cannot be read counts on its own.
+func countPages(structure []byte, objStms []objectStream) int {
+	type def struct {
+		ref pdfRef
+		pos int
+	}
+	latest := map[pdfRef]int{}
+	define := func(ref pdfRef, pos int) {
+		if p, ok := latest[ref]; !ok || pos > p {
+			latest[ref] = pos
+		}
+	}
+	var pages []def
+	anonymous := 0
+
+	headers := reObjHeader.FindAllSubmatchIndex(structure, -1)
+	for _, h := range headers {
+		define(refAt(structure, h), h[0])
+	}
+	for _, p := range rePageObj.FindAllIndex(structure, -1) {
+		// A page dictionary belongs to the last object header before it.
+		k := sort.Search(len(headers), func(i int) bool { return headers[i][0] > p[0] }) - 1
+		if k < 0 {
+			anonymous++
+			continue
+		}
+		pages = append(pages, def{ref: refAt(structure, headers[k]), pos: headers[k][0]})
+	}
+	for _, ostm := range objStms {
+		objs, ok := ostm.objects()
+		if !ok {
+			anonymous += len(rePageObj.FindAll(ostm.blanked, -1))
+			continue
+		}
+		for _, o := range objs {
+			define(o.ref, ostm.from)
+			if rePageObj.Match(o.body) {
+				pages = append(pages, def{ref: o.ref, pos: ostm.from})
+			}
+		}
+	}
+
+	n := anonymous
+	counted := map[pdfRef]bool{}
+	for _, p := range pages {
+		if latest[p.ref] == p.pos && !counted[p.ref] {
+			counted[p.ref] = true
+			n++
+		}
+	}
+	return n
+}
+
+// pdfObject is one object of an object stream, with its strings and
+// comments blanked.
+type pdfObject struct {
+	ref  pdfRef
+	body []byte
+}
+
+// objects splits the object stream by its index: /N pairs of object number
+// and offset before /First (ISO 32000 §7.5.7). It reports false when the
+// index cannot be read.
+func (o objectStream) objects() ([]pdfObject, bool) {
+	n, first := dictInt(o.dict, reObjStmN), dictInt(o.dict, reObjStmFirst)
+	if n <= 0 || first < 0 || first > len(o.decoded) {
+		return nil, false
+	}
+	fields := bytes.Fields(o.decoded[:first])
+	if len(fields) < 2*n {
+		return nil, false
+	}
+	objs := make([]pdfObject, n)
+	starts := make([]int, n+1)
+	for k := range n {
+		num, err1 := strconv.Atoi(string(fields[2*k]))
+		off, err2 := strconv.Atoi(string(fields[2*k+1]))
+		if err1 != nil || err2 != nil || off < 0 || first+off > len(o.decoded) || (k > 0 && first+off < starts[k-1]) {
+			return nil, false
+		}
+		objs[k].ref = pdfRef{num: num}
+		starts[k] = first + off
+	}
+	starts[n] = len(o.decoded)
+	for k := range objs {
+		objs[k].body = o.blanked[starts[k]:starts[k+1]]
+	}
+	return objs, true
+}
+
+// dictInt reads the integer re captures from dict, or -1.
+func dictInt(dict []byte, re *regexp.Regexp) int {
+	m := re.FindSubmatch(dict)
+	if m == nil {
+		return -1
+	}
+	n, err := strconv.Atoi(string(m[1]))
+	if err != nil {
+		return -1
+	}
+	return n
 }
 
 // blankStringsAndComments returns a copy of b with every literal string, hex
@@ -468,6 +771,9 @@ type pdfStream struct {
 	// from and to bound the payload inside the file, so the raw metadata scan
 	// can exclude stream bytes without re-locating them.
 	from, to int
+	// ref is the stream's object, known when hasRef is set.
+	ref    pdfRef
+	hasRef bool
 }
 
 // pdfStreams walks the file and returns every stream object. The payload's end
@@ -490,21 +796,78 @@ func pdfStreams(data []byte) []pdfStream {
 		if dictFrom < 0 {
 			dictFrom = 0
 		}
-		dict := data[dictFrom:keywordAt]
+		st := pdfStream{dict: data[dictFrom:keywordAt]}
 		// The window may reach into the previous object; its dictionary must
 		// not describe this stream.
-		if hdr := reObjHeader.FindAllIndex(dict, -1); len(hdr) > 0 {
-			dict = dict[hdr[len(hdr)-1][0]:]
+		if at, ref, ok := streamHeader(st.dict); ok {
+			st.dict, st.ref, st.hasRef = st.dict[at:], ref, true
 		}
 
-		end, resume := streamEnd(data, dict, payloadAt)
+		end, resume := streamEnd(data, st.dict, payloadAt)
 		if end < 0 {
 			break
 		}
-		out = append(out, pdfStream{dict: dict, payload: data[payloadAt:end], from: payloadAt, to: end})
+		st.payload, st.from, st.to = data[payloadAt:end], payloadAt, end
+		out = append(out, st)
 		pos = resume
 	}
 	return out
+}
+
+// streamHeader finds, in the window that ends at a `stream` keyword, the
+// `N G obj` header of the stream's object: the last one followed by a
+// dictionary that runs to the end of the window. A later `N G obj` inside a
+// comment or a literal string of that dictionary is text, and taking it cut
+// the dictionary's /Length away. When no header passes (the dictionary is
+// longer than the window), the last one is taken.
+func streamHeader(window []byte) (int, pdfRef, bool) {
+	hdr := reObjHeader.FindAllSubmatchIndex(window, -1)
+	if len(hdr) == 0 {
+		return 0, pdfRef{}, false
+	}
+	for k := len(hdr) - 1; k >= 0; k-- {
+		if dictRunsToEnd(window, hdr[k][1]) {
+			return hdr[k][0], refAt(window, hdr[k]), true
+		}
+	}
+	last := hdr[len(hdr)-1]
+	return last[0], refAt(window, last), true
+}
+
+// dictRunsToEnd reports whether b from i holds whitespace, then one
+// dictionary whose closing `>>` is followed by nothing but whitespace.
+// Strings, hex strings, and comments inside it are skipped, so a `>>` they
+// spell does not close it.
+func dictRunsToEnd(b []byte, i int) bool {
+	for i < len(b) && isPDFSpace(b[i]) {
+		i++
+	}
+	if i+1 >= len(b) || b[i] != '<' || b[i+1] != '<' {
+		return false
+	}
+	depth := 0
+	for i < len(b) {
+		switch {
+		case b[i] == '<' && i+1 < len(b) && b[i+1] == '<':
+			depth++
+			i += 2
+		case b[i] == '>' && i+1 < len(b) && b[i+1] == '>':
+			depth--
+			i += 2
+			if depth == 0 {
+				return len(bytes.TrimLeft(b[i:], " \t\r\n\f\x00")) == 0
+			}
+		case b[i] == '(':
+			i = literalEnd(b, i)
+		case b[i] == '<':
+			i = hexEnd(b, i)
+		case b[i] == '%':
+			i = lineEnd(b, i)
+		default:
+			i++
+		}
+	}
+	return false
 }
 
 // streamEnd returns where the payload starting at payloadAt ends and where the

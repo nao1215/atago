@@ -645,3 +645,148 @@ func TestCheckPDF_UnreadableStructureFailsExplicitly(t *testing.T) {
 		t.Errorf("text of an undecoded content stream was judged: %+v", cr)
 	}
 }
+
+// TestCheckPDF_FontCMapFilterDoesNotBlockText is a regression: every stream
+// that was not recognized as an image, a font program, or other data counted
+// as page content, so a font's /ToUnicode CMap encoded with a filter atago
+// does not decode stopped a text check on a page whose own content stream is
+// plain. A stream the document references only as font data is not content;
+// an unsupported filter on a stream a page lists in /Contents still fails.
+func TestCheckPDF_FontCMapFilterDoesNotBlockText(t *testing.T) {
+	t.Parallel()
+	content := "BT /F1 12 Tf (Hello) Tj ET"
+	cmap := "87cURD]i,\"~>"
+	var pdf bytes.Buffer
+	pdf.WriteString("%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+	pdf.WriteString("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n")
+	pdf.WriteString("3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n")
+	fmt.Fprintf(&pdf, "4 0 obj\n<< /Length %d >>\nstream\n%s\nendstream\nendobj\n", len(content), content)
+	pdf.WriteString("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>\nendobj\n")
+	fmt.Fprintf(&pdf, "6 0 obj\n<< /Length %d /Filter /ASCII85Decode >>\nstream\n%s\nendstream\nendobj\n", len(cmap), cmap)
+	pdf.WriteString("trailer\n<< /Root 1 0 R >>\n%%EOF\n")
+
+	wd := writePDF(t, pdf.String())
+	if cr := checkPDFOK(t, wd, &spec.PDFAssert{Path: "doc.pdf", Text: &spec.StreamAssert{Contains: spec.StringList{"Hello"}}}); !cr.OK {
+		t.Errorf("a CMap filter blocked the page text: %+v", cr)
+	}
+}
+
+// TestCheckPDF_FilterChainIsCheckedInFull is a regression: only the first
+// filter of a /Filter array was looked at, and only when inflation failed, so
+// a /FlateDecode /ASCIIHexDecode stream inflated to hex digits, drew nothing,
+// and let not_contains pass on a page that shows the text. A chain with a
+// filter atago does not decode fails the text check naming that filter; a
+// chain of /FlateDecode alone is still read.
+func TestCheckPDF_FilterChainIsCheckedInFull(t *testing.T) {
+	t.Parallel()
+	page := func(filter string, payload []byte) string {
+		var pdf bytes.Buffer
+		pdf.WriteString("%PDF-1.4\n1 0 obj\n<< /Type /Page /Contents 2 0 R >>\nendobj\n")
+		fmt.Fprintf(&pdf, "2 0 obj\n<< /Length %d /Filter %s >>\nstream\n", len(payload), filter)
+		pdf.Write(payload)
+		pdf.WriteString("\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n")
+		return pdf.String()
+	}
+	hexed := zlibBytes(t, fmt.Sprintf("%X>", "BT (Hello) Tj ET"))
+	cr := checkPDFOK(t, writePDF(t, page("[/FlateDecode /ASCIIHexDecode]", hexed)), &spec.PDFAssert{Path: "doc.pdf", Text: &spec.StreamAssert{NotContains: spec.StringList{"Hello"}}})
+	if cr.OK || !strings.Contains(cr.Hint, "/ASCIIHexDecode") {
+		t.Errorf("the text of a partly decoded stream was judged: %+v", cr)
+	}
+
+	flate := zlibBytes(t, "BT (Hello) Tj ET")
+	for _, filter := range []string{"/FlateDecode", "[/FlateDecode]", "[ /FlateDecode ]"} {
+		cr := checkPDFOK(t, writePDF(t, page(filter, flate)), &spec.PDFAssert{Path: "doc.pdf", Text: &spec.StreamAssert{Contains: spec.StringList{"Hello"}}})
+		if !cr.OK {
+			t.Errorf("/Filter %s: a FlateDecode stream was not read: %+v", filter, cr)
+		}
+	}
+}
+
+// TestParsePDF_ContentsArrayIsOneSequence is a regression: each content stream
+// was scanned on its own, so a string operand at the end of one stream of a
+// page's /Contents array and its Tj at the start of the next were never
+// joined, and the text was lost. ISO 32000 §7.8.2 reads the array as one
+// stream. Operands are not carried from one page to the next.
+func TestParsePDF_ContentsArrayIsOneSequence(t *testing.T) {
+	t.Parallel()
+	var pdf bytes.Buffer
+	pdf.WriteString("%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+	pdf.WriteString("2 0 obj\n<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>\nendobj\n")
+	pdf.WriteString("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents [4 0 R 5 0 R] >>\nendobj\n")
+	for _, s := range []struct {
+		num     int
+		content string
+	}{
+		{4, "BT /F1 12 Tf (Hello) "},
+		{5, "Tj (Leak) "},
+		{6, "Tj ET"},
+	} {
+		fmt.Fprintf(&pdf, "%d 0 obj\n<< /Length %d >>\nstream\n%s\nendstream\nendobj\n", s.num, len(s.content), s.content)
+	}
+	pdf.WriteString("7 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 6 0 R >>\nendobj\n")
+	pdf.WriteString("trailer\n<< /Root 1 0 R >>\n%%EOF\n")
+
+	doc := parsePDF(pdf.Bytes())
+	if !strings.Contains(doc.text, "Hello") {
+		t.Errorf("text = %q, want the string shown across the page's content streams", doc.text)
+	}
+	if strings.Contains(doc.text, "Leak") {
+		t.Errorf("text = %q, want no operand carried over to the next page", doc.text)
+	}
+}
+
+// TestParsePDF_IncrementalUpdateInObjectStreamCountsOnePage is a regression:
+// every page object in every object stream was counted, so an incremental
+// update that rewrote the only page into a new object stream left the old
+// definition counted as well and a one-page PDF reported two pages. An object
+// number counts once, as its last definition in the file says.
+func TestParsePDF_IncrementalUpdateInObjectStreamCountsOnePage(t *testing.T) {
+	t.Parallel()
+	objStm := func(num int, obj string) string {
+		index := "3 0 "
+		body := zlibBytes(t, index+obj)
+		return fmt.Sprintf("%d 0 obj\n<< /Type /ObjStm /N 1 /First %d /Length %d /Filter /FlateDecode >>\nstream\n%s\nendstream\nendobj\n", num, len(index), len(body), body)
+	}
+	var pdf bytes.Buffer
+	pdf.WriteString("%PDF-1.5\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+	pdf.WriteString("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n")
+	pdf.WriteString(objStm(10, "<< /Type /Page /Parent 2 0 R >>"))
+	pdf.WriteString("trailer\n<< /Root 1 0 R >>\n%%EOF\n")
+	// The incremental update: object 3 again, rotated, in a new object stream.
+	pdf.WriteString(objStm(11, "<< /Type /Page /Parent 2 0 R /Rotate 90 >>"))
+	pdf.WriteString("trailer\n<< /Root 1 0 R /Prev 9 >>\n%%EOF\n")
+
+	if doc := parsePDF(pdf.Bytes()); doc.pages != 1 {
+		t.Errorf("pages = %d, want 1: both object streams define the same page", doc.pages)
+	}
+}
+
+// TestParsePDF_HeaderTextInsideDictKeepsLength is a regression: the stream's
+// dictionary was cut at the last `N G obj` in the bytes before `stream`, and
+// that could be text inside the dictionary itself, a comment or a literal
+// string. The cut dropped the direct /Length, the payload then ended at drawn
+// text that spells endstream, and the text after it was lost.
+func TestParsePDF_HeaderTextInsideDictKeepsLength(t *testing.T) {
+	t.Parallel()
+	payload := "BT (endstream is drawn here) Tj ET BT (after the trap) Tj ET"
+	for name, extra := range map[string]string{
+		"comment":        "% 9 0 obj\n",
+		"literal string": "/Note (9 0 obj) ",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var pdf bytes.Buffer
+			pdf.WriteString("%PDF-1.4\n1 0 obj\n<< /Type /Page /Contents 2 0 R >>\nendobj\n")
+			fmt.Fprintf(&pdf, "2 0 obj\n<< /Length %d /Example true %s>>\nstream\n", len(payload), extra)
+			pdf.WriteString(payload)
+			pdf.WriteString("\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n")
+
+			doc := parsePDF(pdf.Bytes())
+			for _, want := range []string{"endstream is drawn here", "after the trap"} {
+				if !strings.Contains(doc.text, want) {
+					t.Errorf("text = %q, want it to contain %q", doc.text, want)
+				}
+			}
+		})
+	}
+}
