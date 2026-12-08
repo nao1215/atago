@@ -332,3 +332,32 @@ scenarios:
           exit_code: 0
           stdout:
             not_contains: "snapshot updated"
+
+  # A TAP diagnostic is a YAML document. Captured output can carry U+FFFE,
+  # which YAML forbids, and U+2028, which a YAML 1.1 reader takes as a line
+  # break; both used to reach the block verbatim and break the document.
+  - name: tap diagnostics stay valid YAML for awkward captured output
+    skip:
+      # printf with octal escapes through a POSIX shell.
+      os: windows
+    steps:
+      - fixture:
+          path: odd.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: odd}
+            scenarios:
+              - name: noncharacter
+                steps:
+                  - run: {shell: true, command: "printf 'a\\357\\277\\276b'"}
+                  - assert: {stdout: {equals: x}}
+              - name: line separator
+                steps:
+                  - run: {shell: true, command: "printf 'c\\342\\200\\250d'"}
+                  - assert: {stdout: {equals: x}}
+      - run: {command: "${atago} run --report tap odd.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: ["data: |2", "Actual: a\uFFFDb", 'data: "Step:', 'c\u2028d']
+            not_contains: ["\uFFFE", "\u2028"]
