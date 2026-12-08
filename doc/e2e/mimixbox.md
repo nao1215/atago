@@ -10285,6 +10285,7 @@ Source: `test/e2e/tools/mimixbox/loginutils/runlevel.atago.yaml`
 runlevel
 ```
 #### Then
+- exit code is one of `0`, `1`
 - stdout line `1` matches `/.+/`
 
 ## mimixbox start-stop-daemon

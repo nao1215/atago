@@ -711,7 +711,7 @@ Tags: `slow` (1)
   - [a run without warnings prints no count](#scenario-a-run-without-warnings-prints-no-count)
   - [under gha a warning is the annotation alone and the count a notice](#scenario-under-gha-a-warning-is-the-annotation-alone-and-the-count-a-notice)
   - [under tap a warning is the stderr line alone](#scenario-under-tap-a-warning-is-the-stderr-line-alone)
-  - [a failure names the earlier step that exited non-zero unchecked](#scenario-a-failure-names-the-earlier-step-that-exited-non-zero-unchecked)
+  - [an unchecked non-zero exit fails at the step that exited](#scenario-an-unchecked-non-zero-exit-fails-at-the-step-that-exited)
   - [an exit the spec checks gets no earlier-step note](#scenario-an-exit-the-spec-checks-gets-no-earlier-step-note)
   - [a JSON path that selects nothing shows the document](#scenario-a-json-path-that-selects-nothing-shows-the-document)
   - [the summary counts failed checks when they outnumber failed scenarios](#scenario-the-summary-counts-failed-checks-when-they-outnumber-failed-scenarios)
@@ -10391,6 +10391,7 @@ scenarios:
 ${atago} run inner.atago.yaml
 ```
 #### Then
+- exit code is `4`
 - stdout contains `run.stdin.file "data.txt": no such file; run.stdin.file resolves a relative path against the scenario workdir, so atago tried`, `assert.file.equals_file "data.txt": no such file`
 - stdout contains `To use a file that sits beside the spec, copy it into the workdir first: fixture: {path: data.txt, from: data.txt}.` exactly 2 times
 
@@ -10441,6 +10442,7 @@ ${atago} run mock.atago.yaml
 ```
 #### Then
 - after `${atago} run http.atago.yaml`:
+  - exit code is `4`
   - stdout contains `http.body_file "beside.txt": no such file; http.body_file resolves a relative path against the scenario workdir`
 - after `${atago} run mock.atago.yaml`:
   - exit code is `0`
@@ -16317,7 +16319,7 @@ ${atago} run --report tap old.atago.yaml
 - stdout does not contain `ATG2109`
 - stderr contains `old.atago.yaml:6:19: warning: ATG2109` exactly 1 time
 
-### Scenario: a failure names the earlier step that exited non-zero unchecked
+### Scenario: an unchecked non-zero exit fails at the step that exited
 #### Given
 - Fixture file `build.atago.yaml` is created.
 
@@ -16341,12 +16343,10 @@ ${atago} run --report junit build.atago.yaml
 #### Then
 - after `${atago} run build.atago.yaml`:
   - exit code is `1`
-  - stdout contains `"Earlier step:\n  step 0 (run) exited with code 3, and no exit_code assertion checks it\n"`
-  - stdout contains `ATG3201: cannot access "missing.atago.yaml"`
-  - stdout contains `Run with --verbose to see the output of every step.`
+  - stdout contains `run exits 0`, `exit code 3`, `ATG3201: cannot access "missing.atago.yaml"`, does not contain `Earlier step`
 - after `${atago} run --report junit build.atago.yaml`:
   - exit code is `1`
-  - stdout contains `step 0 (run) exited with code 3`
+  - stdout contains `run exits 0`
 
 ### Scenario: an exit the spec checks gets no earlier-step note
 #### Given
@@ -16448,6 +16448,7 @@ scenarios:
 ${atago} run --report json quiet.atago.yaml
 ```
 #### Then
+- exit code is `1`
 - stdout does not contain `scenarios done`
 - stderr matches `/atago: 0/1 scenarios done, running: waits quietly, 3[01]s elapsed\n/` exactly 1 time
 

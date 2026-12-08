@@ -91,11 +91,12 @@ scenarios:
             contains: 'old.atago.yaml:6:19: warning: ATG2109'
             count: 1
 
-  - name: a failure names the earlier step that exited non-zero unchecked
+  - name: an unchecked non-zero exit fails at the step that exited
     steps:
-      # Step 0 runs atago on a spec that does not exist: exit 3, nothing
-      # checks it. Step 1 succeeds and step 2's assertion fails, so the
-      # failure is explained by step 0, not by the assertion.
+      # Step 0 runs atago on a spec that does not exist: exit 3, and no assert
+      # states its exit code. A run step like that has to exit 0, so the
+      # failure is reported on step 0 itself, with the tail of its stderr,
+      # rather than as a note on a later assertion.
       - fixture:
           path: build.atago.yaml
           content: |
@@ -111,20 +112,16 @@ scenarios:
       - assert:
           exit_code: 1
           stdout:
-            contains: |
-              Earlier step:
-                step 0 (run) exited with code 3, and no exit_code assertion checks it
-      - assert:
-          stdout:
-            contains: 'ATG3201: cannot access "missing.atago.yaml"'
-      - assert:
-          stdout:
-            contains: 'Run with --verbose to see the output of every step.'
+            contains:
+              - "run exits 0"
+              - "exit code 3"
+              - 'ATG3201: cannot access "missing.atago.yaml"'
+            not_contains: "Earlier step"
       # The machine formats carry it in their failure text.
       - run: {command: "${atago} run --report junit build.atago.yaml"}
       - assert:
           exit_code: 1
-          stdout: {contains: "step 0 (run) exited with code 3"}
+          stdout: {contains: "run exits 0"}
 
   - name: an exit the spec checks gets no earlier-step note
     steps:
@@ -212,6 +209,7 @@ scenarios:
           command: "${atago} run --report json quiet.atago.yaml"
           timeout: 120s
       - assert:
+          exit_code: 1
           stderr:
             matches: 'atago: 0/1 scenarios done, running: waits quietly, 3[01]s elapsed\n'
             count: 1
