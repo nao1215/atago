@@ -44,7 +44,9 @@ func setTerminalSize(master *os.File, rows, cols uint16) error {
 // terminalEchoMode asks the terminal whether its line discipline echoes typed
 // input right now. tty is the slave side, whose attributes are the ones the
 // program sets and the line discipline obeys; atago keeps its own handle on it
-// until the child is reaped, which covers every send. A terminal that will not
+// until the child is reaped, which covers every send. On FreeBSD, where atago
+// holds no slave handle (see session_terminal_freebsd.go), tty is the master,
+// which reports the same attributes there. A terminal that will not
 // answer is echoModeUnknown rather than a failed step: the driver still has
 // its older, timing-based way to tell.
 func terminalEchoMode(tty *os.File) echoMode {

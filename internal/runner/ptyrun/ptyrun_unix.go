@@ -65,18 +65,28 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 	if p.Cols > 0 && p.Cols < 1<<16 {
 		cols = uint16(p.Cols)
 	}
-	master, tty, err := OpenTerminal(rows, cols)
+	master, tty, err := OpenSessionTerminal(rows, cols)
 	if err != nil {
 		return nil, nil, diag.CommandNotStarted.Errorf("pty: start %q: %w", p.Command, err)
 	}
 	// releaseTTY drops atago's own slave handle. It is deferred as a backstop and
-	// called explicitly at the points below, so it has to tolerate both.
+	// called explicitly at the points below, so it has to tolerate both. On
+	// FreeBSD there is no such handle (tty is nil): the program opens the slave
+	// itself (see StartChild).
 	var ttyOnce sync.Once
-	releaseTTY := func() { ttyOnce.Do(func() { _ = tty.Close() }) }
+	releaseTTY := func() {
+		ttyOnce.Do(func() {
+			if tty != nil {
+				_ = tty.Close()
+			}
+		})
+	}
 	defer releaseTTY()
-	cmd.Stdin = tty
-	cmd.Stdout = tty
-	cmd.Stderr = tty
+	if tty != nil {
+		cmd.Stdin = tty
+		cmd.Stdout = tty
+		cmd.Stderr = tty
+	}
 
 	// Start draining before the child starts, so the reader is in place for a
 	// command that prints and exits at once. startTranscriptDrain does not return
@@ -84,7 +94,7 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 	// — one statement short of a promise that the read is posted, but as close as
 	// user space gets.
 	term := startTranscriptDrain(master, p)
-	if err := cmd.Start(); err != nil {
+	if err := StartChild(cmd, master); err != nil {
 		// Nothing was started, so nothing can be waiting to be read: drop the
 		// slave handle now, or the master read has no reason to end and waiting
 		// for the drain would hang instead of surfacing the start failure.
@@ -100,6 +110,10 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 	// the kernel returns EOF with no bytes, so no amount of draining earlier can
 	// win that race. Keeping one handle here means the last close happens after
 	// atago has read, on a schedule atago controls.
+	//
+	// FreeBSD needs the opposite (see session_terminal_freebsd.go): there a
+	// handle still open when the session leader exits makes the kernel revoke
+	// the terminal and throw its unread output away, so atago holds none.
 
 	// Reap exactly once, from one place: probing a zombie with signal 0 keeps
 	// succeeding, so liveness must come from Wait itself. The buffered channel
@@ -135,6 +149,13 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 		exitCh <- code
 	}()
 
+	// The echo state is read from atago's slave handle. Where atago holds none
+	// (FreeBSD), the master answers instead: a FreeBSD pty master reports its
+	// terminal's attributes too.
+	echoSource := tty
+	if tty == nil {
+		echoSource = master
+	}
 	proc := ptyProcess{
 		peakRSS: func() int64 { return runner.PeakRSS(cmd.ProcessState) },
 		rw:      master,
@@ -154,7 +175,7 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 			}
 			return setTerminalSize(master, uint16(rows), uint16(cols))
 		},
-		echoMode: func() echoMode { return terminalEchoMode(tty) },
+		echoMode: func() echoMode { return terminalEchoMode(echoSource) },
 		dir:      cmd.Dir,
 		env:      env,
 	}
