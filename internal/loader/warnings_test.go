@@ -49,3 +49,25 @@ func TestLoad_KeyWarnings(t *testing.T) {
 		}
 	}
 }
+
+// TestLoad_KeyWarningsSkipPayloads: a JSON body is data the step sends, so a key
+// in it that happens to spell assert:, until:, or file: is not an assertion,
+// and advice to rename it would change what the request sends.
+func TestLoad_KeyWarningsSkipPayloads(t *testing.T) {
+	t.Parallel()
+	http := "version: \"1\"\nsuite: {name: x}\nrunners:\n  api: {type: http, base_url: \"http://127.0.0.1:1\"}\nscenarios:\n  - name: a\n    steps:\n"
+	for _, tc := range []struct{ name, step string }{
+		{"assert in a json body", "      - http: {runner: api, method: POST, path: /, json: {assert: {file: {path: a, equals: x}}}}\n"},
+		{"until in a json body", "      - http: {runner: api, method: POST, path: /, json: {retry: {until: {file: {equals: x}}}}}\n"},
+		{"weak matcher in a json body", "      - http: {runner: api, method: POST, path: /, json: {assert: {rows: {line: 1}}}}\n"},
+		{"assert in an expected json value", "      - http: {runner: api, method: GET, path: /}\n      - assert: {body: {json: {path: $, equals: {assert: {file: {equals: x}}}}}}\n"},
+	} {
+		s, err := LoadBytes("t.atago.yaml", []byte(http+tc.step))
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if len(s.Deprecations) != 0 {
+			t.Errorf("%s: payload read as an assertion: %+v", tc.name, s.Deprecations)
+		}
+	}
+}

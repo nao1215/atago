@@ -45,10 +45,21 @@ var weakJSONMatchers = map[string]func(key string, t jsonTarget) string{
 // keyWarnings finds what the spec writes that still runs but deserves a
 // warning: a key whose meaning moves at v1.0.0 (ATG2109), and a matcher that
 // cannot say much about a JSON-only target (ATG2110). The decoded spec has no
-// positions, so this reads the document.
+// positions, so this reads the document — but only where the schema puts an
+// assertion: a step's assert: and a run or http retry's until:. A request body,
+// a mock response, or an expected JSON value is data, and a key in it that
+// spells assert: or file: is not one.
 func keyWarnings(path string, doc *yaml.Node) []spec.DeprecatedUse {
 	w := &warner{path: path, seen: map[*yaml.Node]bool{}}
-	w.walk(doc, "")
+	suite := doc.Get("suite")
+	w.steps(suite.Get("setup"))
+	w.steps(suite.Get("teardown"))
+	if scenarios := doc.Get("scenarios"); scenarios != nil {
+		for _, sc := range scenarios.Items {
+			w.steps(sc.Get("steps"))
+			w.steps(sc.Get("teardown"))
+		}
+	}
 	return w.out
 }
 
@@ -68,31 +79,29 @@ func (w *warner) warn(code diag.Code, k *yaml.Node, note string) {
 	w.out = append(w.out, spec.DeprecatedUse{Code: code, File: w.path, Line: k.Line, Col: k.Col, Note: note})
 }
 
-// walk visits n, whose own key is parent.
-func (w *warner) walk(n *yaml.Node, parent string) {
-	if n == nil {
+// steps visits the assertion blocks of every step in a step list.
+func (w *warner) steps(list *yaml.Node) {
+	if list == nil {
 		return
 	}
-	for _, item := range n.Items {
-		w.walk(item, parent)
+	for _, step := range list.Items {
+		w.assertion(step.Get("assert"))
+		w.assertion(step.Get("run").Get("retry").Get("until"))
+		w.assertion(step.Get("http").Get("retry").Get("until"))
 	}
-	for _, p := range n.Pairs {
-		if p.Key == nil || p.Value == nil {
-			continue
-		}
-		key := p.Key.Value
-		if p.Value.Kind == yaml.MappingNode {
-			// Only an assertion's blocks: a store's file: reads no matcher.
-			if parent == "assert" || parent == "until" {
-				w.meanings(key, p.Value)
-			}
-			// assert: and a retry's until: are assertion blocks.
-			if key == "assert" || (key == "until" && parent == "retry") {
-				w.weakMatchers(p.Value)
-			}
-		}
-		w.walk(p.Value, key)
+}
+
+// assertion warns about the keys of one assertion block.
+func (w *warner) assertion(block *yaml.Node) {
+	if block == nil || block.Kind != yaml.MappingNode {
+		return
 	}
+	for _, p := range block.Pairs {
+		if p.Key != nil && p.Value != nil && p.Value.Kind == yaml.MappingNode {
+			w.meanings(p.Key.Value, p.Value)
+		}
+	}
+	w.weakMatchers(block)
 }
 
 // meanings warns about a key whose meaning moves, in the block written under
