@@ -2,6 +2,7 @@ package mock
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -24,12 +25,25 @@ type observedBody struct {
 	index  int
 }
 
+// bodyNotDrained is the BodyIncomplete reason a proxied request starts with:
+// the body is recorded as the upstream reads it, so it is complete only once
+// the read reaches the end.
+const bodyNotDrained = "the upstream did not read the whole body, so only the part it read was recorded"
+
 func (b *observedBody) Read(p []byte) (int, error) {
 	n, err := b.ReadCloser.Read(p)
 	b.server.mu.Lock()
 	rec := &b.server.records[b.index]
 	keep := min(n, maxRecordedBody-len(rec.Body))
 	rec.Body = append(rec.Body, p[:keep]...)
+	switch {
+	case keep < n:
+		rec.BodyIncomplete = bodyCapped
+	case err != nil && !errors.Is(err, io.EOF) && rec.BodyIncomplete != bodyCapped:
+		rec.BodyIncomplete = fmt.Sprintf("reading the body failed after %d bytes: %v", len(rec.Body), err)
+	case errors.Is(err, io.EOF) && rec.BodyIncomplete == bodyNotDrained:
+		rec.BodyIncomplete = ""
+	}
 	b.server.mu.Unlock()
 	return n, err
 }
@@ -107,7 +121,11 @@ func (s *Server) proxyStatus(r *http.Request, status int) {
 func (s *Server) serveProxy(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	index := len(s.records)
-	s.records = append(s.records, Record{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: r.Header.Clone()})
+	rec := Record{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: r.Header.Clone()}
+	if r.Body != nil && r.Body != http.NoBody && r.ContentLength != 0 {
+		rec.BodyIncomplete = bodyNotDrained
+	}
+	s.records = append(s.records, rec)
 	proxy := s.proxy
 	s.mu.Unlock()
 	r = r.WithContext(context.WithValue(r.Context(), observationKey{}, index))

@@ -3747,7 +3747,7 @@ A `mock_servers` entry with `upstream` forwards every request to that HTTP or HT
 
 Method, escaped path, raw query, Host, end-to-end headers, and body are forwarded without application-level rewriting, and upstream status, end-to-end headers, body, and trailers are passed back; HTTP hop-by-hop headers and wire framing are handled by Go's reverse proxy, redirects are returned rather than followed, and automatic response decompression and environment-configured HTTP proxies are disabled.
 
-Request and response bodies stream through the proxy, including flushed responses; observation retains at most the first 8 MiB of each request body, matching the existing mock recording limit, without truncating the forwarded body, and request counts include all observed requests in arrival order.
+Request and response bodies stream through the proxy, including flushed responses; observation retains at most the first 8 MiB of each request body, matching the existing mock recording limit, without truncating the forwarded body, and request counts include all observed requests in arrival order. A request whose body was not recorded whole (over the limit, a failed read, or a body the upstream did not read to the end) fails a `body` matcher or a `where.body` filter that would have to judge it, rather than judging the recorded prefix as the request.
 
 `count`, `min_count`, `max_count`, `where`, `header`, `query`, and `body` retain their existing semantics: `where` filters recorded requests, counts apply to that selection, and the other matchers inspect its last request; a forwarding failure produces and records HTTP 502, while a request received before deferred upstream activation produces and records HTTP 503.
 

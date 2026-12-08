@@ -261,6 +261,41 @@ scenarios:
           stdout:
             contains: "the where filter cannot be evaluated"
 
+  # atago keeps the first 8 MiB of a request body. A marker past the cut is not
+  # in the recording, so a body check on it must not pass as if the recording
+  # were the whole request.
+  - name: a body check on a body larger than the capture limit fails
+    skip:
+      # head, tr, and printf through a POSIX shell.
+      os: windows
+    steps:
+      - fixture:
+          path: big.atago.yaml
+          content: |
+            version: "1"
+            suite: {name: big}
+            runners:
+              api: {type: http, base_url: "${api.url}"}
+            scenarios:
+              - name: marker past 8 MiB
+                mock_servers:
+                  - name: api
+                    routes:
+                      - { method: POST, path: /upload, status: 204 }
+                steps:
+                  - run: {shell: true, command: "head -c 8388608 /dev/zero | tr '\\0' a > big.txt && printf FORBIDDEN >> big.txt"}
+                  - http: { runner: api, method: POST, path: /upload, body_file: big.txt }
+                  - assert:
+                      mock:
+                        name: api
+                        path: /upload
+                        body: { not_contains: FORBIDDEN }
+      - run: {command: "${atago} run big.atago.yaml"}
+      - assert:
+          exit_code: 1
+          stdout:
+            contains: "larger than the 8 MiB atago keeps of a request body"
+
   - name: a failing where count marks the requests that matched
     steps:
       - fixture:

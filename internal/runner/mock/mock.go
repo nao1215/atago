@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -39,6 +40,27 @@ type Record struct {
 	// Status is the response status the mock answered with (404 for an
 	// unmatched request — recorded so asserts can catch typo'd paths).
 	Status int
+	// BodyIncomplete says why Body is not the whole request body — the
+	// capture limit cut it, reading it failed, or the proxy upstream did not
+	// read it to the end — or is "" when Body is all of it. An assertion
+	// that reads the body must not judge a prefix as if it were the request.
+	BodyIncomplete string
+}
+
+// bodyCapped is the BodyIncomplete reason for a body longer than the limit.
+const bodyCapped = "the body is larger than the 8 MiB atago keeps of a request body, so only its first 8 MiB were recorded"
+
+// readRecordedBody reads up to maxRecordedBody bytes of a request body and
+// says whether that was all of it.
+func readRecordedBody(r io.Reader) ([]byte, string) {
+	body, err := io.ReadAll(io.LimitReader(r, maxRecordedBody+1))
+	if err != nil {
+		return body, "reading the body failed after " + strconv.Itoa(len(body)) + " bytes: " + err.Error()
+	}
+	if len(body) > maxRecordedBody {
+		return body[:maxRecordedBody], bodyCapped
+	}
+	return body, ""
 }
 
 // Server is a running mock server.
@@ -153,7 +175,11 @@ func (s *Server) Records() []Record {
 func (s *Server) RequestLog() string {
 	var b strings.Builder
 	for i, r := range s.Records() {
-		fmt.Fprintf(&b, "%d: %s %s -> %d (%d body bytes)\n", i+1, r.Method, r.Path, r.Status, len(r.Body))
+		incomplete := ""
+		if r.BodyIncomplete != "" {
+			incomplete = ", incomplete: " + r.BodyIncomplete
+		}
+		fmt.Fprintf(&b, "%d: %s %s -> %d (%d body bytes%s)\n", i+1, r.Method, r.Path, r.Status, len(r.Body), incomplete)
 	}
 	return b.String()
 }
@@ -166,8 +192,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.serveProxy(w, r)
 		return
 	}
-	body, _ := io.ReadAll(io.LimitReader(r.Body, maxRecordedBody))
-	rec := Record{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: r.Header.Clone(), Body: body}
+	body, incomplete := readRecordedBody(r.Body)
+	rec := Record{Method: r.Method, Path: r.URL.Path, Query: r.URL.Query(), Header: r.Header.Clone(), Body: body, BodyIncomplete: incomplete}
 
 	route := s.match(r.Method, r.URL.Path)
 	if route == nil {

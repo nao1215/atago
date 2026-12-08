@@ -43,6 +43,11 @@ func checkMock(m *spec.MockAssert, env Env) *CheckResult {
 		if m.Method != "" && !strings.EqualFold(r.Method, m.Method) {
 			continue
 		}
+		// A body filter over a partial capture cannot say whether the request
+		// matches: the part it would match on may be the part not recorded.
+		if m.Where != nil && m.Where.Body != nil && r.BodyIncomplete != "" {
+			return incompleteBodyCheck(desc, fmt.Sprintf("request %d", i+1), r, "the where body filter cannot decide whether it matches")
+		}
 		if m.Where != nil && !mockWhereHolds(m.Where, r, env) {
 			continue
 		}
@@ -203,11 +208,27 @@ func checkMockRequestMatchers(m *spec.MockAssert, desc string, matched []mock.Re
 		}
 	}
 	if m.Body != nil {
+		if last.BodyIncomplete != "" {
+			return incompleteBodyCheck(desc, "the last matching request", last, "the body matchers cannot judge it")
+		}
 		if cr := checkStream("mock request body", m.Body, last.Body, true, env); !cr.OK {
 			return cr
 		}
 	}
 	return nil
+}
+
+// incompleteBodyCheck fails a body check on a request whose body was not
+// recorded whole. Judging the prefix would pass not_contains and equals-style
+// checks on bytes the request never ended with, and exclude it from a where
+// filter it matches.
+func incompleteBodyCheck(desc, which string, r mock.Record, consequence string) *CheckResult {
+	return &CheckResult{
+		Desc:     desc,
+		Expected: "the complete request body",
+		Actual:   fmt.Sprintf("%s %s with %d recorded body bytes", r.Method, r.Path, len(r.Body)),
+		Hint:     fmt.Sprintf("%s: %s; %s", which, r.BodyIncomplete, consequence),
+	}
 }
 
 // mockFilterLabel names the path/method filter, and which `where` matchers
