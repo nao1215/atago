@@ -259,8 +259,9 @@ scenarios:
 // TestEngine_ServiceCrashMidScenarioFails crashes the service while the step
 // runs, and the step does not end before the crash was reaped. The service
 // used to crash on a 0.2s timer while the step slept 1s; on a loaded runner
-// the crash could land after the step had ended, outside any step, and the
-// scenario rightly passed. Here the step starts the crash and then waits
+// the crash could land after the step had ended, and this test is about the
+// check under a step (TestEngine_ServiceCrashAfterLastStepFails covers the
+// one after the last step). Here the step starts the crash and then waits
 // until the service's pid is gone: `kill -0` succeeds on a zombie, so the pid
 // disappears only once atago's Wait reaped it, and the grace after that
 // covers the goroutine that publishes the exit.
@@ -719,4 +720,73 @@ func shellCommand(format string, paths ...string) string {
 		args[i] = shellQuote(p)
 	}
 	return strconv.Quote(fmt.Sprintf(format, args...))
+}
+
+// TestEngine_ServiceCrashAfterLastStepFails: the last step sets off the crash
+// and ends before it is reaped, so no step is left to notice it. The scenario
+// used to pass. It now fails: the services are checked once more when the
+// steps and teardown are done, before atago stops them. The teardown step
+// waits until the crash was reaped, so the check cannot race it.
+func TestEngine_ServiceCrashAfterLastStepFails(t *testing.T) {
+	t.Parallel()
+	res := runSpec(t, `
+version: "1"
+suite:
+  name: s
+scenarios:
+  - name: the service crashes after the last step
+    services:
+      - name: server
+        shell: true
+        command: "echo $$ > server.pid; echo booted; while [ ! -e crash ]; do sleep 0.02; done; kill -SEGV $$"
+        ready: {log: booted}
+    steps:
+      - run: {command: touch crash}
+    teardown:
+      - run:
+          shell: true
+          command: "while kill -0 $(cat server.pid) 2>/dev/null; do sleep 0.02; done; sleep 0.2"
+`)
+	sc := &res.Scenarios[0]
+	if res.Status != StatusFailed {
+		t.Fatalf("status = %s, want failed: %s", res.Status, failureText(sc))
+	}
+	if msg := failureText(sc); !strings.Contains(msg, `service "server"`) || !strings.Contains(msg, "SIGSEGV") {
+		t.Errorf("failure = %q, want it to name the service and SIGSEGV", msg)
+	}
+}
+
+// TestEngine_SuiteServiceCrashAfterLastStepFails: a suite service is judged
+// the same way, by the scenario that is still running when it crashes.
+func TestEngine_SuiteServiceCrashAfterLastStepFails(t *testing.T) {
+	t.Parallel()
+	s, err := loader.LoadBytes("t.atago.yaml", []byte(`
+version: "1"
+suite:
+  name: s
+  setup:
+    - service:
+        name: api
+        shell: true
+        command: "echo $$ > ${suitedir}/api.pid; echo booted; while [ ! -e ${suitedir}/crash ]; do sleep 0.02; done; exit 3"
+        ready: {log: booted}
+scenarios:
+  - name: only
+    steps:
+      - run: {command: "touch ${suitedir}/crash"}
+    teardown:
+      - run:
+          shell: true
+          command: "while kill -0 $(cat ${suitedir}/api.pid) 2>/dev/null; do sleep 0.02; done; sleep 0.2"
+`))
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	res := New().Run(context.Background(), s, "t.atago.yaml")
+	if res.Status != StatusFailed {
+		t.Fatalf("status = %s, want failed: %s", res.Status, failureText(&res.Scenarios[0]))
+	}
+	if msg := failureText(&res.Scenarios[0]); !strings.Contains(msg, `suite service "api"`) || !strings.Contains(msg, "exit code 3") {
+		t.Errorf("failure = %q, want it to name the suite service and its exit", msg)
+	}
 }

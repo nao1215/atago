@@ -13,6 +13,7 @@ import (
 	"github.com/nao1215/atago/internal/fsdelta"
 	"github.com/nao1215/atago/internal/runner"
 	"github.com/nao1215/atago/internal/runner/procgroup"
+	servicerunner "github.com/nao1215/atago/internal/runner/service"
 	sshrunner "github.com/nao1215/atago/internal/runner/ssh"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
@@ -501,6 +502,35 @@ func (x *scenarioRun) runTeardown(ctx context.Context) {
 			}
 			sr.ErrMsg = x.masker.Mask(sr.ErrMsg)
 			x.out.Teardown = append(x.out.Teardown, sr)
+		}
+	}
+}
+
+// checkServicesAfterSteps judges the services once more when the steps and
+// the teardown are done, before atago stops them. Each step is followed by
+// this check, but a crash the last step sets off is usually reaped after that
+// step ended, with no step left to notice it, and the scenario passed. It
+// runs after the teardown so a crash still being reaped while the teardown
+// ran is seen too; a teardown that ends a service on purpose does so with a
+// signal step, which judges the exit itself. The failure is reported on the
+// last step that ran, the way a crash during the steps is reported on the
+// step it happened under. A suite service is checked as well: the scenario
+// still running when it crashed is the one that notices.
+func (x *scenarioRun) checkServicesAfterSteps() {
+	if len(x.out.Steps) == 0 {
+		return
+	}
+	last := &x.out.Steps[len(x.out.Steps)-1]
+	for _, c := range []struct {
+		kind     string
+		services []*servicerunner.Proc
+	}{{scenarioServiceKind, x.services}, {suiteServiceKind, x.rc.suiteServices}} {
+		if ck := serviceExitCheck(c.kind, c.services); ck != nil {
+			ck.Hint = "the service ended after the last step, before atago stopped it; its captured output (--artifacts-dir) usually shows why. A teardown that ends it on purpose does so with a signal step, which judges the exit itself"
+			if c.kind == suiteServiceKind {
+				ck.Hint = "a service started by suite.setup ended after this scenario's last step, before atago stopped it. It is reported once, by the first scenario to notice"
+			}
+			x.out.Status = worseStatus(x.out.Status, x.fail(last, last.Index, ck))
 		}
 	}
 }
