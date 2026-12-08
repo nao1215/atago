@@ -1285,7 +1285,7 @@ ${atago} run inner.atago.yaml
 _only when `sqly --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `user.csv` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `user.csv`:_
@@ -4715,7 +4715,7 @@ Source: `test/e2e/tools/sqly/sandbox_home.atago.yaml`
 _only when `sqly --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `user.csv` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `user.csv`:_
@@ -4740,8 +4740,8 @@ sqly --sql "SELECT identifier FROM user WHERE user_name = 'booker12'" user.csv
 _only when `sqly --version` succeeds · skipped on Windows_
 #### Given
 - Fixture file `user.csv` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `user.csv`:_

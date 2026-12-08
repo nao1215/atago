@@ -38,7 +38,7 @@ Source: `test/e2e/thirdparty/kustomize/changes.atago.yaml`
 ### Scenario: create writes exactly the kustomization file
 _only when `kustomize version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -52,7 +52,7 @@ kustomize create
 ### Scenario: edit set namespace modifies only the kustomization file
 _only when `kustomize version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -70,7 +70,7 @@ kustomize edit set namespace staging
 ### Scenario: edit set image records the image override in the file
 _only when `kustomize version` succeeds_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -89,7 +89,7 @@ kustomize edit set image nginx=nginx:3.0
 _only when `kustomize version` succeeds_
 #### Given
 - Fixture file `kustomization.yaml` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `kustomization.yaml`:_

@@ -143,6 +143,15 @@ func Start(ctx context.Context, svc *spec.Service, workdir string) (*Proc, strin
 		return nil, "", fmt.Errorf("service %q: %w", svc.Name, err)
 	}
 
+	// The same isolated home a run step's sandbox_home gives, in the directory
+	// the service runs from: the scenario workdir, or the suite directory for a
+	// suite service.
+	var sandbox map[string]string
+	if svc.SandboxHomeEnabled() {
+		if sandbox, err = cmd.EnsureSandboxHome(workdir); err != nil {
+			return nil, "", fmt.Errorf("service %q: %w", svc.Name, err)
+		}
+	}
 	maxLog := svc.MaxLogBytes
 	if maxLog <= 0 {
 		maxLog = defaultMaxLogBytes
@@ -155,7 +164,7 @@ func Start(ctx context.Context, svc *spec.Service, workdir string) (*Proc, strin
 		cmd.ConfigureShell(pc.cmd, svc.Command)
 	}
 	pc.cmd.Dir = cmd.ResolveDir(workdir, svc.Cwd)
-	pc.cmd.Env = cmd.BuildEnv(svc.Env, svc.ClearEnvEnabled(), svc.PassEnv, nil)
+	pc.cmd.Env = cmd.BuildEnv(svc.Env, svc.ClearEnvEnabled(), svc.PassEnv, sandbox)
 	cmd.UseEnvPath(pc.cmd)
 	// The output goes through a pipe atago copies from itself rather than
 	// one exec copies in Wait. Wait would then return only once every holder

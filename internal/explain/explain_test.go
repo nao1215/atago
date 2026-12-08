@@ -1285,3 +1285,14 @@ func TestDescribeTarget_CoversEveryAssertTarget(t *testing.T) {
 		}
 	}
 }
+
+// TestDescribeService_SandboxHome: a service that runs with an isolated home
+// says so, as a run or pty step does.
+func TestDescribeService_SandboxHome(t *testing.T) {
+	t.Parallel()
+	on := true
+	got := describeService(&spec.Service{Name: "api", Command: "serve", SandboxHome: &on})
+	if !strings.Contains(got, "[isolated home]") {
+		t.Errorf("describeService = %q, want the isolated home named", got)
+	}
+}

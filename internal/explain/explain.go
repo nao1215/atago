@@ -388,6 +388,9 @@ func describeService(svc *spec.Service) string {
 		}
 		desc += note + "]"
 	}
+	if svc.SandboxHomeEnabled() {
+		desc += "  [isolated home]"
+	}
 	if svc.Ready == nil {
 		return desc
 	}

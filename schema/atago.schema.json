@@ -202,7 +202,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Default runner name for every run step."
+              "description": "Default runner name for every run step. A step that writes `runner: \"\"` runs locally instead."
             },
             "shell": {
               "type": "boolean",
@@ -214,7 +214,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Default working directory for every run step. Precedence: step > runner > defaults.run."
+              "description": "Default working directory for every run step. Precedence: step > runner > defaults.run. A step that writes `cwd: \"\"` runs in the scenario workdir."
             },
             "timeout": {
               "type": "string",
@@ -249,7 +249,7 @@
             },
             "sandbox_home": {
               "type": "boolean",
-              "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). Precedence: step env > sandbox > pass_env > host; composes with clear_env."
+              "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). On Linux, macOS and the BSDs XDG_RUNTIME_DIR points at its own ${workdir}/.atago-runtime (mode 0700) and the inherited DBUS_SESSION_BUS_ADDRESS is not passed on (a D-Bus client can still find the bus through the X11 display or launchd). An env the spec writes can still set it, and the loader warns (ATG2111) where one does unless the value mentions ${workdir}. DISPLAY and WAYLAND_DISPLAY are kept; setting them to \"\" in env gives them empty values. Precedence: step env > sandbox > pass_env > host; composes with clear_env."
             }
           }
         },
@@ -294,7 +294,7 @@
                 "number",
                 "boolean"
               ],
-              "description": "Default working directory for every service."
+              "description": "Default working directory for every service. A service that writes `cwd: \"\"` runs in the scenario workdir."
             },
             "env": {
               "type": "object",
@@ -322,6 +322,10 @@
                 "minLength": 1
               },
               "description": "Host variables copied into the cleared environment (#16). Requires clear_env: true; unset host variables are skipped."
+            },
+            "sandbox_home": {
+              "type": "boolean",
+              "description": "Give the service the same isolated home a run step's sandbox_home does, in the directory it runs from (the scenario workdir, or the suite directory for a suite service)."
             },
             "ready": {
               "type": "object",
@@ -966,6 +970,10 @@
             "minLength": 1
           },
           "description": "Host variables copied into the cleared environment (#16). Requires clear_env: true; unset host variables are skipped."
+        },
+        "sandbox_home": {
+          "type": "boolean",
+          "description": "Give the service the same isolated home a run step's sandbox_home does, in the directory it runs from (the scenario workdir, or the suite directory for a suite service)."
         },
         "ready": {
           "type": "object",
@@ -1660,7 +1668,7 @@
         },
         "sandbox_home": {
           "type": "boolean",
-          "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). Precedence: step env > sandbox > pass_env > host; composes with clear_env."
+          "description": "Point the child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). On Linux, macOS and the BSDs XDG_RUNTIME_DIR points at its own ${workdir}/.atago-runtime (mode 0700) and the inherited DBUS_SESSION_BUS_ADDRESS is not passed on (a D-Bus client can still find the bus through the X11 display or launchd). An env the spec writes can still set it, and the loader warns (ATG2111) where one does unless the value mentions ${workdir}. DISPLAY and WAYLAND_DISPLAY are kept; setting them to \"\" in env gives them empty values. Precedence: step env > sandbox > pass_env > host; composes with clear_env."
         },
         "stdin": {
           "description": "Standard input for the command (#18): a plain string (inline text), {file: path} (workdir-relative, path-confined), or {base64: data} for binary bytes.",
@@ -1866,7 +1874,7 @@
         },
         "sandbox_home": {
           "type": "boolean",
-          "description": "Point the pty child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71)."
+          "description": "Point the pty child's home and per-OS config/cache/data/state dirs at ${workdir}/.atago-home so a CLI touching ~/.config, ~/.cache, or %APPDATA% runs hermetically (#71). XDG_RUNTIME_DIR and the session bus are handled as on a run step."
         },
         "graphics": {
           "type": [

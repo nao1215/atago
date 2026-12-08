@@ -13,6 +13,7 @@ import (
 	"github.com/nao1215/atago/internal/fsdelta"
 	"github.com/nao1215/atago/internal/runner"
 	"github.com/nao1215/atago/internal/runner/procgroup"
+	servicerunner "github.com/nao1215/atago/internal/runner/service"
 	sshrunner "github.com/nao1215/atago/internal/runner/ssh"
 	"github.com/nao1215/atago/internal/security"
 	"github.com/nao1215/atago/internal/spec"
@@ -505,6 +506,35 @@ func (x *scenarioRun) runTeardown(ctx context.Context) {
 	}
 }
 
+// checkServicesAfterSteps judges the services once more when the steps and
+// the teardown are done, before atago stops them. Each step is followed by
+// this check, but a crash the last step sets off is usually reaped after that
+// step ended, with no step left to notice it, and the scenario passed. It
+// runs after the teardown so a crash still being reaped while the teardown
+// ran is seen too; a teardown that ends a service on purpose does so with a
+// signal step, which judges the exit itself. The failure is reported on the
+// last step that ran, the way a crash during the steps is reported on the
+// step it happened under. A suite service is checked as well: the scenario
+// still running when it crashed is the one that notices.
+func (x *scenarioRun) checkServicesAfterSteps() {
+	if len(x.out.Steps) == 0 {
+		return
+	}
+	last := &x.out.Steps[len(x.out.Steps)-1]
+	for _, c := range []struct {
+		kind     string
+		services []*servicerunner.Proc
+	}{{scenarioServiceKind, x.services}, {suiteServiceKind, x.rc.suiteServices}} {
+		if ck := serviceExitCheck(c.kind, c.services); ck != nil {
+			ck.Hint = "the service ended after the last step, before atago stopped it; its captured output (--artifacts-dir) usually shows why. A teardown that ends it on purpose does so with a signal step, which judges the exit itself"
+			if c.kind == suiteServiceKind {
+				ck.Hint = "a service started by suite.setup ended after this scenario's last step, before atago stopped it. It is reported once, by the first scenario to notice"
+			}
+			x.out.Status = worseStatus(x.out.Status, x.fail(last, last.Index, ck))
+		}
+	}
+}
+
 // isSSHRunner reports whether a run step's named runner is an ssh runner, which
 // executes remotely where a remote shell may still expand a ${name}. An empty
 // name is the default local cmd runner, and an unknown name is not ssh; both run
@@ -585,7 +615,8 @@ func resolveRunTarget(run *spec.Run, st *store.Store, rc runConfig) (remote bool
 			// Layer the runner's cwd beneath the step's own value; the step
 			// wins. cwd gets the same use-time ${name} expansion as the other
 			// runner families' fields.
-			if run.Cwd == "" {
+			// An authored cwd: "" asks for the workdir and keeps it.
+			if run.Cwd == "" && !run.CwdSet {
 				run.Cwd = st.Expand(rdef.Cwd)
 			}
 			runnerTimeout = rdef.Timeout

@@ -207,7 +207,7 @@ atago runs on Linux, macOS, and Windows. CI runs the unit suite on every OS, the
 | `fixture: {mode: ...}` | sets the permission bits | no effect, since Windows has no POSIX permissions |
 | `fixture: {symlink: ...}` | always available | needs Developer Mode or an elevated process |
 | `changes:` | compares content, symlink target, kind, and permission bits | compares content, symlink target, and kind. Permissions are left out: Go synthesizes a mode from the read-only attribute, so including it would make one spec report a different delta per OS |
-| `sandbox_home: true` | redirects `HOME` and the XDG base directories | redirects `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `HOMEDRIVE`, `HOMEPATH` |
+| `sandbox_home: true` (run, pty, service) | redirects `HOME` and the XDG base directories, points `XDG_RUNTIME_DIR` at its own `${workdir}/.atago-runtime` (mode 0700), and does not pass on the inherited `DBUS_SESSION_BUS_ADDRESS`. An `env` the spec writes (step, scenario, suite, or `defaults`) can still set it, and the loader warns (ATG2111) at that key unless the value mentions `${workdir}`. A D-Bus client can still find the bus through the X11 display (with `DISPLAY` kept) or, on macOS, through launchd. `DISPLAY` and `WAYLAND_DISPLAY` are kept; setting them to `""` in `env` gives them empty values | redirects `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `HOMEDRIVE`, `HOMEPATH` |
 | `clear_env: true` | starts from an empty environment plus `pass_env` | the same, plus `SystemRoot`, `SystemDrive`, `TEMP`, `TMP`, and `PATHEXT`, without which a process cannot start at all |
 
 ### How a command is split into argv

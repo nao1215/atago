@@ -155,6 +155,7 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 	}
 	x.runSteps(ctx, leadingFixtures)
 	x.runTeardown(ctx)
+	x.checkServicesAfterSteps()
 	x.stopProcesses()
 
 	// Preserve running services' logs when a step failed or errored after the

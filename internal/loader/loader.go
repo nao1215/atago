@@ -155,19 +155,20 @@ func loadBytesWithProject(path string, data []byte, proj *Project) (*spec.Spec, 
 	for i := range s.Scenarios {
 		s.Scenarios[i].SourceIndex = i
 	}
+	markAuthoredKeys(doc, &s)
 	// A forall block is a matrix whose rows are generated (#656): validate the
 	// generators while they are still there to name, then draw the rows, so
 	// everything below this point — matrix validation included — works on the
 	// concrete inputs the scenario will actually run.
 	if errs := validateForall(&s); len(errs) > 0 {
-		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(errs)}
+		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(positionErrors(errs, doc, &s))}
 	}
 	expandForall(&s)
 	// Validate matrix shape on the raw spec, then expand each matrix scenario into
 	// concrete instances so the remaining validation and the engine only ever see
 	// plain scenarios.
 	if errs := validateMatrix(&s); len(errs) > 0 {
-		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(errs)}
+		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(positionErrors(errs, doc, &s))}
 	}
 	expandMatrix(&s)
 	// A directory manifest is the weakest layer, applied before the file's own
@@ -177,10 +178,11 @@ func loadBytesWithProject(path string, data []byte, proj *Project) (*spec.Spec, 
 	// so validation and the engine only ever see fully-resolved scenarios.
 	applyDefaults(&s)
 	if errs := validate(&s); len(errs) > 0 {
-		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(positionFeatureErrors(errs, doc, &s))}
+		return nil, nil, &Error{Path: path, Kind: KindValidation, Msg: joinErrors(positionErrors(errs, doc, &s))}
 	}
 	attachRuntimeSources(path, doc, &s)
 	s.Deprecations = append(s.Deprecations, deprecatedUses(path, doc)...)
+	s.Deprecations = append(s.Deprecations, sessionBusWarnings(path, doc, &s, proj)...)
 	return &s, doc, nil
 }
 

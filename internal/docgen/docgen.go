@@ -12,7 +12,6 @@ import (
 
 	"github.com/nao1215/atago/internal/plural"
 	"github.com/nao1215/atago/internal/spec"
-	"github.com/nao1215/atago/internal/store"
 )
 
 // Source pairs a spec with the path it was loaded from.
@@ -120,12 +119,11 @@ func writeSuite(md *mdDoc, src Source, outputDir string) {
 	// and the manifest already describe both — the published doc was the one
 	// summary that hid the bootstrap and the cleanup entirely, while rendering
 	// a scenario's teardown for the same always-runs reason.
-	noExpand := func(s string) string { return s }
-	if cmds := narrative(s.Suite.Setup, noExpand, s.Runners); len(cmds) > 0 {
+	if cmds := narrative(s.Suite.Setup, s.Runners); len(cmds) > 0 {
 		md.H3("Suite setup (runs once before any scenario)")
 		md.CodeBlocks("shell", strings.Join(cmds, "\n"))
 	}
-	if cmds := narrative(s.Suite.Teardown, noExpand, s.Runners); len(cmds) > 0 {
+	if cmds := narrative(s.Suite.Teardown, s.Runners); len(cmds) > 0 {
 		md.H3("Suite teardown (always runs after the last scenario)")
 		md.CodeBlocks("shell", strings.Join(cmds, "\n"))
 	}
@@ -151,11 +149,12 @@ func writeScenario(md *mdDoc, sc *spec.Scenario, specDir, outputDir string, runn
 	// `git checkout v9.9.9`, not the template's ${ref}. The substitution goes
 	// through the shared walker, so doc, explain, and manifest expand the same
 	// fields — they did not, and explain and manifest printed the template while
-	// this page printed the values.
+	// this page printed the values. The walk is the only substitution: a second pass would turn an escaped
+	// $${x} into the row value and resolve references a value carries, which the
+	// engine never does.
 	sc = spec.ExpandScenarioRow(sc)
-	expand := matrixExpander(sc)
 
-	if given := givenBullets(sc, expand); len(given) > 0 {
+	if given := givenBullets(sc); len(given) > 0 {
 		md.H4("Given")
 		md.BulletList(given...)
 	}
@@ -165,16 +164,16 @@ func writeScenario(md *mdDoc, sc *spec.Scenario, specDir, outputDir string, runn
 		writePreviews(md, inputs)
 	}
 
-	if cmds := commands(sc.Steps, expand, runners); len(cmds) > 0 {
+	if cmds := commands(sc.Steps, runners); len(cmds) > 0 {
 		md.H4("When")
 		md.CodeBlocks("shell", strings.Join(cmds, "\n"))
 	}
 
-	writeThen(md, sc, expand)
+	writeThen(md, sc)
 
 	// Teardown always runs — pass, fail, error, or interrupt — so document the
 	// cleanup a scenario performs against external systems.
-	if td := narrative(sc.Teardown, expand, runners); len(td) > 0 {
+	if td := narrative(sc.Teardown, runners); len(td) > 0 {
 		md.H4("Finally (teardown, always runs)")
 		md.CodeBlocks("shell", strings.Join(td, "\n"))
 	}
@@ -217,21 +216,6 @@ func retryBullet(step *spec.Step) string {
 		}
 	}
 	return desc + "."
-}
-
-// matrixExpander returns a display-only ${name} expander seeded with the
-// scenario's matrix-row variables. Runtime-captured variables (store,
-// ready.store) stay as ${name} — their values exist only at run time, and the
-// unresolved reference is exactly what the reader should see.
-func matrixExpander(sc *spec.Scenario) func(string) string {
-	if len(sc.Vars) == 0 {
-		return func(s string) string { return s }
-	}
-	st := store.New()
-	for k, v := range sc.Vars {
-		st.Set(k, v)
-	}
-	return st.Expand
 }
 
 // writePreviews renders a list of preview blocks (#67) as labeled fenced code
@@ -347,18 +331,21 @@ func conditionPhrases(kind string, c *spec.Condition) []string {
 	return out
 }
 
-func givenBullets(sc *spec.Scenario, expand func(string) string) []string {
+func givenBullets(sc *spec.Scenario) []string {
 	var out []string
 	// Background services are part of the given world: they are started before
 	// the scenario's steps run, so document them up front (#41).
 	for i := range sc.Services {
 		svc := &sc.Services[i]
-		out = append(out, fmt.Sprintf("Background service `%s` is started: `%s`.", svc.Name, expand(svc.Command)))
+		out = append(out, fmt.Sprintf("Background service `%s` is started: `%s`.", svc.Name, svc.Command))
+		if svc.SandboxHomeEnabled() {
+			out = append(out, fmt.Sprintf("Service `%s` runs with an isolated home under `${workdir}/.atago-home`.", svc.Name))
+		}
 	}
 	for i := range sc.MockServers {
 		ms := &sc.MockServers[i]
 		if ms.Upstream != "" {
-			out = append(out, fmt.Sprintf("Observing proxy `%s` forwards `${%s.url}` to `%s` and records every request (allow_remote: %t).", ms.Name, ms.Name, expand(ms.Upstream), ms.AllowRemote))
+			out = append(out, fmt.Sprintf("Observing proxy `%s` forwards `${%s.url}` to `%s` and records every request (allow_remote: %t).", ms.Name, ms.Name, ms.Upstream, ms.AllowRemote))
 			continue
 		}
 		out = append(out, fmt.Sprintf("Stub HTTP server `%s` serves %d canned route(s) at `${%s.url}` and records every request (#24).", ms.Name, len(ms.Routes), ms.Name))
@@ -404,7 +391,7 @@ func givenBullets(sc *spec.Scenario, expand func(string) string) []string {
 
 // sandboxHomeBullet is the Given bullet for a step that runs with an isolated
 // home (sandbox_home, #71).
-const sandboxHomeBullet = "The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected)."
+const sandboxHomeBullet = "The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld)."
 
 // clearedEnvBullet renders the hermetic-environment Given bullet shared by run
 // and pty steps (#16).
@@ -420,8 +407,8 @@ func clearedEnvBullet(passEnv []string) string {
 // just run steps, so HTTP/query/gRPC/CDP interactions are documented too (#41),
 // and store steps appear as comments so a later ${name} reference is explained
 // where it is born instead of appearing out of nowhere.
-func commands(steps []spec.Step, expand func(string) string, runners map[string]spec.Runner) []string {
-	return renderSteps(steps, expand, runners, commandLine)
+func commands(steps []spec.Step, runners map[string]spec.Runner) []string {
+	return renderSteps(steps, runners, commandLine)
 }
 
 // narrative renders a block that documents a step sequence outside the
@@ -430,17 +417,17 @@ func commands(steps []spec.Step, expand func(string) string, runners map[string]
 // there has nowhere else to appear — and rendering them through `commands`
 // dropped both, which hid a documented cleanup guarantee and made a
 // fixture-only suite.setup produce no block at all.
-func narrative(steps []spec.Step, expand func(string) string, runners map[string]spec.Runner) []string {
-	return renderSteps(steps, expand, runners, narrativeLine)
+func narrative(steps []spec.Step, runners map[string]spec.Runner) []string {
+	return renderSteps(steps, runners, narrativeLine)
 }
 
 // renderSteps is the shared walk behind commands and narrative: same loop, one
 // line per step, differing only in which renderer decides what a step says.
-func renderSteps(steps []spec.Step, expand func(string) string, runners map[string]spec.Runner,
-	line func(*spec.Step, func(string) string, map[string]spec.Runner) (string, bool)) []string {
+func renderSteps(steps []spec.Step, runners map[string]spec.Runner,
+	line func(*spec.Step, map[string]spec.Runner) (string, bool)) []string {
 	var out []string
 	for i := range steps {
-		if l, ok := line(&steps[i], expand, runners); ok {
+		if l, ok := line(&steps[i], runners); ok {
 			out = append(out, l)
 		}
 	}
@@ -450,13 +437,13 @@ func renderSteps(steps []spec.Step, expand func(string) string, runners map[stri
 // narrativeLine renders one step of a teardown or suite lifecycle block: every
 // command line, plus the fixtures and assertions those blocks have no Given or
 // Then to carry. Both render as comments, like every other non-pasteable line.
-func narrativeLine(step *spec.Step, expand func(string) string, runners map[string]spec.Runner) (string, bool) {
+func narrativeLine(step *spec.Step, runners map[string]spec.Runner) (string, bool) {
 	switch step.Kind() {
 	case spec.StepFixture:
-		return "# write fixture " + expand(step.Fixture.Path), true
+		return "# write fixture " + step.Fixture.Path, true
 	case spec.StepAssert:
 		if desc := describeAsserts(step.Assert); len(desc) > 0 {
-			return "# expect " + expand(strings.Join(desc, " and ")), true
+			return "# expect " + strings.Join(desc, " and "), true
 		}
 		return "", false
 	case spec.StepRun, spec.StepHTTP, spec.StepQuery, spec.StepGRPC, spec.StepCDP,
@@ -464,30 +451,30 @@ func narrativeLine(step *spec.Step, expand func(string) string, runners map[stri
 		// commandLine owns the phrasing of every acting kind, so a lifecycle block
 		// reads the way a scenario's When does.
 	}
-	return commandLine(step, expand, runners)
+	return commandLine(step, runners)
 }
 
 // commandLine renders one step's "When" line; ok is false for a step kind that
 // contributes nothing (fixtures, asserts).
-func commandLine(step *spec.Step, expand func(string) string, runners map[string]spec.Runner) (string, bool) {
+func commandLine(step *spec.Step, runners map[string]spec.Runner) (string, bool) {
 	switch step.Kind() {
 	case spec.StepRun:
 		// A remote command is a comment like every other non-local step: it is
 		// not something a reader can paste into their own shell, and printing
 		// it bare made an ssh run indistinguishable from one that ran here.
 		if host := spec.RunHost(step.Run, runners); host != "" {
-			return fmt.Sprintf("# %s: %s", host, expand(step.Run.Command)), true
+			return fmt.Sprintf("# %s: %s", host, step.Run.Command), true
 		}
-		return expand(step.Run.Command), true
+		return step.Run.Command, true
 	case spec.StepHTTP:
 		if step.HTTP != nil {
 			// Name the runner like every other runner-backed kind: without it
 			// two requests to different hosts render as the same line.
-			return fmt.Sprintf("# HTTP %s %s%s", step.HTTP.Method, expand(step.HTTP.Path), spec.ViaRunner(step.HTTP.Runner)), true
+			return fmt.Sprintf("# HTTP %s %s%s", step.HTTP.Method, step.HTTP.Path, spec.ViaRunner(step.HTTP.Runner)), true
 		}
 	case spec.StepQuery:
 		if step.Query != nil {
-			return fmt.Sprintf("# SQL via %s: %s", step.Query.Runner, expand(step.Query.SQL)), true
+			return fmt.Sprintf("# SQL via %s: %s", step.Query.Runner, step.Query.SQL), true
 		}
 	case spec.StepGRPC:
 		if step.GRPC != nil {
@@ -495,14 +482,14 @@ func commandLine(step *spec.Step, expand func(string) string, runners map[string
 		}
 	case spec.StepPTY:
 		if step.PTY != nil {
-			return fmt.Sprintf("# interactive (pty): %s", expand(step.PTY.Command)), true
+			return fmt.Sprintf("# interactive (pty): %s", step.PTY.Command), true
 		}
 	case spec.StepService:
 		// Suite-only kinds (the loader rejects them elsewhere): a comment like
 		// every other non-pasteable step, so the suite lifecycle block reads
 		// the way a scenario's When does.
 		if step.Service != nil {
-			return fmt.Sprintf("# start service %s: %s", step.Service.Name, expand(step.Service.Command)), true
+			return fmt.Sprintf("# start service %s: %s", step.Service.Name, step.Service.Command), true
 		}
 	case spec.StepMockServer:
 		if step.MockServer != nil {
@@ -522,7 +509,7 @@ func commandLine(step *spec.Step, expand func(string) string, runners map[string
 		}
 	case spec.StepSignal:
 		if step.Signal != nil {
-			return signalLine(step.Signal, expand), true
+			return signalLine(step.Signal), true
 		}
 	case spec.StepFixture, spec.StepAssert:
 		// Not commands. narrativeLine renders these for the blocks that have no
@@ -533,8 +520,8 @@ func commandLine(step *spec.Step, expand func(string) string, runners map[string
 
 // signalLine renders a signal step's "When" line, naming the wait budget when
 // the step also waits for the service to exit.
-func signalLine(sg *spec.Signal, expand func(string) string) string {
-	line := fmt.Sprintf("# send SIG%s to service %s", spec.NormalizeSignalName(sg.Signal), expand(sg.Service))
+func signalLine(sg *spec.Signal) string {
+	line := fmt.Sprintf("# send SIG%s to service %s", spec.NormalizeSignalName(sg.Signal), sg.Service)
 	if sg.Wait != nil {
 		timeout := sg.Wait.Timeout
 		if timeout == "" {
@@ -612,13 +599,13 @@ func isActionStep(kind spec.StepKind) bool {
 // thenGroups walks the steps and groups each assert under the most recent
 // action step (isActionStep is the one definition of that set). Fixture and
 // store steps never break a group: they observe nothing.
-func thenGroups(sc *spec.Scenario, expand func(string) string) []thenGroup {
+func thenGroups(sc *spec.Scenario) []thenGroup {
 	var groups []thenGroup
 	actionIdx, actionLbl := -1, ""
 	for i := range sc.Steps {
 		step := &sc.Steps[i]
 		if isActionStep(step.Kind()) {
-			actionIdx, actionLbl = i, actionLabel(step, expand)
+			actionIdx, actionLbl = i, actionLabel(step)
 			continue
 		}
 		switch step.Kind() {
@@ -627,9 +614,7 @@ func thenGroups(sc *spec.Scenario, expand func(string) string) []thenGroup {
 				groups = append(groups, thenGroup{actionIdx: actionIdx, action: actionLbl})
 			}
 			g := &groups[len(groups)-1]
-			for _, b := range describeAsserts(step.Assert) {
-				g.bullets = append(g.bullets, expand(b))
-			}
+			g.bullets = append(g.bullets, describeAsserts(step.Assert)...)
 		case spec.StepFixture, spec.StepStore:
 			// Never break a group: they observe nothing, so the assertions after
 			// them still read against the same action.
@@ -645,24 +630,24 @@ func thenGroups(sc *spec.Scenario, expand func(string) string) []thenGroup {
 
 // actionLabel is the short inline label a Then group uses to name the action it
 // checks.
-func actionLabel(step *spec.Step, expand func(string) string) string {
+func actionLabel(step *spec.Step) string {
 	switch step.Kind() {
 	case spec.StepRun:
-		return expand(step.Run.Command)
+		return step.Run.Command
 	case spec.StepHTTP:
-		return fmt.Sprintf("HTTP %s %s", step.HTTP.Method, expand(step.HTTP.Path))
+		return fmt.Sprintf("HTTP %s %s", step.HTTP.Method, step.HTTP.Path)
 	case spec.StepQuery:
-		return expand(step.Query.SQL)
+		return step.Query.SQL
 	case spec.StepGRPC:
 		return "gRPC " + step.GRPC.Method
 	case spec.StepCDP:
 		return "the browser flow"
 	case spec.StepSignal:
-		return "SIG" + spec.NormalizeSignalName(step.Signal.Signal) + " to " + expand(step.Signal.Service)
+		return "SIG" + spec.NormalizeSignalName(step.Signal.Signal) + " to " + step.Signal.Service
 	case spec.StepPTY:
 		// Match the "When" line's phrasing so the group header names the same
 		// thing the code block shows.
-		return "interactive (pty): " + expand(step.PTY.Command)
+		return "interactive (pty): " + step.PTY.Command
 	case spec.StepFixture, spec.StepAssert, spec.StepStore, spec.StepService, spec.StepMockServer:
 		// Not actions (isActionStep says so), so they never label a Then group.
 		return ""
@@ -674,8 +659,8 @@ func actionLabel(step *spec.Step, expand func(string) string) string {
 // the flat bullet list; with several, each group opens with "after
 // `<command>`:" so every assertion reads against its command — even when only
 // the last command is asserted on.
-func writeThen(md *mdDoc, sc *spec.Scenario, expand func(string) string) {
-	groups := thenGroups(sc, expand)
+func writeThen(md *mdDoc, sc *spec.Scenario) {
+	groups := thenGroups(sc)
 	if len(groups) == 0 {
 		return
 	}

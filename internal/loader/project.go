@@ -59,6 +59,9 @@ type Project struct {
 	// under it carries them, so the warning reaches whichever command read the
 	// spec; the caller reports each place once.
 	Deprecations []spec.DeprecatedUse `yaml:"-"`
+	// doc is the manifest as written, which a warning about a key it sets
+	// (ATG2111) locates the key in.
+	doc *yaml.Node
 }
 
 // FindProject returns the nearest manifest at or above dir, or nil when there
@@ -113,6 +116,7 @@ func LoadProject(path string) (*Project, error) {
 		return nil, &Error{Path: path, Kind: KindParse, Code: classifyYAMLError(derr), Msg: formatYAMLError(derr, f.Source())}
 	}
 	p.Path = path
+	p.doc = firstDocument(f)
 	p.Deprecations = deprecatedUses(path, firstDocument(f))
 
 	var msgs []string
@@ -177,8 +181,37 @@ func applyProject(s *spec.Spec, p *Project) {
 		// applied first and the manifest's is applied to whatever is still
 		// unset — the same "an explicit value always wins" rule, one pass later.
 		applyDefaults(s)
-		s.Defaults = p.Defaults
+		s.Defaults = beneathFileDefaults(p.Defaults, s.Defaults)
 	}
+}
+
+// beneathFileDefaults returns the manifest's defaults without the runner and
+// cwd keys the file's own defaults wrote. Those two read "" as a value once
+// written (`defaults.run.cwd: ""` is the workdir), and after the file's pass
+// a step cannot tell an empty value the file chose from one nobody set, so
+// the manifest must not get to fill it. The manifest's block is shared by
+// every spec under it, so it is copied, never changed.
+func beneathFileDefaults(manifest, file *spec.Defaults) *spec.Defaults {
+	if file == nil {
+		return manifest
+	}
+	out := *manifest
+	if file.Run != nil && out.Run != nil && (file.Run.RunnerSet || file.Run.CwdSet) {
+		run := *out.Run
+		if file.Run.RunnerSet {
+			run.Runner = ""
+		}
+		if file.Run.CwdSet {
+			run.Cwd = ""
+		}
+		out.Run = &run
+	}
+	if file.Service != nil && out.Service != nil && file.Service.CwdSet {
+		svc := *out.Service
+		svc.Cwd = ""
+		out.Service = &svc
+	}
+	return &out
 }
 
 // Subject declares the binary under test (#393).

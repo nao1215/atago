@@ -152,3 +152,80 @@ scenarios:
 		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios)
 	}
 }
+
+// TestEngine_SandboxHome_HostSessionDoesNotLeak: an isolated home also cuts
+// the child off from the host's session bus and runtime directory; DISPLAY is
+// left alone, for specs that exercise a clipboard or a window.
+func TestEngine_SandboxHome_HostSessionDoesNotLeak(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("XDG runtime directory and D-Bus are POSIX-only")
+	}
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/host/bus")
+	t.Setenv("XDG_RUNTIME_DIR", "/host/run")
+	t.Setenv("DISPLAY", ":42")
+	res := runSpec(t, `
+version: "1"
+suite:
+  name: sandbox
+scenarios:
+  - name: no host session
+    steps:
+      - run:
+          shell: true
+          sandbox_home: true
+          command: 'printf "bus=%s\nrun=%s\ndisplay=%s\n" "${DBUS_SESSION_BUS_ADDRESS-unset}" "$XDG_RUNTIME_DIR" "$DISPLAY"'
+      - assert:
+          stdout:
+            contains: [bus=unset, display=:42]
+            matches: 'run=.*/\.atago-runtime\n'
+`)
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios[0].Steps)
+	}
+}
+
+// TestEngine_SandboxHome_Service: a service opts into the isolated home with
+// the same key as a run step, directly or through defaults.service, so a
+// server started for the scenario does not read or write the user's own
+// ~/.config.
+func TestEngine_SandboxHome_Service(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("HOME/XDG family is POSIX-only")
+	}
+	t.Setenv("HOME", "/definitely/not/the/sandbox")
+	res := runSpec(t, `
+version: "1"
+suite:
+  name: sandbox
+defaults:
+  service:
+    sandbox_home: true
+scenarios:
+  - name: services see the sandbox home
+    services:
+      - name: own
+        shell: true
+        sandbox_home: true
+        command: 'printf "%s" "$HOME" > own.txt; echo up; sleep 30'
+        ready: {log: up}
+      - name: inherited
+        shell: true
+        command: 'printf "%s" "$XDG_CONFIG_HOME" > inherited.txt; echo up; sleep 30'
+        ready: {log: up}
+      - name: opted-out
+        shell: true
+        sandbox_home: false
+        command: 'printf "%s" "$HOME" > out.txt; echo up; sleep 30'
+        ready: {log: up}
+    steps:
+      - assert:
+          file: {path: own.txt, matches: '/\.atago-home$'}
+      - assert:
+          file: {path: inherited.txt, matches: '/\.atago-home/\.config$'}
+      - assert:
+          file: {path: out.txt, equals_bytes: /definitely/not/the/sandbox}
+`)
+	if res.Status != StatusPassed {
+		t.Fatalf("status = %s, want passed: %+v", res.Status, res.Scenarios[0].Steps)
+	}
+}

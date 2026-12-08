@@ -348,6 +348,31 @@ scenarios:
             contains: '::warning file=weak.atago.yaml,line=9,col=25,title=ATG2110 weak matcher::rows is never empty (nothing returned reads as [])'
             not_contains: 'deprecated key'
 
+  - name: ATG2111 is an env the spec writes that hands a sandboxed child a session bus
+    steps:
+      # sandbox_home withholds the inherited bus address, not one the spec
+      # writes. suite.env sets it here, so the step still connects to that bus;
+      # the run passes and warns at the key.
+      - fixture:
+          path: bus.atago.yaml
+          content: |
+            version: "1"
+            suite:
+              name: x
+              env:
+                DBUS_SESSION_BUS_ADDRESS: unix:path=/nonexistent/bus
+            scenarios:
+              - name: a
+                steps:
+                  - run: {command: echo ok, sandbox_home: true}
+      - run: {command: "${atago} run --ci bus.atago.yaml"}
+      - assert:
+          exit_code: 0
+          stderr:
+            contains: 'bus.atago.yaml:5:5: warning: ATG2111: suite.env sets DBUS_SESSION_BUS_ADDRESS, and a step or service that runs with sandbox_home receives it'
+            # The address can be a secret, so the warning never prints it.
+            not_contains: /nonexistent/bus
+
   # --- ATG22xx: something required is missing -------------------------------
 
   - name: ATG2201 is a required key that is absent

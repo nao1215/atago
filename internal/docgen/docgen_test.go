@@ -994,20 +994,19 @@ func TestStoreSourceLabel(t *testing.T) {
 // path in existing tests.
 func TestActionLabel(t *testing.T) {
 	t.Parallel()
-	id := func(s string) string { return s }
 	q := &spec.Step{Query: &spec.Query{Runner: "d", SQL: "SELECT 1"}}
-	if got := actionLabel(q, id); got != "SELECT 1" {
+	if got := actionLabel(q); got != "SELECT 1" {
 		t.Errorf("query label = %q", got)
 	}
 	g := &spec.Step{GRPC: &spec.GRPC{Runner: "g", Method: "Svc/Get"}}
-	if got := actionLabel(g, id); got != "gRPC Svc/Get" {
+	if got := actionLabel(g); got != "gRPC Svc/Get" {
 		t.Errorf("grpc label = %q", got)
 	}
 	c := &spec.Step{CDP: &spec.CDP{Runner: "b"}}
-	if got := actionLabel(c, id); got != "the browser flow" {
+	if got := actionLabel(c); got != "the browser flow" {
 		t.Errorf("cdp label = %q", got)
 	}
-	if got := actionLabel(&spec.Step{Fixture: &spec.Fixture{Path: "x"}}, id); got != "" {
+	if got := actionLabel(&spec.Step{Fixture: &spec.Fixture{Path: "x"}}); got != "" {
 		t.Errorf("non-action label = %q, want empty", got)
 	}
 }
@@ -1337,5 +1336,80 @@ func TestMDDoc_BlankLines(t *testing.T) {
 	want := "# T\npara\n- a\n- b\n\n## after list\n> quote\n\nafter quote\n```shell\necho hi\n```\n- c\n\n1. one\n<!-- c -->\n"
 	if b.String() != want {
 		t.Errorf("Build =\n%q\nwant\n%q", b.String(), want)
+	}
+}
+
+// TestGenerate_MatrixRowExpandedOnce: the page shows what one row runs, and the
+// engine expands a row's values into a step once. A second pass turned an
+// escaped $${x} into the row's value and resolved a reference a value carries,
+// so the page described a command the run never executes.
+func TestGenerate_MatrixRowExpandedOnce(t *testing.T) {
+	t.Parallel()
+	src := load(t, "m.atago.yaml", `version: "1"
+suite: {name: matrix}
+scenarios:
+  - name: quotes
+    matrix:
+      - {x: VALUE, y: "${z}", z: ZED}
+    steps:
+      - run: {command: "tool '$${x}' ${y}"}
+      - assert: {stdout: {contains: "$${x}"}}
+`)
+	out := gen(t, *src)
+	if !strings.Contains(out, "tool '${x}' ${z}") {
+		t.Errorf("command not rendered as the engine runs it (tool '${x}' ${z}):\n%s", out)
+	}
+	if strings.Contains(out, "tool 'VALUE'") || strings.Contains(out, " ZED\n") || strings.Contains(out, "contains `VALUE`") {
+		t.Errorf("a row value was substituted a second time:\n%s", out)
+	}
+}
+
+// TestGenerate_FixtureFenceOutlastsContent: a fixture that carries its own
+// triple-backtick fence must not close the preview block around it.
+func TestGenerate_FixtureFenceOutlastsContent(t *testing.T) {
+	t.Parallel()
+	src := load(t, "f.atago.yaml", "version: \"1\"\nsuite: {name: fence}\nscenarios:\n  - name: md\n    steps:\n"+
+		"      - fixture:\n          path: README.md\n          content: |\n            # Title\n            ```sh\n            make\n            ```\n            tail\n"+
+		"      - run: {command: cat README.md}\n")
+	out := gen(t, *src)
+	if !strings.Contains(out, "````text\n# Title\n```sh\nmake\n```\ntail\n````") {
+		t.Errorf("fixture preview is not fenced longer than its content:\n%s", out)
+	}
+}
+
+// TestMDDoc_CodeBlockFence pins the fence length: longer than every backtick
+// run in the body, and never shorter than three.
+func TestMDDoc_CodeBlockFence(t *testing.T) {
+	t.Parallel()
+	cases := []struct{ body, want string }{
+		{"plain", "```text\nplain\n```"},
+		{"a ``inline`` b", "```text\na ``inline`` b\n```"},
+		{"```\nx\n```", "````text\n```\nx\n```\n````"},
+		{"`````", "``````text\n`````\n``````"},
+	}
+	for _, c := range cases {
+		var md mdDoc
+		md.CodeBlocks("text", c.body)
+		if got := md.String(); got != c.want {
+			t.Errorf("CodeBlocks(%q) = %q, want %q", c.body, got, c.want)
+		}
+	}
+}
+
+// TestGenerate_ServiceSandboxHome: the page states that a service runs with an
+// isolated home, as it does for a run step.
+func TestGenerate_ServiceSandboxHome(t *testing.T) {
+	t.Parallel()
+	src := load(t, "s.atago.yaml", `version: "1"
+suite: {name: svc}
+scenarios:
+  - name: isolated
+    services:
+      - {name: api, command: serve, sandbox_home: true}
+    steps:
+      - run: {command: echo}
+`)
+	if out := gen(t, *src); !strings.Contains(out, "Service `api` runs with an isolated home") {
+		t.Errorf("service sandbox_home not documented:\n%s", out)
 	}
 }

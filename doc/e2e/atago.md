@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 825 scenarios
+100 suites · 829 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -96,7 +96,7 @@ Tags: `slow` (1)
   - [a query against an undeclared runner fails validation (exit 2)](#scenario-a-query-against-an-undeclared-runner-fails-validation-exit-2)
   - [a hostaddr dsn is held to the network policy (exit 6)](#scenario-a-hostaddr-dsn-is-held-to-the-network-policy-exit-6)
   - [a quoted host is compared to the allowlist without its quotes](#scenario-a-quoted-host-is-compared-to-the-allowlist-without-its-quotes)
-- [atago self-hosting / top-level defaults](#atago-self-hosting--top-level-defaults) — 10 scenarios
+- [atago self-hosting / top-level defaults](#atago-self-hosting--top-level-defaults) — 11 scenarios
   - [defaults.run.shell applies to every run step without repeating it](#scenario-defaultsrunshell-applies-to-every-run-step-without-repeating-it)
   - [defaults.scenario.env is merged and an explicit scenario env wins](#scenario-defaultsscenarioenv-is-merged-and-an-explicit-scenario-env-wins)
   - [defaults.run.sandbox_home governs a run step and a pty step alike (POSIX)](#scenario-defaultsrunsandbox_home-governs-a-run-step-and-a-pty-step-alike-posix)
@@ -104,6 +104,7 @@ Tags: `slow` (1)
   - [defaults.run.env merges per key and a step env wins the collisions](#scenario-defaultsrunenv-merges-per-key-and-a-step-env-wins-the-collisions)
   - [a step opts out of defaults.run.shell with an explicit shell false](#scenario-a-step-opts-out-of-defaultsrunshell-with-an-explicit-shell-false)
   - [a runner's cwd beats defaults.run.cwd](#scenario-a-runners-cwd-beats-defaultsruncwd)
+  - [an explicit empty runner or cwd puts a step back on the built-in](#scenario-an-explicit-empty-runner-or-cwd-puts-a-step-back-on-the-built-in)
   - [defaults.scenario.only gates every scenario that states no gate](#scenario-defaultsscenarioonly-gates-every-scenario-that-states-no-gate)
   - [a scenario's own gate replaces the default rather than combining](#scenario-a-scenarios-own-gate-replaces-the-default-rather-than-combining)
   - [defaults.scenario.skip excludes every scenario that states no skip](#scenario-defaultsscenarioskip-excludes-every-scenario-that-states-no-skip)
@@ -167,7 +168,7 @@ Tags: `slow` (1)
   - [file not_contains passes when the substring is absent](#scenario-file-not_contains-passes-when-the-substring-is-absent)
   - [not_contains fails when the substring is present](#scenario-not_contains-fails-when-the-substring-is-present)
   - [a shell metacharacter without shell is a load-time error](#scenario-a-shell-metacharacter-without-shell-is-a-load-time-error)
-- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 88 scenarios
+- [atago self-hosting / every diagnostic code](#atago-self-hosting--every-diagnostic-code) — 89 scenarios
   - [ATG2001 is a spec file that cannot be read](#scenario-atg2001-is-a-spec-file-that-cannot-be-read)
   - [ATG2002 is a spec file with no YAML document in it](#scenario-atg2002-is-a-spec-file-with-no-yaml-document-in-it)
   - [ATG2003 is a document that is not valid YAML](#scenario-atg2003-is-a-document-that-is-not-valid-yaml)
@@ -188,6 +189,7 @@ Tags: `slow` (1)
   - [ATG2109 is a deprecated key, which warns and changes nothing](#scenario-atg2109-is-a-deprecated-key-which-warns-and-changes-nothing)
   - [ATG2109 also marks equals on a file, whose meaning moves at v1.0.0](#scenario-atg2109-also-marks-equals-on-a-file-whose-meaning-moves-at-v100)
   - [ATG2110 is a matcher that says little about a JSON-only target](#scenario-atg2110-is-a-matcher-that-says-little-about-a-json-only-target)
+  - [ATG2111 is an env the spec writes that hands a sandboxed child a session bus](#scenario-atg2111-is-an-env-the-spec-writes-that-hands-a-sandboxed-child-a-session-bus)
   - [ATG2201 is a required key that is absent](#scenario-atg2201-is-a-required-key-that-is-absent)
   - [ATG2202 is a list that must hold an entry and holds none](#scenario-atg2202-is-a-list-that-must-hold-an-entry-and-holds-none)
   - [ATG2203 is a group that needs at least one member and got none](#scenario-atg2203-is-a-group-that-needs-at-least-one-member-and-got-none)
@@ -714,10 +716,12 @@ Tags: `slow` (1)
   - [the summary counts failed checks when they outnumber failed scenarios](#scenario-the-summary-counts-failed-checks-when-they-outnumber-failed-scenarios)
   - [a quiet run prints a progress line on stderr](#scenario-a-quiet-run-prints-a-progress-line-on-stderr)
   - [a short run prints no progress line](#scenario-a-short-run-prints-no-progress-line)
-- [atago self-hosting / sandbox_home (isolated per-OS home)](#atago-self-hosting--sandbox_home-isolated-per-os-home) — 3 scenarios
+- [atago self-hosting / sandbox_home (isolated per-OS home)](#atago-self-hosting--sandbox_home-isolated-per-os-home) — 5 scenarios
   - [Unix XDG family — write config, read it back, inspect it under the workdir](#scenario-unix-xdg-family--write-config-read-it-back-inspect-it-under-the-workdir)
   - [Windows APPDATA family — write config, read it back, inspect it under the workdir](#scenario-windows-appdata-family--write-config-read-it-back-inspect-it-under-the-workdir)
   - [cwd anchors the run, but sandbox_home stays at the workdir ROOT (Unix)](#scenario-cwd-anchors-the-run-but-sandbox_home-stays-at-the-workdir-root-unix)
+  - [Unix sandbox_home withholds the session bus and the host runtime dir](#scenario-unix-sandbox_home-withholds-the-session-bus-and-the-host-runtime-dir)
+  - [Unix service sandbox_home sees the isolated home](#scenario-unix-service-sandbox_home-sees-the-isolated-home)
 - [verbatim scalars](#verbatim-scalars) — 3 scenarios
   - [unquoted literals keep their digits in matchers, env, and fixtures](#scenario-unquoted-literals-keep-their-digits-in-matchers-env-and-fixtures)
   - [output that lacks the literal fails instead of matching a shortened one](#scenario-output-that-lacks-the-literal-fails-instead-of-matching-a-shortened-one)
@@ -2998,6 +3002,43 @@ ${atago} run cwd.atago.yaml
 - exit code is `0`
 - stdout contains `3 passed`
 
+### Scenario: an explicit empty runner or cwd puts a step back on the built-in
+#### Given
+- Fixture file `empty.atago.yaml` is created.
+
+#### Inputs
+_Fixture `empty.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: emptyoverride
+runners:
+  box: {type: ssh, host: "127.0.0.1:1", user: nobody, insecure_host_key: true, timeout: 2s}
+  located: {type: cmd, cwd: from-runner}
+defaults:
+  run:
+    shell: true
+    runner: box
+    cwd: from-defaults
+  service:
+    shell: true
+    cwd: from-defaults
+scenarios:
+  - name: runs locally in the workdir
+    services:
+      - name: writer
+        command: "echo up > svc.txt && sleep 30"
+        cwd: ""
+… (truncated, 11 more lines)
+```
+#### When
+```shell
+${atago} run empty.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout contains `1 passed`
+
 ### Scenario: defaults.scenario.only gates every scenario that states no gate
 #### Given
 - Fixture file `gated.atago.yaml` is created.
@@ -4851,6 +4892,31 @@ ${atago} run --ci --report gha weak.atago.yaml
 - after `${atago} run --ci --report gha weak.atago.yaml`:
   - exit code is `0`
   - stdout contains `::warning file=weak.atago.yaml,line=9,col=25,title=ATG2110 weak matcher::rows is never empty (nothing returned reads as [])`, does not contain `deprecated key`
+
+### Scenario: ATG2111 is an env the spec writes that hands a sandboxed child a session bus
+#### Given
+- Fixture file `bus.atago.yaml` is created.
+
+#### Inputs
+_Fixture `bus.atago.yaml`:_
+```text
+version: "1"
+suite:
+  name: x
+  env:
+    DBUS_SESSION_BUS_ADDRESS: unix:path=/nonexistent/bus
+scenarios:
+  - name: a
+    steps:
+      - run: {command: echo ok, sandbox_home: true}
+```
+#### When
+```shell
+${atago} run --ci bus.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stderr contains `bus.atago.yaml:5:5: warning: ATG2111: suite.env sets DBUS_SESSION_BUS_ADDRESS, and a step or service that runs with sandbox_home receives it`, does not contain `/nonexistent/bus`
 
 ### Scenario: ATG2201 is a required key that is absent
 #### Given
@@ -16387,8 +16453,8 @@ Source: `test/e2e/atago/sandbox_home.atago.yaml`
 ### Scenario: Unix XDG family — write config, read it back, inspect it under the workdir
 _skipped on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -16406,8 +16472,8 @@ cat "$XDG_CONFIG_HOME/mytool/config"
 ### Scenario: Windows APPDATA family — write config, read it back, inspect it under the workdir
 _only on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -16425,7 +16491,7 @@ type "%APPDATA%\mytool\config.txt"
 ### Scenario: cwd anchors the run, but sandbox_home stays at the workdir ROOT (Unix)
 _skipped on Windows_
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 ```shell
@@ -16437,6 +16503,46 @@ mkdir -p "$XDG_CONFIG_HOME/mytool" && printf editor=vim > "$XDG_CONFIG_HOME/myto
   - exit code is `0`
   - file `.atago-home/.config/mytool/config` contains `editor=vim`
   - file `sub/.atago-home/.config/mytool/config` does not exist
+
+### Scenario: Unix sandbox_home withholds the session bus and the host runtime dir
+_skipped on Windows_
+#### Given
+- Fixture file `bus.atago.yaml` is created.
+- Environment variables are set: DBUS_SESSION_BUS_ADDRESS, DISPLAY, XDG_RUNTIME_DIR.
+
+#### Inputs
+_Fixture `bus.atago.yaml`:_
+```text
+version: "1"
+suite: {name: bus}
+scenarios:
+  - name: no host session
+    steps:
+      - run:
+          shell: true
+          sandbox_home: true
+          command: 'printf "bus=%s run=%s display=%s" "${DBUS_SESSION_BUS_ADDRESS-unset}" "$XDG_RUNTIME_DIR" "$DISPLAY"'
+      - assert:
+          stdout:
+            contains: [bus=unset, display=:42]
+            matches: 'run=.+/\.atago-runtime display='
+```
+#### When
+```shell
+${atago} run bus.atago.yaml
+```
+#### Then
+- exit code is `0`
+- stdout contains `1 passed`
+
+### Scenario: Unix service sandbox_home sees the isolated home
+_skipped on Windows_
+#### Given
+- Background service `server` is started: `printf "%s" "$HOME" > home.txt; echo up; sleep 30`.
+- Service `server` runs with an isolated home under `${workdir}/.atago-home`.
+
+#### Then
+- file `home.txt` matches `//\.atago-home$/`
 
 ## verbatim scalars
 Source: `test/e2e/atago/scalar_verbatim.atago.yaml`

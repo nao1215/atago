@@ -164,6 +164,18 @@ var (
 		Warning: true,
 		Label:   "weak matcher",
 	})
+
+	// SessionBusUnderSandbox is an env the spec writes that hands a sandboxed
+	// child the session bus sandbox_home withholds from what it inherits. It
+	// is a warning: the value is passed on as written.
+	SessionBusUnderSandbox = register(2111, "SessionBusUnderSandbox", Entry{
+		Summary: "an env the spec writes gives a sandbox_home child a session bus",
+		Detail:  "`sandbox_home: true` leaves the inherited `DBUS_SESSION_BUS_ADDRESS` out of a run, pty, or service child's environment, so a keyring write or a notification does not find the user's session through it. A value the spec writes is passed on as written, wherever it is written: the step's or service's own `env`, the scenario's, the suite's, `defaults.run.env`, `defaults.service.env`, `defaults.scenario.env`, or the directory manifest's. Such a child connects to the bus the value names, which is easy to miss when the value sits in a suite or defaults env far from the step. A value that mentions `${workdir}` names a bus the scenario started under its own workdir and is not reported. The warning names the key that supplies the value, with its file, line, and column; it never changes a result or an exit code, under `--ci` too.",
+		Fix:     "Remove the variable from that env if the child should not reach a session bus, or point it at a bus the scenario starts under `${workdir}`. A spec that means to reach the host bus can keep the value and ignore the warning.",
+		Since:   "v0.33.0",
+		Warning: true,
+		Label:   "session bus under sandbox",
+	})
 )
 
 // ATG22xx — something required is missing.

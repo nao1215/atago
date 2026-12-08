@@ -38,7 +38,7 @@ Source: `test/e2e/thirdparty/zstd/zstd.atago.yaml`
 _only when `zstd --version` succeeds_
 #### Given
 - Fixture file `payload.txt` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `payload.txt`:_

@@ -159,8 +159,8 @@ scenarios:
 		t.Errorf("pty.sandbox_home not decoded: %+v", pty.SandboxHome)
 	}
 
-	// A service has no sandbox_home key: strict decode must reject it.
-	bad := `
+	// A service takes sandbox_home too, with the same meaning.
+	svcSrc := `
 version: "1"
 suite:
   name: sample
@@ -173,8 +173,12 @@ scenarios:
     steps:
       - run: {command: echo hi}
 `
-	if _, err := LoadBytes("sample.atago.yaml", []byte(bad)); err == nil {
-		t.Error("sandbox_home on a service should be strict-rejected, got nil error")
+	svc, err := LoadBytes("sample.atago.yaml", []byte(svcSrc))
+	if err != nil {
+		t.Fatalf("sandbox_home on a service: %v", err)
+	}
+	if !svc.Scenarios[0].Services[0].SandboxHomeEnabled() {
+		t.Error("service sandbox_home not decoded")
 	}
 }
 
