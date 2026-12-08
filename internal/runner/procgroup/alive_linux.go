@@ -5,6 +5,7 @@ import (
 	"os"
 	"strconv"
 	"sync/atomic"
+	"syscall"
 )
 
 // holdSupported is true where liveMember can tell the anchor and zombies
@@ -19,7 +20,15 @@ const holdSupported = true
 // starts it that way), nothing ever collects the status: the zombie stays a
 // group member forever, and a wait on signal 0 alone would always time out.
 // Without /proc there is nothing better to ask, so the group counts as alive.
+//
+// A scan that finds nobody is confirmed with the group stopped (see
+// confirmGone).
 func liveMember(pgid, exclude int) bool {
+	return !confirmGone(pgid, func() bool { return scanMembers(pgid, exclude) })
+}
+
+// scanMembers is one pass of liveMember over /proc.
+func scanMembers(pgid, exclude int) bool {
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
 		return true
@@ -52,15 +61,21 @@ func liveMember(pgid, exclude int) bool {
 // the way past the leader during the command, which takes pid_max forks, a
 // member can be missed and is then left running, as before atago followed
 // groups; nothing is ever signaled by mistake. Without ns_last_pid it reads
-// every process.
+// every process. A scan that finds nobody is confirmed with the group stopped
+// (see confirmGone).
 func leftAfterExit(pgid int) bool {
+	return !confirmGone(pgid, func() bool { return scanLeftAfterExit(pgid) })
+}
+
+// scanLeftAfterExit is one pass of leftAfterExit.
+func scanLeftAfterExit(pgid int) bool {
 	b, err := os.ReadFile("/proc/sys/kernel/ns_last_pid")
 	if err != nil {
-		return liveMember(pgid, 0)
+		return scanMembers(pgid, 0)
 	}
 	last, err := strconv.Atoi(string(bytes.TrimSpace(b)))
 	if err != nil {
-		return liveMember(pgid, 0)
+		return scanMembers(pgid, 0)
 	}
 	want := []byte(strconv.Itoa(pgid))
 	if last >= pgid && last-pgid <= directScanLimit {
@@ -89,6 +104,34 @@ func leftAfterExit(pgid int) bool {
 		}
 	}
 	return false
+}
+
+// confirmGone reports whether group pgid has no running member, given scan,
+// one pass over /proc that reports whether it found one. A pass is not a
+// snapshot: after it has fixed which processes it reads, a member it reads
+// later can fork a successor and exit, and the successor is in none of the
+// processes the pass reads. A pass that finds nobody therefore proves nothing
+// on its own, so it is repeated with every member of the group stopped. A
+// signal to a group reaches every member atomically with respect to fork, so
+// once SIGSTOP is sent, no member can start another until SIGCONT: the
+// second pass sees every process the group has, and a successor the first one
+// missed is found, stopped, and counts as running. SIGCONT then lets the group
+// go on. The stop reaches only what the first pass found not running (the
+// anchor, zombies) unless a member was hiding.
+//
+// Call it only while the id is reserved for the group (by its anchor or its
+// unreaped leader), which every caller does: the stop must not reach another
+// group. When the group cannot be stopped (no process of it can be signaled
+// any more, which ESRCH reports, or none may be), the first pass stands.
+func confirmGone(pgid int, scan func() bool) bool {
+	if scan() {
+		return false
+	}
+	if pgid <= 0 || syscall.Kill(-pgid, syscall.SIGSTOP) != nil {
+		return true
+	}
+	defer func() { _ = syscall.Kill(-pgid, syscall.SIGCONT) }()
+	return !scan()
 }
 
 // directScanLimit is how many pids handed out since the leader leftAfterExit
