@@ -12,12 +12,15 @@ set -eu
 # expectation; let pkg proceed instead of bailing out with "Unable to update
 # repository FreeBSD".
 export IGNORE_OSVERSION=yes
-# Refresh the catalogue and upgrade the preinstalled packages before installing
-# anything, so shared libraries match what the new packages link against. On an
-# end-of-life release git once failed with "version PCRE2_10.47 required by
-# git not defined" because only git came from the newer package set.
+# Refresh the catalogue and upgrade the preinstalled ports packages before
+# installing anything, so shared libraries match what the new packages link
+# against: tornago's FreeBSD job once failed with "version PCRE2_10.47 required
+# by git not defined" because only git came from the newer package set.
+# Only the ports repository: on 15.x the base system is packages too, and
+# upgrading it took about five minutes and replaced the kernel of a VM that is
+# not rebooted, so the tests would run on a userland newer than the kernel.
 pkg update -f
-pkg upgrade -y
+pkg upgrade -y -r FreeBSD-ports
 # git because the checkout's .git directory is synced into the VM, and go build
 # stamps the binary with its VCS state by running git.
 pkg install -y go git

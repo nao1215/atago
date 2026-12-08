@@ -39,9 +39,9 @@ jobs:
   test:
     name: FreeBSD unit and E2E tests
     runs-on: ubuntu-latest
-    # Each VM attempt is bounded at 10 minutes and the tests at 15 together;
-    # a run that needed all three attempts is still cut off here.
-    timeout-minutes: 45
+    # Each VM attempt is bounded at 15 minutes (one took 8, most of it the
+    # package catalogue) and the tests at 15 together.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,7 +55,7 @@ jobs:
       - name: Start and prepare the FreeBSD VM (attempt 1)
         id: vm1
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 15
         uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc # v1.5.9
         with:
           release: "15.1"
@@ -78,7 +78,7 @@ jobs:
         id: vm2
         if: steps.vm1.outcome == 'failure'
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 15
         uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc # v1.5.9
         with:
           release: "15.1"
@@ -98,7 +98,7 @@ jobs:
       - name: Start and prepare the FreeBSD VM (attempt 3)
         id: vm3
         if: steps.vm2.outcome == 'failure'
-        timeout-minutes: 10
+        timeout-minutes: 15
         uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc # v1.5.9
         with:
           release: "15.1"
