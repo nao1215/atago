@@ -235,7 +235,7 @@ var allowedDirectReads = map[string]string{
 	"internal/runner/ptyrun:openTerminalPair": "opens /dev/ptmx and the /dev/pts device the kernel just allocated; a terminal device is the point",
 	"internal/conpty:installFile":             "compares atago's own OpenConsole cache file, which no spec names",
 	"internal/runner/procgroup:memberRunning": "reads /proc/<pid>/stat to tell a live process group member from a zombie; procfs, which no spec names",
-	"internal/runner/procgroup:leftAfterExit": "reads /proc/sys/kernel/ns_last_pid, the last pid the kernel handed out; procfs, which no spec names",
+	"internal/runner/procgroup:scanLeftAfterExit": "reads /proc/sys/kernel/ns_last_pid, the last pid the kernel handed out; procfs, which no spec names",
 }
 
 // TestSpecFileReadsGoThroughTheReadGate is the structural half of the read rule:
