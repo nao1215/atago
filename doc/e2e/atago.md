@@ -1,6 +1,6 @@
 # atago Behavior Specs
 ## Summary
-100 suites · 821 scenarios
+100 suites · 822 scenarios
 Tags: `slow` (1)
 ## Contents
 - [atago self-hosting / cross-platform no-shell argv tokenization (#154)](#atago-self-hosting--cross-platform-no-shell-argv-tokenization-154) — 5 scenarios
@@ -565,12 +565,13 @@ Tags: `slow` (1)
   - [a dir assert addresses a nested tree and child by forward-slash path](#scenario-a-dir-assert-addresses-a-nested-tree-and-child-by-forward-slash-path)
   - [equals_file compares two files addressed by forward-slash paths](#scenario-equals_file-compares-two-files-addressed-by-forward-slash-paths)
   - [a redirect path may not escape the workdir via a nested traversal](#scenario-a-redirect-path-may-not-escape-the-workdir-via-a-nested-traversal)
-- [atago self-hosting / pdf assertion](#atago-self-hosting--pdf-assertion) — 5 scenarios
+- [atago self-hosting / pdf assertion](#atago-self-hosting--pdf-assertion) — 6 scenarios
   - [pdf assertions cover page count, metadata, and text](#scenario-pdf-assertions-cover-page-count-metadata-and-text)
   - [a non-pdf file fails the pdf target](#scenario-a-non-pdf-file-fails-the-pdf-target)
   - [metadata is found inside a compressed object stream](#scenario-metadata-is-found-inside-a-compressed-object-stream)
   - [a wrong expectation still fails against compressed metadata](#scenario-a-wrong-expectation-still-fails-against-compressed-metadata)
   - [a stream that ends without a newline does not swallow the next object](#scenario-a-stream-that-ends-without-a-newline-does-not-swallow-the-next-object)
+  - [page count and text come from the document structure](#scenario-page-count-and-text-come-from-the-document-structure)
 - [atago self-hosting / peak_rss](#atago-self-hosting--peak_rss) — 2 scenarios
   - [peak_rss succeeds through the CLI](#scenario-peak_rss-succeeds-through-the-cli)
   - [a one-byte budget fails with the measured RSS](#scenario-a-one-byte-budget-fails-with-the-measured-rss)
@@ -12996,6 +12997,39 @@ ${atago} run nonewline.atago.yaml
 #### Then
 - exit code is `0`
 - stdout contains `PASSED`
+
+### Scenario: page count and text come from the document structure
+#### Given
+- Fixture file `drawn.pdf` is created.
+
+#### Inputs
+_Fixture `drawn.pdf`:_
+```text
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 53 >>
+stream
+BT /F1 12 Tf (/Type /Page) Tj (not drawn) /F2 9 Tf ET
+endstream
+endobj
+trailer
+<< /Root 1 0 R >>
+%%EOF
+```
+#### Then
+- pdf `drawn.pdf` 1 page, text contains `/Type /Page`, does not contain `not drawn`
+
+#### Generated artifacts
+- `drawn.pdf`
 
 ## atago self-hosting / peak_rss
 Source: `test/e2e/atago/peak_rss.atago.yaml`

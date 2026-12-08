@@ -551,3 +551,97 @@ func TestCheckPDF_RefusesNamedPipeAndLeafSymlink(t *testing.T) {
 		})
 	}
 }
+
+// zlibBytes deflates payload for a FlateDecode stream.
+func zlibBytes(t *testing.T, payload string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zlib.NewWriter(&buf)
+	if _, err := zw.Write([]byte(payload)); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// TestParsePDF_DrawnPageTokenIsNotAPage is a regression: the page count
+// searched every byte of the file for `/Type /Page`, so a one-page PDF that
+// draws that text, or carries it in its title, counted two or three pages.
+func TestParsePDF_DrawnPageTokenIsNotAPage(t *testing.T) {
+	t.Parallel()
+	content := "BT /F1 12 Tf (/Type /Page) Tj ET"
+	var pdf bytes.Buffer
+	pdf.WriteString("%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+	pdf.WriteString("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n")
+	pdf.WriteString("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n")
+	fmt.Fprintf(&pdf, "4 0 obj\n<< /Length %d >>\nstream\n%s\nendstream\nendobj\n", len(content), content)
+	pdf.WriteString("5 0 obj\n<< /Title (/Type /Page) >>\nendobj\n")
+	pdf.WriteString("trailer\n<< /Root 1 0 R /Info 5 0 R >>\n%%EOF\n")
+
+	doc := parsePDF(pdf.Bytes())
+	if doc.pages != 1 {
+		t.Errorf("pages = %d, want 1: drawn text and a title are not page objects", doc.pages)
+	}
+	if !strings.Contains(doc.text, "/Type /Page") {
+		t.Errorf("text = %q, want the drawn string still extracted", doc.text)
+	}
+}
+
+// TestParsePDF_ObjectStreamIsNotText is a regression: every string literal of
+// every stream counted as page text, object streams included, so a string that
+// is document structure (an annotation, a title) satisfied a text assertion
+// without ever being drawn. Only the operands of the text-showing operators
+// (Tj, TJ, ', ") in content streams are text.
+func TestParsePDF_ObjectStreamIsNotText(t *testing.T) {
+	t.Parallel()
+	objStm := zlibBytes(t, "3 0 << /Type /Page /Contents 4 0 R >> << /Subject (Never drawn) >>")
+	content := zlibBytes(t, "BT [(Vis) -20 (ible)] TJ /Span << /MCID 0 >> BDC (Shown) Tj EMC (ignored operand) /F1 12 Tf ET")
+	var pdf bytes.Buffer
+	pdf.WriteString("%PDF-1.5\n")
+	pdf.WriteString("2 0 obj\n<< /Type /ObjStm /N 2 /First 4 /Filter /FlateDecode >>\nstream\n")
+	pdf.Write(objStm)
+	pdf.WriteString("\nendstream\nendobj\n")
+	pdf.WriteString("4 0 obj\n<< /Filter /FlateDecode >>\nstream\n")
+	pdf.Write(content)
+	pdf.WriteString("\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n")
+
+	doc := parsePDF(pdf.Bytes())
+	if strings.Contains(doc.text, "Never drawn") {
+		t.Errorf("text = %q, want no string from an object stream", doc.text)
+	}
+	if strings.Contains(doc.text, "ignored operand") {
+		t.Errorf("text = %q, want no string that is not a text-showing operand", doc.text)
+	}
+	for _, want := range []string{"Visible", "Shown"} {
+		if !strings.Contains(doc.text, want) {
+			t.Errorf("text = %q, want it to contain %q", doc.text, want)
+		}
+	}
+	// The page object lives in the object stream, as a PDF 1.5 writer puts it.
+	if doc.pages != 1 {
+		t.Errorf("pages = %d, want 1 (the page object inside the object stream)", doc.pages)
+	}
+}
+
+// TestCheckPDF_UnreadableStructureFailsExplicitly pins the other half of the
+// fix: when the file holds no page object atago can read, or a content stream
+// in an encoding atago does not decode, the page and text checks fail naming
+// the reason instead of inventing a count or judging partial text.
+func TestCheckPDF_UnreadableStructureFailsExplicitly(t *testing.T) {
+	t.Parallel()
+	noPages := "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"
+	cr := checkPDFOK(t, writePDF(t, noPages), &spec.PDFAssert{Path: "doc.pdf", MaxPages: ptrInt(5)})
+	if cr.OK || !strings.Contains(cr.Hint, "no page object") {
+		t.Errorf("a PDF without a readable page object passed or kept quiet: %+v", cr)
+	}
+
+	var pdf bytes.Buffer
+	pdf.WriteString("%PDF-1.4\n1 0 obj\n<< /Type /Page /Contents 2 0 R >>\nendobj\n")
+	pdf.WriteString("2 0 obj\n<< /Filter /ASCII85Decode /Length 10 >>\nstream\n87cURD]i,\"~>\nendstream\nendobj\n%%EOF\n")
+	cr = checkPDFOK(t, writePDF(t, pdf.String()), &spec.PDFAssert{Path: "doc.pdf", Text: &spec.StreamAssert{NotContains: spec.StringList{"secret"}}})
+	if cr.OK || !strings.Contains(cr.Hint, "ASCII85Decode") {
+		t.Errorf("text of an undecoded content stream was judged: %+v", cr)
+	}
+}

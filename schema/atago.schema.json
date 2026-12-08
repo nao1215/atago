@@ -3120,7 +3120,7 @@
         "pages": {
           "type": "integer",
           "minimum": 0,
-          "description": "Asserts the exact page count."
+          "description": "Asserts the exact page count: the page objects in the file and in FlateDecode object streams. A PDF in which atago finds no page object fails every page check, naming that, instead of reporting 0."
         },
         "min_pages": {
           "type": "integer",
@@ -3145,7 +3145,7 @@
         },
         "text": {
           "$ref": "#/$defs/stream",
-          "description": "Applies the stream matchers to the text extracted from the PDF's content streams. `text` is the extracted PDF text here; on a cdp action it captures an element's text, and on a store file it captures the whole file."
+          "description": "Applies the stream matchers to the text extracted from the PDF's content streams: the strings the text-showing operators (Tj, TJ, ', \") draw, from uncompressed and FlateDecode content. A content stream in another encoding fails the check, naming the filter. `text` is the extracted PDF text here; on a cdp action it captures an element's text, and on a store file it captures the whole file."
         }
       }
     },

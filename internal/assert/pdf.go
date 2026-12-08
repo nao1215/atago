@@ -51,6 +51,14 @@ func checkPDF(p *spec.PDFAssert, env Env) *CheckResult {
 		return cr
 	}
 	if p.Text != nil {
+		if len(doc.undecoded) > 0 {
+			return &CheckResult{
+				Desc:     fmt.Sprintf("assert pdf %q text", p.Path),
+				Expected: "text atago can extract from every content stream",
+				Actual:   "a content stream encoded with " + strings.Join(doc.undecoded, ", "),
+				Hint:     fmt.Sprintf("PDF %q has a content stream encoded with %s, which atago does not decode, so its text is unknown; atago reads uncompressed and FlateDecode content", p.Path, strings.Join(doc.undecoded, ", ")),
+			}
+		}
 		// Reuse the standard stream matchers against the extracted text so pdf text
 		// checks share contains/matches/equals/snapshot semantics with every other
 		// stream target.
@@ -64,6 +72,14 @@ func checkPDFPages(p *spec.PDFAssert, doc pdfDoc) *CheckResult {
 		return nil
 	}
 	n := doc.pages
+	if n == 0 {
+		return &CheckResult{
+			Desc:     fmt.Sprintf("assert pdf %q page count", p.Path),
+			Expected: "a PDF whose page objects atago can read",
+			Actual:   "no page object found",
+			Hint:     fmt.Sprintf("found no page object in %q, so its page count is unknown; atago reads page objects in the file and in FlateDecode object streams", p.Path),
+		}
+	}
 	fail := func(want string) *CheckResult {
 		return &CheckResult{
 			Desc:     fmt.Sprintf("assert pdf %q page count", p.Path),
@@ -120,16 +136,28 @@ func sortedMetadataKeys(m map[string]string) []string {
 // pdfDoc is the extracted, black-box view of a PDF: its page count, Info
 // metadata (lower-cased keys), and concatenated content-stream text.
 type pdfDoc struct {
+	// pages counts the page objects; 0 means none was found, which a PDF
+	// cannot have, so the count is unknown rather than zero.
 	pages    int
 	metadata map[string]string
 	text     string
+	// undecoded names the filters of content streams atago could not decode,
+	// whose text is therefore missing from text.
+	undecoded []string
 }
 
 var (
 	// A page object is `/Type /Page` not followed by another letter (so it does
 	// not match `/Type /Pages`). Whitespace between token parts is flexible.
 	rePageObj = regexp.MustCompile(`/Type\s*/Page(?:[^s]|$)`)
-	reCount   = regexp.MustCompile(`/Count\s+(\d+)`)
+	// An indirect object header, which starts the dictionary of the stream
+	// that follows it.
+	reObjHeader = regexp.MustCompile(`\d+\s+\d+\s+obj\b`)
+	// Streams that hold no page content: document objects, cross-reference
+	// data, XMP metadata, embedded files, images, and font programs.
+	reNotContent = regexp.MustCompile(`/Type\s*/(?:ObjStm|XRef|Metadata|EmbeddedFile)\b|/Subtype\s*/(?:Image|Type1C|CIDFontType0C|OpenType)\b|/Length[123]\b`)
+	// The filter a stream declares: a single name or the first of an array.
+	reFilter = regexp.MustCompile(`/Filter\s*\[?\s*/([A-Za-z0-9]+)`)
 	// A stream's payload starts just after the `stream` keyword and its EOL.
 	reStreamStart = regexp.MustCompile(`stream\r?\n`)
 	// The EOL before `endstream` is recommended by ISO 32000 but not required,
@@ -144,53 +172,58 @@ var (
 	reObjStm = regexp.MustCompile(`/Type\s*/ObjStm`)
 	// A metadata value is either a "(…)" literal string or a "<…>" hex string.
 	reMetaItem = regexp.MustCompile(`/(Title|Author|Subject|Keywords|Creator|Producer)\s*[(<]`)
-	// A text operand is a "(…)" literal string or a "<…>" hex string (ISO 32000
-	// §7.3.4.3). The hex alternative excludes a leading "<<" dictionary opener.
-	reTextOp = regexp.MustCompile(`\((?:[^()\\]|\\.)*\)|<[0-9A-Fa-f\s]*>`)
 )
 
 // parsePDF extracts a black-box view of a PDF. It is lenient by design: it reads
-// classic (non-object-stream) PDFs and decompresses FlateDecode content streams
-// with the standard library, which covers the common generated-PDF case without a
-// third-party dependency.
+// uncompressed and FlateDecode streams with the standard library, which covers
+// the common generated-PDF case without a third-party dependency. It reads the
+// file's structure rather than its raw bytes: page objects are counted outside
+// stream payloads and strings (and inside object streams, where a PDF 1.5
+// writer puts them), and text is what the text-showing operators of content
+// streams draw.
 func parsePDF(data []byte) pdfDoc {
 	doc := pdfDoc{metadata: map[string]string{}}
 
-	// Page count: prefer counting page objects; fall back to the Pages /Count.
-	if m := rePageObj.FindAll(data, -1); len(m) > 0 {
-		doc.pages = len(m)
-	} else if c := reCount.FindSubmatch(data); c != nil {
-		if n, err := strconv.Atoi(string(c[1])); err == nil {
-			doc.pages = n
-		}
-	}
-
-	// Content-stream text: decode every stream (raw + zlib/Flate) and pull the
-	// parenthesized string literals that feed the text-showing operators. The
-	// decoded streams are kept: since PDF 1.5 a writer may pack the document's
-	// objects — including the Info dictionary — into a compressed object stream,
-	// so metadata has to be looked for inside them too.
+	// Decode every stream. A declared object stream holds document objects —
+	// since PDF 1.5 the Info dictionary and the page objects may live there —
+	// so it is structure, not text. Every other stream that is not an image,
+	// a font, or other data is page content, and only its text-showing
+	// operators supply text.
 	var text strings.Builder
 	var objectStreams [][]byte
+	undecoded := map[string]bool{}
 	streams := pdfStreams(data)
 	for _, st := range streams {
 		decoded := st.payload
-		if inflated, err := inflate(st.payload); err == nil {
+		inflated, ierr := inflate(st.payload)
+		if ierr == nil {
 			decoded = inflated
-			// Only a stream that declares /Type /ObjStm holds document objects.
-			// Any other decompressed stream is page content, where a literal
-			// "/Title(...)" drawn on the page would otherwise be mistaken for
-			// the document's metadata.
-			if reObjStm.Match(st.dict) {
-				objectStreams = append(objectStreams, decoded)
+		}
+		if reObjStm.Match(st.dict) {
+			objectStreams = append(objectStreams, decoded)
+			continue
+		}
+		if reNotContent.Match(st.dict) {
+			continue
+		}
+		if ierr != nil {
+			if m := reFilter.FindSubmatch(st.dict); m != nil {
+				name := "/" + string(m[1])
+				if name == "/FlateDecode" {
+					name += " data that does not inflate"
+				}
+				undecoded[name] = true
+				continue
 			}
 		}
-		for _, lit := range reTextOp.FindAll(decoded, -1) {
-			text.WriteString(decodePDFString(lit))
-		}
+		showText(decoded, &text)
 		text.WriteByte(' ')
 	}
 	doc.text = strings.TrimSpace(text.String())
+	for f := range undecoded {
+		doc.undecoded = append(doc.undecoded, f)
+	}
+	sort.Strings(doc.undecoded)
 
 	// Info metadata: read the value after each known field name. The document
 	// structure comes first (a PDF 1.4-style writer leaves the Info dictionary
@@ -204,11 +237,201 @@ func parsePDF(data []byte) pdfDoc {
 	// hypothetical: a deflate stream small enough to be emitted as a STORED
 	// block carries its text verbatim, which is what Go 1.27's compress/flate
 	// does where Go 1.26 emitted a compressed block.
-	readMetadata(doc.metadata, maskStreamPayloads(data, streams), false)
+	structure := maskStreamPayloads(data, streams)
+	readMetadata(doc.metadata, structure, false)
 	for _, decoded := range objectStreams {
 		readMetadata(doc.metadata, decoded, true)
 	}
+
+	// Page count: the page objects of the structure. Strings and comments are
+	// blanked first, so a title or an annotation that spells `/Type /Page` is
+	// not a page.
+	doc.pages = len(rePageObj.FindAll(blankStringsAndComments(structure), -1))
+	for _, decoded := range objectStreams {
+		doc.pages += len(rePageObj.FindAll(blankStringsAndComments(decoded), -1))
+	}
 	return doc
+}
+
+// blankStringsAndComments returns a copy of b with every literal string, hex
+// string, and comment replaced by spaces, leaving names, numbers, and
+// dictionaries in place.
+func blankStringsAndComments(b []byte) []byte {
+	out := make([]byte, len(b))
+	copy(out, b)
+	for i := 0; i < len(out); {
+		var end int
+		switch c := out[i]; {
+		case c == '(':
+			end = literalEnd(out, i)
+		case c == '<' && i+1 < len(out) && out[i+1] == '<':
+			i += 2
+			continue
+		case c == '<':
+			end = hexEnd(out, i)
+		case c == '%':
+			end = lineEnd(out, i)
+		default:
+			i++
+			continue
+		}
+		for j := i; j < end; j++ {
+			out[j] = ' '
+		}
+		i = end
+	}
+	return out
+}
+
+// literalEnd returns the index just past the literal string that opens at
+// open, honoring nested parentheses and backslash escapes, or len(b) when it
+// is not closed.
+func literalEnd(b []byte, open int) int {
+	depth := 0
+	for i := open; i < len(b); i++ {
+		switch b[i] {
+		case '\\':
+			i++
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				return i + 1
+			}
+		}
+	}
+	return len(b)
+}
+
+// hexEnd returns the index just past the hex string that opens at open, or
+// len(b) when it is not closed.
+func hexEnd(b []byte, open int) int {
+	if i := bytes.IndexByte(b[open:], '>'); i >= 0 {
+		return open + i + 1
+	}
+	return len(b)
+}
+
+// lineEnd returns the index of the end of line that ends the comment at i.
+func lineEnd(b []byte, i int) int {
+	if j := bytes.IndexAny(b[i:], "\r\n"); j >= 0 {
+		return i + j
+	}
+	return len(b)
+}
+
+// showText appends to out the strings a content stream draws: the string
+// operand of Tj, ', and ", and the strings of a TJ array (ISO 32000 §9.4.3).
+// Strings that are operands of anything else (marked-content properties, an
+// inline image's data) are not drawn text.
+func showText(b []byte, out *strings.Builder) {
+	t := textScanner{out: out}
+	for i := 0; i < len(b); {
+		i = t.step(b, i)
+	}
+}
+
+// textScanner holds the operands seen since the last content-stream operator.
+type textScanner struct {
+	out     *strings.Builder
+	last    []byte // the most recent string operand
+	array   []byte // the strings of the most recent array operand
+	inArray []byte // the strings of the array being read
+	depth   int    // array nesting
+}
+
+// step consumes the token at i and returns where the next one starts.
+func (t *textScanner) step(b []byte, i int) int {
+	c := b[i]
+	switch {
+	case isPDFSpace(c):
+		return i + 1
+	case c == '%':
+		return lineEnd(b, i)
+	case c == '(':
+		end := literalEnd(b, i)
+		t.operand(b[i:end])
+		return end
+	case c == '<' && (i+1 >= len(b) || b[i+1] != '<'):
+		end := hexEnd(b, i)
+		t.operand(b[i:end])
+		return end
+	case c == '[':
+		if t.depth == 0 {
+			t.inArray = t.inArray[:0]
+		}
+		t.depth++
+		return i + 1
+	case c == ']':
+		if t.depth > 0 {
+			t.depth--
+			if t.depth == 0 {
+				t.array = append(t.array[:0], t.inArray...)
+			}
+		}
+		return i + 1
+	case isPDFDelimiter(c) && c != '/':
+		return i + 1
+	}
+	end := i + 1
+	for end < len(b) && !isPDFSpace(b[end]) && !isPDFDelimiter(b[end]) {
+		end++
+	}
+	if c == '/' || isNumberStart(c) {
+		return end // a name or a number is an operand
+	}
+	return t.operator(b, string(b[i:end]), end)
+}
+
+// operand records a string operand, inside an array or on its own.
+func (t *textScanner) operand(lit []byte) {
+	s := decodePDFString(lit)
+	if t.depth > 0 {
+		t.inArray = append(t.inArray, s...)
+		return
+	}
+	t.last = []byte(s)
+}
+
+// operator applies op, which consumes the operands before it, and returns
+// where scanning resumes.
+func (t *textScanner) operator(b []byte, op string, end int) int {
+	switch op {
+	case "Tj", "'", "\"":
+		t.out.Write(t.last)
+	case "TJ":
+		t.out.Write(t.array)
+	case "ID":
+		// Inline image data is binary up to the EI operator.
+		end = inlineImageEnd(b, end)
+	}
+	t.last, t.array = nil, t.array[:0]
+	return end
+}
+
+// inlineImageEnd returns the index just past the EI that ends the inline
+// image data starting at i, or len(b) when there is none.
+func inlineImageEnd(b []byte, i int) int {
+	for j := i; j+2 <= len(b); j++ {
+		if b[j] == 'E' && b[j+1] == 'I' && j > 0 && isPDFSpace(b[j-1]) && (j+2 == len(b) || isPDFSpace(b[j+2])) {
+			return j + 2
+		}
+	}
+	return len(b)
+}
+
+func isPDFDelimiter(c byte) bool {
+	switch c {
+	case '(', ')', '<', '>', '[', ']', '{', '}', '/', '%':
+		return true
+	default:
+		return false
+	}
+}
+
+func isNumberStart(c byte) bool {
+	return (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.'
 }
 
 // maskStreamPayloads returns a copy of data with every stream payload blanked,
@@ -268,6 +491,11 @@ func pdfStreams(data []byte) []pdfStream {
 			dictFrom = 0
 		}
 		dict := data[dictFrom:keywordAt]
+		// The window may reach into the previous object; its dictionary must
+		// not describe this stream.
+		if hdr := reObjHeader.FindAllIndex(dict, -1); len(hdr) > 0 {
+			dict = dict[hdr[len(hdr)-1][0]:]
+		}
 
 		end, resume := streamEnd(data, dict, payloadAt)
 		if end < 0 {
