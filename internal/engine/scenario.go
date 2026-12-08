@@ -132,12 +132,15 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 	if !ok {
 		return x.out
 	}
+	// From here on a service may be running, so a setup failure stops what
+	// is and reports a SIGKILL that took, as the end of a full run does. The
+	// deferred stops above would stop it too, but after x.out was returned.
 	if !x.startServices(ctx) {
-		return x.out
+		return x.abort()
 	}
 
 	if !x.resolveProxies() {
-		return x.out
+		return x.abort()
 	}
 	x.runSteps(ctx, leadingFixtures)
 	x.runTeardown(ctx)
@@ -152,6 +155,15 @@ func (e *Engine) runScenario(ctx context.Context, scenarioIdx int, sc *spec.Scen
 		x.e.writeMockLogs(&x.out, x.masker, x.mocks, x.artifactScope())
 	}
 
+	x.out.Duration = time.Since(x.start)
+	return x.out
+}
+
+// abort ends a scenario whose setup failed after its services started: it
+// stops what is still running, records what the stop had to kill, and
+// returns the result.
+func (x *scenarioRun) abort() ScenarioResult {
+	x.stopProcesses()
 	x.out.Duration = time.Since(x.start)
 	return x.out
 }
