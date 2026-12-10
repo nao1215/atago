@@ -13,7 +13,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- `golang.org/x/net` is updated from v0.62.0 to v0.65.0 (with `x/crypto`, `x/sys`, `x/term` and `x/text`), which fixes CVE-2026-97047 and CVE-2026-97044 reported by Trivy.
+- `golang.org/x/net` is updated from v0.62.0 to v0.65.0 (with `x/crypto`, `x/sys`, `x/term` and `x/text`), the fixed version for CVE-2026-97047 and CVE-2026-97044 that Trivy reports against `go.mod`. The copy of this code inside the Go standard library is fixed by the Go toolchain; release binaries are built with the latest stable Go.
 - The self-hosted scenario for a service that crashes mid-scenario waits until atago has reaped the crashed service before the step ends. A SIGSEGV death can take seconds to be reaped on a CI runner while the core dump is written, and the scenario passed when the crash was reaped after atago stopped the service.
 
 ## [0.33.2] - 2026-12-09
