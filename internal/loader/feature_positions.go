@@ -26,6 +26,9 @@ func positionErrors(errs []string, root *yaml.Node, s *spec.Spec) []string {
 		case "scenarios":
 			positions["scenarios"] = at(p.Value)
 		case "runners":
+			if p.Value == nil {
+				continue
+			}
 			for _, r := range p.Value.Pairs {
 				collectPositions(r.Value, fmt.Sprintf("runner %q", r.Key.Value), positions)
 			}

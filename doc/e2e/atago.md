@@ -18011,10 +18011,15 @@ scenarios:
     services:
       - name: server
         shell: true
-        command: "echo booted; sleep 0.2; kill -SEGV $$"
+        command: "echo $$ > server.pid; echo booted; while [ ! -e crash ]; do sleep 0.02; done; kill -SEGV $$"
         ready: {log: booted, timeout: 10s}
     steps:
-      - run: {command: sleep 1}
+      # Wait until atago has reaped the crashed service: a core
+      # dump can hold a SIGSEGV death for seconds on a CI runner.
+      - run:
+          shell: true
+          command: "touch crash; while kill -0 $(cat server.pid) 2>/dev/null; do sleep 0.02; done; sleep 0.2"
+          timeout: 20s
 ```
 #### When
 ```shell

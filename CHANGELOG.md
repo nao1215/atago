@@ -7,6 +7,15 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- A spec with an empty `runners:` key (a null value) no longer makes `atago run`, `validate` and the other commands that load a spec panic when the spec also has a validation error; the validation errors are reported as they are for any other spec. Found by the nightly `FuzzLoadBytes` run.
+
+### Changed
+
+- `golang.org/x/net` is updated from v0.62.0 to v0.65.0 (with `x/crypto`, `x/sys`, `x/term` and `x/text`), the fixed version for CVE-2026-97047 and CVE-2026-97044 that Trivy reports against `go.mod`. The copy of this code inside the Go standard library is fixed by the Go toolchain; release binaries are built with the latest stable Go.
+- The self-hosted scenario for a service that crashes mid-scenario waits until atago has reaped the crashed service before the step ends. A SIGSEGV death can take seconds to be reaped on a CI runner while the core dump is written, and the scenario passed when the crash was reaped after atago stopped the service.
+
 ## [0.33.2] - 2026-12-09
 
 ### Bug Fixes
