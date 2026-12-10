@@ -112,3 +112,18 @@ func TestLoadBytes_PositionOnlyForTheSubject(t *testing.T) {
 		}
 	})
 }
+
+// TestLoadBytes_EmptyRunnersDoesNotPanic: `runners:` with no value is a null
+// node, and attaching positions to the validation errors of such a document
+// must not dereference it (found by FuzzLoadBytes). An otherwise valid
+// document with an empty runners key still loads.
+func TestLoadBytes_EmptyRunnersDoesNotPanic(t *testing.T) {
+	t.Parallel()
+	if _, err := LoadBytes("x.atago.yaml", []byte("runners:\n")); err == nil {
+		t.Error("a document with only an empty runners key loaded without error")
+	}
+	valid := "version: \"1\"\nsuite: {name: s}\nrunners:\nscenarios:\n  - name: a\n    steps:\n      - run: {command: echo}\n"
+	if _, err := LoadBytes("x.atago.yaml", []byte(valid)); err != nil {
+		t.Errorf("valid document with an empty runners key: %v", err)
+	}
+}
