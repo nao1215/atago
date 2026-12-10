@@ -9,7 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Bug Fixes
 
-- A spec with an empty `runners:` key (a null value) no longer makes `atago run`, `validate` and the other commands that load a spec panic when the spec also has a validation error; the error is reported with its line and column as usual. Found by the nightly `FuzzLoadBytes` run.
+- A spec with an empty `runners:` key (a null value) no longer makes `atago run`, `validate` and the other commands that load a spec panic when the spec also has a validation error; the validation errors are reported as they are for any other spec. Found by the nightly `FuzzLoadBytes` run.
 
 ### Changed
 
