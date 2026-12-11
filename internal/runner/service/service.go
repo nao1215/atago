@@ -158,14 +158,15 @@ func Start(ctx context.Context, svc *spec.Service, workdir string) (*Proc, strin
 	}
 	out := &syncBuffer{cap: maxLog}
 	pc := newProcessCmd(ctx, name, args)
-	if svc.ShellEnabled() {
-		// On Windows this hands cmd.exe the raw command line; Go's default argv
-		// escaping would corrupt embedded quotes (see cmd.ConfigureShell).
-		cmd.ConfigureShell(pc.cmd, svc.Command)
-	}
 	pc.cmd.Dir = cmd.ResolveDir(workdir, svc.Cwd)
 	pc.cmd.Env = cmd.BuildEnv(svc.Env, svc.ClearEnvEnabled(), svc.PassEnv, sandbox)
 	cmd.UseEnvPath(pc.cmd)
+	if svc.ShellEnabled() {
+		// On Windows this hands cmd.exe the raw command line and a POSIX
+		// shell the command in its environment (see cmd.ConfigureShell), so
+		// it comes after the environment is set.
+		cmd.ConfigureShell(pc.cmd, svc.Command)
+	}
 	// The output goes through a pipe atago copies from itself rather than
 	// one exec copies in Wait. Wait would then return only once every holder
 	// of the pipe closed it, and a process the leader leaves in its group

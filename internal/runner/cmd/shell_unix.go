@@ -12,6 +12,10 @@ import (
 // exact.
 func ConfigureShell(_ *exec.Cmd, _ string) {}
 
+// WithShellEnv returns env unchanged on POSIX: the command reaches the shell
+// as its argument.
+func WithShellEnv(env []string, _ string, _ bool) []string { return env }
+
 // shellArgs returns the argv that hands command to shell. Every POSIX shell
 // takes it after -c.
 func shellArgs(_, command string) []string { return []string{"-c", command} }

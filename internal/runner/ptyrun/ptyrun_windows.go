@@ -55,7 +55,7 @@ func Run(ctx context.Context, p *spec.PTY, workdir string, env []string, options
 	if p.Graphics != "" {
 		start = conpty.StartOpenConsole
 	}
-	cpty, err := start(cmdLine, dir, env, rows, cols)
+	cpty, err := start(cmdLine, dir, runnercmd.WithShellEnv(env, p.Command, p.ShellEnabled()), rows, cols)
 	if errors.Is(err, conpty.ErrNoOpenConsole) {
 		return nil, nil, diag.UnsupportedOnPlatform.Errorf("pty `graphics: kitty` on Windows needs the Windows Terminal console host, which atago bundles only for amd64 and arm64, not %s (gate the scenario with `skip: {os: windows}`)", runtime.GOARCH)
 	}

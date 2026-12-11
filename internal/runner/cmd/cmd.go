@@ -49,12 +49,6 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 	}
 
 	cmd := exec.CommandContext(ctx, name, args...) // #nosec G204 -- executing user-declared commands is the purpose of atago
-	if run.ShellEnabled() {
-		// On Windows this hands cmd.exe the raw command line (see
-		// ConfigureShell); Go's default argv escaping follows MSVCRT rules that
-		// cmd.exe does not, so an embedded quote would reach the command as \".
-		ConfigureShell(cmd, run.Command)
-	}
 	cmd.Dir = resolveDir(workdir, run.Cwd)
 	// sandbox_home (#71) redirects the child's home and per-OS config/cache dirs
 	// at ${workdir}/.atago-home. The overlay sits between pass_env and the step's
@@ -68,6 +62,14 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 	}
 	cmd.Env = buildEnv(run.Env, run.ClearEnvEnabled(), run.PassEnv, sandbox)
 	UseEnvPath(cmd)
+	if run.ShellEnabled() {
+		// On Windows this hands cmd.exe the raw command line and a POSIX shell
+		// the command in its environment (see ConfigureShell); Go's default
+		// argv escaping follows MSVCRT rules that cmd.exe does not, so an
+		// embedded quote would reach the command as \". It comes after the
+		// environment is set.
+		ConfigureShell(cmd, run.Command)
+	}
 	// On cancellation (Ctrl-C / suite cancel / step timeout), kill the whole
 	// process tree, not just the shell we spawned: `sh -c "sleep 30"` orphans its
 	// child, and that orphan keeps the stdout/stderr pipe open, so cmd.Wait would

@@ -34,15 +34,19 @@ func TestIsCmdExe(t *testing.T) {
 	}
 }
 
-// TestShellArgs_PerInterpreter covers the two calling conventions: cmd.exe
-// takes the command after /c, everything else after -c.
+// TestShellArgs_PerInterpreter covers the calling conventions: cmd.exe takes
+// the command after /c, a POSIX shell evaluates ATAGO_SHELL_COMMAND after -c,
+// and any other shell takes the command after -c.
 func TestShellArgs_PerInterpreter(t *testing.T) {
 	t.Parallel()
 	if got := shellArgs(`C:\Windows\System32\cmd.exe`, "echo hi"); len(got) != 2 || got[0] != "/c" || got[1] != "echo hi" {
 		t.Errorf("shellArgs(cmd.exe) = %v, want [/c echo hi]", got)
 	}
-	if got := shellArgs(`C:\Program Files\Git\bin\bash.exe`, "echo hi"); len(got) != 2 || got[0] != "-c" || got[1] != "echo hi" {
-		t.Errorf("shellArgs(bash.exe) = %v, want [-c echo hi]", got)
+	if got := shellArgs(`C:\Program Files\Git\bin\bash.exe`, "echo hi"); len(got) != 2 || got[0] != "-c" || got[1] != `eval "$ATAGO_SHELL_COMMAND"` {
+		t.Errorf("shellArgs(bash.exe) = %v, want [-c eval \"$ATAGO_SHELL_COMMAND\"]", got)
+	}
+	if got := shellArgs(`C:\Program Files\PowerShell\7\pwsh.exe`, "echo hi"); len(got) != 2 || got[0] != "-c" || got[1] != "echo hi" {
+		t.Errorf("shellArgs(pwsh.exe) = %v, want [-c echo hi]", got)
 	}
 }
 
@@ -58,14 +62,16 @@ func TestShellCmdLine_QuotesTheInterpreter(t *testing.T) {
 	if got != want {
 		t.Errorf("shellCmdLine(cmd.exe) = %q, want %q", got, want)
 	}
-	// A non-cmd shell parses MSVCRT quoting, so the command is escaped as one
-	// argument rather than handed over raw.
+	// A POSIX shell evaluates ATAGO_SHELL_COMMAND, so its command line holds
+	// nothing of the command; another shell parses MSVCRT quoting, so the
+	// command is escaped as one argument rather than handed over raw.
 	got = shellCmdLine(`C:\Git\bash.exe`, `echo "hi there"`)
-	if !strings.HasPrefix(got, `C:\Git\bash.exe -c `) {
-		t.Errorf("shellCmdLine(bash.exe) = %q, want it to start with the interpreter and -c", got)
+	if want := `C:\Git\bash.exe -c "eval \"$ATAGO_SHELL_COMMAND\""`; got != want {
+		t.Errorf("shellCmdLine(bash.exe) = %q, want %q", got, want)
 	}
-	if strings.Contains(got, `/S /C`) {
-		t.Errorf("shellCmdLine(bash.exe) = %q, want no cmd.exe switches", got)
+	got = shellCmdLine(`C:\pwsh.exe`, `echo "hi there"`)
+	if !strings.HasPrefix(got, `C:\pwsh.exe -c `) || strings.Contains(got, `/S /C`) {
+		t.Errorf("shellCmdLine(pwsh.exe) = %q, want the interpreter, -c and no cmd.exe switches", got)
 	}
 }
 
@@ -126,7 +132,7 @@ func TestPOSIXShellKeepsBackslashes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := exec.Command(name, args...)
+	c := exec.CommandContext(t.Context(), name, args...)
 	ConfigureShell(c, command)
 	output, err := c.Output()
 	if err != nil || string(output) != want {

@@ -52,6 +52,9 @@ func runSessionExec(ctx context.Context, e *spec.PTYExec, dir string, env []stri
 	defer cancel()
 
 	cmd := exec.CommandContext(runCtx, name, args...) // #nosec G204 -- the spec author's declared command is the point
+	cmd.Dir = dir
+	cmd.Env = env
+	runnercmd.UseEnvPath(cmd)
 	if e.ShellEnabled() {
 		// Same reason the cmd runner does it: on Windows the argv above would be
 		// re-escaped with MSVCRT quoting rules cmd.exe does not follow, so an
@@ -61,9 +64,6 @@ func runSessionExec(ctx context.Context, e *spec.PTYExec, dir string, env []stri
 		// command that carries quotes. No-op on POSIX.
 		runnercmd.ConfigureShell(cmd, e.Command)
 	}
-	cmd.Dir = dir
-	cmd.Env = env
-	runnercmd.UseEnvPath(cmd)
 	// Killing the command on timeout is not enough to get Run back: a helper run
 	// through the shell leaves grandchildren holding the output pipes open, and
 	// Run waits for those to close. `sh -c 'sleep 30'` bounded at 150ms took the
