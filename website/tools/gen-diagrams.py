@@ -95,39 +95,73 @@ class Svg:
         )
 
 
-def run_flow() -> Svg:
-    s = Svg(856, 110, "How atago runs a spec: the spec file, one temporary directory per scenario, your binary, the checks, and the report")
-    boxes = [
-        (["spec.atago.yaml"], "n", True),
-        (["atago run"], "a", True),
-        (["one temp dir", "~per scenario"], "n", False),
-        (["your binary", "~run, pty, services"], "n", False),
-        (["checks", "~exit code, output,", "~files, screen"], "n", False),
-        (["report", "~console, junit,", "~json, gha, tap"], "n", False),
-    ]
-    w, gap, y, h = 126, 16, 15, 80
-    for i, (lines, kind, mono) in enumerate(boxes):
-        x = 10 + i * (w + gap)
-        s.box(x, y, w, h, lines, kind, mono)
-        if i:
-            s.arrow([(x - gap, y + h / 2), (x, y + h / 2)])
+def sequence(title, actors, messages, width=820) -> Svg:
+    """A sequence diagram: who sends what to whom, top to bottom.
+
+    actors: (name, lines, kind, mono). messages: (from, to, label); a message
+    from an actor to itself is a note on its lifeline (something it does alone).
+    """
+    step, top = 50, 70
+    height = top + 30 + step * len(messages)
+    s = Svg(width, height, title)
+    n = len(actors)
+    margin = 110
+    xs = {name: margin + i * (width - 2 * margin) / (n - 1) for i, (name, *_rest) in enumerate(actors)}
+    for name, lines, kind, mono in actors:
+        x = xs[name]
+        s.box(x - 85, 10, 170, 44, lines, kind, mono)
+        s.line(x, 54, x, height - 10)
+    y = top + 25
+    for src, dst, label in messages:
+        if src == dst:
+            x = xs[src]
+            w = max(160, 7 * len(label) + 24)
+            s.box(x - w / 2, y - 16, w, 30, [label], "n")
+        else:
+            x1, x2 = xs[src], xs[dst]
+            s.arrow([(x1, y), (x2, y)], label, ((x1 + x2) / 2, y - 8))
+        y += step
     return s
+
+
+def run_flow() -> Svg:
+    return sequence(
+        "How a run works: you start atago run, atago runs your binary in a temporary directory per scenario, checks what it did, and reports",
+        [
+            ("you", ["you"], "n", False),
+            ("atago", ["atago"], "a", False),
+            ("bin", ["your binary"], "n", False),
+        ],
+        [
+            ("you", "atago", "atago run ./specs"),
+            ("atago", "atago", "reads the specs, makes a temp dir per scenario"),
+            ("atago", "bin", "runs it there (run, pty, services)"),
+            ("bin", "atago", "exit code, output, files, screen"),
+            ("atago", "atago", "checks them against the spec"),
+            ("atago", "you", "report (console, junit, json, gha, tap) and exit code"),
+        ],
+    )
 
 
 def record_loop() -> Svg:
-    s = Svg(820, 160, "Recording a spec: atago record writes a spec from a real run, you tighten its checks, and atago run replays it")
-    y, h = 15, 56
-    s.box(10, y, 210, h, ["atago record -- mytool", "~runs it once"], "a", True)
-    s.box(260, y, 170, h, ["mytool.atago.yaml", "~exit code, output, files"], "n", True)
-    s.box(470, y, 150, h, ["tighten the checks", "~by hand"], "n")
-    s.box(660, y, 150, h, ["atago run", "~replays it as a test"], "a", True)
-    mid = y + h / 2
-    s.arrow([(220, mid), (260, mid)])
-    s.arrow([(430, mid), (470, mid)])
-    s.arrow([(620, mid), (660, mid)])
-    s.arrow([(735, y + h), (735, 120), (545, 120), (545, y + h)],
-            "output changed on purpose: update the spec or its snapshot", (640, 142))
-    return s
+    return sequence(
+        "Recording a spec: atago record runs your tool once and writes a spec, you tighten its checks, and atago run replays it as a test",
+        [
+            ("you", ["you"], "n", False),
+            ("atago", ["atago"], "a", False),
+            ("tool", ["mytool"], "n", True),
+        ],
+        [
+            ("you", "atago", "atago record -- mytool convert input.txt"),
+            ("atago", "tool", "runs it once"),
+            ("tool", "atago", "exit code, output, files"),
+            ("atago", "you", "writes mytool.atago.yaml"),
+            ("you", "you", "tighten the checks"),
+            ("you", "atago", "atago run mytool.atago.yaml"),
+            ("atago", "tool", "runs it again"),
+            ("atago", "you", "PASSED, or FAILED with a diff"),
+        ],
+    )
 
 
 def expect_fail() -> Svg:

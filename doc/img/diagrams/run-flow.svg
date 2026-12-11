@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 856 110" width="856" height="110" role="img" aria-label="How atago runs a spec: the spec file, one temporary directory per scenario, your binary, the checks, and the report">
-<title>How atago runs a spec: the spec file, one temporary directory per scenario, your binary, the checks, and the report</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" role="img" aria-label="How a run works: you start atago run, atago runs your binary in a temporary directory per scenario, checks what it did, and reports">
+<title>How a run works: you start atago run, atago runs your binary in a temporary directory per scenario, checks what it did, and reports</title>
 <style>
 text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2328; }
 text.small { font-size: 12px; fill: #59636e; }
@@ -23,32 +23,29 @@ polygon.h { fill: #59636e; }
   polygon.h { fill: #9198a1; }
 }
 </style>
-<rect class="n" x="10" y="15" width="126" height="80" rx="8"/>
-<text class="mono" x="73.0" y="60.0" text-anchor="middle">spec.atago.yaml</text>
-<rect class="a" x="152" y="15" width="126" height="80" rx="8"/>
-<text class="mono" x="215.0" y="60.0" text-anchor="middle">atago run</text>
-<path class="e" d="M136 55.0 L152 55.0"/>
-<polygon class="h" points="152,55.0 144,50.0 144,60.0"/>
-<rect class="n" x="294" y="15" width="126" height="80" rx="8"/>
-<text x="357.0" y="51.0" text-anchor="middle">one temp dir</text>
-<text class="small" x="357.0" y="69.0" text-anchor="middle">per scenario</text>
-<path class="e" d="M278 55.0 L294 55.0"/>
-<polygon class="h" points="294,55.0 286,50.0 286,60.0"/>
-<rect class="n" x="436" y="15" width="126" height="80" rx="8"/>
-<text x="499.0" y="51.0" text-anchor="middle">your binary</text>
-<text class="small" x="499.0" y="69.0" text-anchor="middle">run, pty, services</text>
-<path class="e" d="M420 55.0 L436 55.0"/>
-<polygon class="h" points="436,55.0 428,50.0 428,60.0"/>
-<rect class="n" x="578" y="15" width="126" height="80" rx="8"/>
-<text x="641.0" y="42.0" text-anchor="middle">checks</text>
-<text class="small" x="641.0" y="60.0" text-anchor="middle">exit code, output,</text>
-<text class="small" x="641.0" y="78.0" text-anchor="middle">files, screen</text>
-<path class="e" d="M562 55.0 L578 55.0"/>
-<polygon class="h" points="578,55.0 570,50.0 570,60.0"/>
-<rect class="n" x="720" y="15" width="126" height="80" rx="8"/>
-<text x="783.0" y="42.0" text-anchor="middle">report</text>
-<text class="small" x="783.0" y="60.0" text-anchor="middle">console, junit,</text>
-<text class="small" x="783.0" y="78.0" text-anchor="middle">json, gha, tap</text>
-<path class="e" d="M704 55.0 L720 55.0"/>
-<polygon class="h" points="720,55.0 712,50.0 712,60.0"/>
+<rect class="n" x="25.0" y="10" width="170" height="44" rx="8"/>
+<text x="110.0" y="37.0" text-anchor="middle">you</text>
+<line class="life" x1="110.0" y1="54" x2="110.0" y2="390"/>
+<rect class="a" x="325.0" y="10" width="170" height="44" rx="8"/>
+<text x="410.0" y="37.0" text-anchor="middle">atago</text>
+<line class="life" x1="410.0" y1="54" x2="410.0" y2="390"/>
+<rect class="n" x="625.0" y="10" width="170" height="44" rx="8"/>
+<text x="710.0" y="37.0" text-anchor="middle">your binary</text>
+<line class="life" x1="710.0" y1="54" x2="710.0" y2="390"/>
+<path class="e" d="M110.0 95 L410.0 95"/>
+<polygon class="h" points="410.0,95 402.0,90 402.0,100"/>
+<text class="small" x="260.0" y="87" text-anchor="middle">atago run ./specs</text>
+<rect class="n" x="237.0" y="129" width="346" height="30" rx="8"/>
+<text x="410.0" y="149.0" text-anchor="middle">reads the specs, makes a temp dir per scenario</text>
+<path class="e" d="M410.0 195 L710.0 195"/>
+<polygon class="h" points="710.0,195 702.0,190 702.0,200"/>
+<text class="small" x="560.0" y="187" text-anchor="middle">runs it there (run, pty, services)</text>
+<path class="e" d="M710.0 245 L410.0 245"/>
+<polygon class="h" points="410.0,245 418.0,240 418.0,250"/>
+<text class="small" x="560.0" y="237" text-anchor="middle">exit code, output, files, screen</text>
+<rect class="n" x="300.0" y="279" width="220" height="30" rx="8"/>
+<text x="410.0" y="299.0" text-anchor="middle">checks them against the spec</text>
+<path class="e" d="M410.0 345 L110.0 345"/>
+<polygon class="h" points="110.0,345 118.0,340 118.0,350"/>
+<text class="small" x="260.0" y="337" text-anchor="middle">report (console, junit, json, gha, tap) and exit code</text>
 </svg>

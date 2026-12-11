@@ -51,7 +51,7 @@ A tool that writes a diagnostic to stderr gets that first line anchored instead 
 
 `atago record -- <command>` runs your command once and writes a spec from what it observed (exit code, output, created files). You then tighten the checks and keep the spec as a test:
 
-![Recording a spec: atago record writes a spec from a real run, you tighten its checks, and atago run replays it](/img/diagrams/record-loop.svg)
+![Recording a spec: atago record runs your tool once and writes a spec, you tighten its checks, and atago run replays it as a test](/img/diagrams/record-loop.svg)
 
 ```shell
 $ atago record --out mytool.atago.yaml -- mytool convert input.txt
