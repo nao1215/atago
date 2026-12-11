@@ -149,6 +149,15 @@ linters:
   exclusions:
     generated: lax
     rules:
+      # github.com/charmbracelet/x/vt is deprecated for charm.land/cvt, but
+      # cvt v1.0.0 leaves the cursor on the first column of a wide character
+      # written into the last column, where xterm and x/vt leave it on the
+      # last column: "日本\b\x1b[CX" in four columns renders "日X", not "日 X"
+      # (TestRenderScreen_PendingWrapCancelledByCursorMove). atago stays on
+      # x/vt until cvt renders that as xterm does.
+      - linters:
+          - staticcheck
+        text: "SA1019: github.com/charmbracelet/x/vt is deprecated"
       - linters:
           - errcheck
         source: defer
