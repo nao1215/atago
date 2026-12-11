@@ -4,6 +4,7 @@ package cmd
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -102,5 +103,33 @@ func TestShellPath_SystemRootWinsOverComspec(t *testing.T) {
 	}
 	if want := filepath.Join(root, "System32", "cmd.exe"); !strings.EqualFold(got, want) {
 		t.Errorf("shellPath() = %q, want %q", got, want)
+	}
+}
+
+// TestPOSIXShellKeepsBackslashes runs a shell: true command with a wildcard
+// character and backslashes through the bash ATAGO_SHELL names, as the
+// Windows E2E job does. Git for Windows' bash globs an argument holding ?
+// or * and takes a backslash pair in it for one, so a command passed as its
+// -c argument lost backslashes (kago met it with printf '\\\\?\\%s').
+func TestPOSIXShellKeepsBackslashes(t *testing.T) {
+	const bash = `C:\Program Files\Git\bin\bash.exe`
+	if _, err := os.Stat(bash); err != nil {
+		if os.Getenv("GITHUB_ACTIONS") == "true" {
+			t.Fatalf("no Git for Windows bash on the runner: %v", err)
+		}
+		t.Skipf("no Git for Windows bash: %v", err)
+	}
+	t.Setenv("ATAGO_SHELL", bash)
+	const want = `\\?\C:\a b\*.txt`
+	command := `printf '%s' '` + want + `'`
+	name, args, err := CommandLine(command, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(name, args...)
+	ConfigureShell(c, command)
+	output, err := c.Output()
+	if err != nil || string(output) != want {
+		t.Fatalf("%s %q: %q %v, want %q", name, args, output, err, want)
 	}
 }
