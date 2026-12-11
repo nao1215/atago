@@ -97,7 +97,7 @@ aqua i
 mise use -g aqua:nao1215/atago
 ```
 
-The [install page](https://nao1215.github.io/atago/install/) covers each of these, release verification, and the prebuilt archives and `.deb`/`.rpm`/`.apk` packages on the [release page](https://github.com/nao1215/atago/releases). Building from source requires Go 1.26.11 or later. CI runs atago on Linux, macOS, and Windows.
+The [install page](https://nao1215.github.io/atago/install/) covers each of these, release verification, and the prebuilt archives and `.deb`/`.rpm`/`.apk` packages on the [release page](https://github.com/nao1215/atago/releases). Building from source requires Go 1.26.12 or later. CI runs atago on Linux, macOS, and Windows.
 
 ## Writing specs
 
