@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Bug Fixes
 
+- On Windows, a `shell: true` command run by a POSIX shell that `ATAGO_SHELL` names, such as Git for Windows' bash, keeps its backslashes. That bash globs an argument holding `?` or `*` and takes a pair of backslashes in it for one, so `printf '%s' '\\?\C:\a b\*.txt'` printed `\?\C:\a b\*.txt`. The shell now reads the command from the `ATAGO_SHELL_COMMAND` environment variable (its argument is `eval "$ATAGO_SHELL_COMMAND"`), in run steps, services, pty helper commands, `pty:` steps and `atago record --pty`. `cmd.exe` and PowerShell are unchanged.
 - A spec with an empty `runners:` key (a null value) no longer makes `atago run`, `validate` and the other commands that load a spec panic when the spec also has a validation error; the validation errors are reported as they are for any other spec. Found by the nightly `FuzzLoadBytes` run.
 
 ### Changed

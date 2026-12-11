@@ -40,6 +40,18 @@ func TestCommandLine_Shell(t *testing.T) {
 	}
 }
 
+// TestCommandLine_RejectsNUL refuses a command holding NUL, with or without
+// a shell: a POSIX shell gets the command in its environment, whose encoding
+// drops such an entry, so the session would run nothing and could exit 0.
+func TestCommandLine_RejectsNUL(t *testing.T) {
+	t.Parallel()
+	for _, shell := range []bool{true, false} {
+		if _, err := CommandLine("printf before\x00after", shell); err == nil {
+			t.Errorf("CommandLine(shell=%v) accepted a NUL", shell)
+		}
+	}
+}
+
 // TestCommandLine covers how a SHELL-FREE command becomes the single command
 // line ConPTY hands to CreateProcess: it is tokenized with the cmd runner's
 // splitter and re-escaped so the C runtime re-parses it to the same argv (plain

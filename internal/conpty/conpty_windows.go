@@ -70,6 +70,13 @@ func IsAvailable() bool {
 // runtime re-parses it back to the identical argv — keeping pty/record and run
 // steps in agreement about how a command line splits on Windows.
 func CommandLine(command string, shell bool) (string, error) {
+	// A NUL ends a Windows string. A POSIX shell receives a shell command in
+	// its environment, whose encoding drops an entry holding NUL, so the shell
+	// would run nothing; reject it here, as encoding the command line did when
+	// the command travelled in it.
+	if strings.ContainsRune(command, 0) {
+		return "", fmt.Errorf("command %q contains a NUL character", command)
+	}
 	if shell {
 		return runnercmd.ShellCmdLine(command), nil
 	}

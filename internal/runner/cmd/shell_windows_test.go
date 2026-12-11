@@ -4,6 +4,7 @@ package cmd
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -33,15 +34,19 @@ func TestIsCmdExe(t *testing.T) {
 	}
 }
 
-// TestShellArgs_PerInterpreter covers the two calling conventions: cmd.exe
-// takes the command after /c, everything else after -c.
+// TestShellArgs_PerInterpreter covers the calling conventions: cmd.exe takes
+// the command after /c, a POSIX shell evaluates ATAGO_SHELL_COMMAND after -c,
+// and any other shell takes the command after -c.
 func TestShellArgs_PerInterpreter(t *testing.T) {
 	t.Parallel()
 	if got := shellArgs(`C:\Windows\System32\cmd.exe`, "echo hi"); len(got) != 2 || got[0] != "/c" || got[1] != "echo hi" {
 		t.Errorf("shellArgs(cmd.exe) = %v, want [/c echo hi]", got)
 	}
-	if got := shellArgs(`C:\Program Files\Git\bin\bash.exe`, "echo hi"); len(got) != 2 || got[0] != "-c" || got[1] != "echo hi" {
-		t.Errorf("shellArgs(bash.exe) = %v, want [-c echo hi]", got)
+	if got := shellArgs(`C:\Program Files\Git\bin\bash.exe`, "echo hi"); len(got) != 2 || got[0] != "-c" || got[1] != `eval "$ATAGO_SHELL_COMMAND"` {
+		t.Errorf("shellArgs(bash.exe) = %v, want [-c eval \"$ATAGO_SHELL_COMMAND\"]", got)
+	}
+	if got := shellArgs(`C:\Program Files\PowerShell\7\pwsh.exe`, "echo hi"); len(got) != 2 || got[0] != "-c" || got[1] != "echo hi" {
+		t.Errorf("shellArgs(pwsh.exe) = %v, want [-c echo hi]", got)
 	}
 }
 
@@ -57,14 +62,16 @@ func TestShellCmdLine_QuotesTheInterpreter(t *testing.T) {
 	if got != want {
 		t.Errorf("shellCmdLine(cmd.exe) = %q, want %q", got, want)
 	}
-	// A non-cmd shell parses MSVCRT quoting, so the command is escaped as one
-	// argument rather than handed over raw.
+	// A POSIX shell evaluates ATAGO_SHELL_COMMAND, so its command line holds
+	// nothing of the command; another shell parses MSVCRT quoting, so the
+	// command is escaped as one argument rather than handed over raw.
 	got = shellCmdLine(`C:\Git\bash.exe`, `echo "hi there"`)
-	if !strings.HasPrefix(got, `C:\Git\bash.exe -c `) {
-		t.Errorf("shellCmdLine(bash.exe) = %q, want it to start with the interpreter and -c", got)
+	if want := `C:\Git\bash.exe -c "eval \"$ATAGO_SHELL_COMMAND\""`; got != want {
+		t.Errorf("shellCmdLine(bash.exe) = %q, want %q", got, want)
 	}
-	if strings.Contains(got, `/S /C`) {
-		t.Errorf("shellCmdLine(bash.exe) = %q, want no cmd.exe switches", got)
+	got = shellCmdLine(`C:\pwsh.exe`, `echo "hi there"`)
+	if !strings.HasPrefix(got, `C:\pwsh.exe -c `) || strings.Contains(got, `/S /C`) {
+		t.Errorf("shellCmdLine(pwsh.exe) = %q, want the interpreter, -c and no cmd.exe switches", got)
 	}
 }
 
@@ -102,5 +109,33 @@ func TestShellPath_SystemRootWinsOverComspec(t *testing.T) {
 	}
 	if want := filepath.Join(root, "System32", "cmd.exe"); !strings.EqualFold(got, want) {
 		t.Errorf("shellPath() = %q, want %q", got, want)
+	}
+}
+
+// TestPOSIXShellKeepsBackslashes runs a shell: true command with a wildcard
+// character and backslashes through the bash ATAGO_SHELL names, as the
+// Windows E2E job does. Git for Windows' bash globs an argument holding ?
+// or * and takes a backslash pair in it for one, so a command passed as its
+// -c argument lost backslashes (kago met it with printf '\\\\?\\%s').
+func TestPOSIXShellKeepsBackslashes(t *testing.T) {
+	const bash = `C:\Program Files\Git\bin\bash.exe`
+	if _, err := os.Stat(bash); err != nil {
+		if os.Getenv("GITHUB_ACTIONS") == "true" {
+			t.Fatalf("no Git for Windows bash on the runner: %v", err)
+		}
+		t.Skipf("no Git for Windows bash: %v", err)
+	}
+	t.Setenv("ATAGO_SHELL", bash)
+	const want = `\\?\C:\a b\*.txt`
+	command := `printf '%s' '` + want + `'`
+	name, args, err := CommandLine(command, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := exec.CommandContext(t.Context(), name, args...)
+	ConfigureShell(c, command)
+	output, err := c.Output()
+	if err != nil || string(output) != want {
+		t.Fatalf("%s %q: %q %v, want %q", name, args, output, err, want)
 	}
 }

@@ -59,7 +59,7 @@ func CapturePTY(command string, shell bool, in, out *os.File, timeout time.Durat
 	restoreOut := enableVTOutput(out)
 	defer restoreOut()
 
-	cpty, err := conpty.Start(cmdLine, "", os.Environ(), rows, cols)
+	cpty, err := conpty.Start(cmdLine, "", runnercmd.WithShellEnv(os.Environ(), command, shell), rows, cols)
 	if err != nil {
 		return PTYRecording{}, fmt.Errorf("record --pty: start %q: %w", command, err)
 	}
