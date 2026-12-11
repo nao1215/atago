@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.33.3] - 2026-12-11
+
 ### Bug Fixes
 
 - On Windows, a `shell: true` command run by a POSIX shell that `ATAGO_SHELL` names, such as Git for Windows' bash, keeps its backslashes. That bash globs an argument holding `?` or `*` and takes a pair of backslashes in it for one, so `printf '%s' '\\?\C:\a b\*.txt'` printed `\?\C:\a b\*.txt`. The shell now reads the command from the `ATAGO_SHELL_COMMAND` environment variable (its argument is `eval "$ATAGO_SHELL_COMMAND"`), in run steps, services, pty helper commands, `pty:` steps and `atago record --pty`. `cmd.exe` and PowerShell are unchanged.
