@@ -14,6 +14,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Building from source now needs Go 1.26.12 or later (was 1.26.11). Go 1.26.12 fixes the standard library advisories GO-2026-7037, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052, which govulncheck finds in `net/http` and other packages atago reaches on the earlier patch.
 - `golang.org/x/net` is updated from v0.62.0 to v0.65.0 (with `x/crypto`, `x/sys`, `x/term` and `x/text`), the fixed version for CVE-2026-97047 and CVE-2026-97044 that Trivy reports against `go.mod`. The copy of this code inside the Go standard library is fixed by the Go toolchain; release binaries are built with the latest stable Go.
 - The self-hosted scenario for a service that crashes mid-scenario waits until atago has reaped the crashed service before the step ends. A SIGSEGV death can take seconds to be reaped on a CI runner while the core dump is written, and the scenario passed when the crash was reaped after atago stopped the service.
 

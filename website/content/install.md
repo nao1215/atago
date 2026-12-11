@@ -48,7 +48,7 @@ mise use -g aqua:nao1215/atago
 
 If your `mise` does not see `nao1215/atago` yet, update `mise` or enable floating registries with `mise settings registry_floating=true`.
 
-The [release page](https://github.com/nao1215/atago/releases) has prebuilt archives for Linux, macOS, and Windows (amd64/arm64; `.tar.gz`, or `.zip` on Windows), plus `.deb`, `.rpm`, and `.apk` packages for Linux. Building from source requires Go 1.26.11 or later.
+The [release page](https://github.com/nao1215/atago/releases) has prebuilt archives for Linux, macOS, and Windows (amd64/arm64; `.tar.gz`, or `.zip` on Windows), plus `.deb`, `.rpm`, and `.apk` packages for Linux. Building from source requires Go 1.26.12 or later.
 
 Runs on Linux, macOS, and Windows (CI tests all three).
 
