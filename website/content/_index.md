@@ -31,6 +31,12 @@ atago run mytool.atago.yaml                                       # replay it as
 atago run --report junit specs/                                   # or run a whole suite in CI
 ```
 
+## How a run works
+
+A spec is a YAML file of scenarios. atago runs each scenario in its own temporary directory, runs your binary there, checks what it did, and writes a report.
+
+![How atago runs a spec: the spec file, one temporary directory per scenario, your binary, the checks, and the report](/img/diagrams/run-flow.svg)
+
 ## Why atago?
 
 | You are testing | Use |
@@ -51,7 +57,9 @@ The [feature-by-feature comparison](/comparison/) lists the versions compared an
 
 ## Keep a known bug in CI
 
-`expect_fail:` marks a scenario that documents a bug you have not fixed yet. It runs on every commit, so the reproduction cannot rot the way a CI-excluded directory of "known bug" specs does, and an expected failure keeps the run green. When it starts passing, the run turns red, so you promote the spec into the suite that guards against a regression. An execution error stays an error, so a spec that stops running is not mistaken for a bug that is still there.
+`expect_fail:` marks a scenario that reproduces a bug you have not fixed yet. It runs on every commit, so the reproduction cannot rot in a directory CI never runs, and while it fails the run stays green. When it starts passing, the run turns red, and you remove `expect_fail:` so the spec guards the fix. An execution error stays an error, so a spec that stops running is not mistaken for a bug that is still there.
+
+![A scenario marked expect_fail: a failure is XFAIL and keeps the run green, a pass is XPASS and turns the run red, an execution error stays an error](/img/diagrams/expect-fail.svg)
 
 ## Let atago pick the inputs
 
@@ -72,7 +80,11 @@ The generators are seeded from the spec, not the clock, so the same file tests t
 
 ## Real terminals
 
-A `pty:` step runs the command in a real pseudo-terminal (a ConPTY on Windows) and drives it with expect/send pairs and named keys, without `expect(1)` scripts. Named keys include control-byte aliases such as `ctrl-space`, `ctrl-[`, and `ctrl-_`, plus modified key events like `ctrl-hyphen` for TUIs that distinguish the physical `Ctrl+-` key. `expect_screen:` waits on the rendered frame while the program is still running, `screen:` asserts the final frame after cursor movement and clears are applied, and screen snapshots pin full TUI layouts. That covers TTY-detection branches, wizards, REPLs, and htop-style dashboards.
+A `pty:` step runs the command in a real pseudo-terminal (a ConPTY on Windows), so you do not need `expect(1)` scripts. atago waits for text with `expect` and types with `send`, including named keys such as `ctrl-space` or `ctrl-hyphen`:
+
+![A pty step: atago waits for the prompt with expect, types with send, and checks the screen after the program exits](/img/diagrams/pty-session.svg)
+
+For a full-screen TUI, `expect_screen:` waits until the rendered screen shows something while the program runs, `screen:` checks the last screen after it exits, and a screen snapshot pins the whole layout. That covers wizards, REPLs, htop-style dashboards, and code that behaves differently when it is not attached to a terminal.
 
 ## The name
 

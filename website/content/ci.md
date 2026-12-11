@@ -4,7 +4,9 @@ title: Use it in CI
 description: Run atago suites in CI with JUnit/JSON/TAP/GitHub reports, loud retries for flaky scenarios, repeat-based flake detection, expected failures for known bugs, kept artifacts, and secret masking.
 ---
 
-Real E2E suites flake on timing, ports, and external tools. `--retry-failed N` runs a failed scenario again in a fresh workdir and reports a recovered one as flaky in every report format; atago does not retry silently. A flaky scenario still fails the run unless you pass `--allow-flaky`, and the machine reports follow the exit code: without the flag it is a `<failure>` in junit, a `not ok` point in tap, an `::error` in gha, and an entry in json's `failures[]`; with it, a `<flakyFailure>`, an `ok` point with a diagnostic, and a `::warning`. `--repeat N` runs each scenario N times to find flakiness before it reaches CI; an `expect_fail:` scenario still runs once.
+Real E2E suites flake on timing, ports, and external tools. `--retry-failed N` runs a failed scenario again in a fresh workdir, up to N times. A scenario that passes only on a retry is reported as flaky, so a retry never hides the instability, and it still fails the run unless you pass `--allow-flaky`.
+
+![A failed scenario is retried; one that passes on a retry is FLAKY and fails the run unless --allow-flaky is given](/img/diagrams/retry.svg)
 
 ```shell
 atago run --ci --retry-failed 2 ./specs          # retry, report instability loudly, still fail
@@ -12,14 +14,34 @@ atago run --ci --retry-failed 2 --allow-flaky ./specs  # ...and keep CI green wh
 atago run --repeat 20 --filter "race prone" ./specs   # flake detection
 ```
 
-A known bug you have not fixed yet belongs in CI too. A scenario with `expect_fail:` is reported XFAIL when it fails. The run stays green, and the reproduction runs on every commit instead of rotting in a directory CI never runs. When the bug is fixed it becomes XPASS and the run turns red, so you promote the spec into the guarded suite. An execution error is still an error, so a spec that stops running is not mistaken for a bug that is still there.
+`--repeat N` runs each scenario N times to find flakiness before it reaches CI; an `expect_fail:` scenario still runs once. The machine reports follow the exit code:
+
+| A flaky scenario | junit | tap | gha | json |
+|---|---|---|---|---|
+| fails the run | `<failure>` | `not ok` | `::error` | an entry in `failures[]` |
+| with `--allow-flaky` | `<flakyFailure>` | `ok` with a diagnostic | `::warning` | `status: "flaky"`, not in `failures[]` |
+
+## Keep a known bug in CI
+
+A known bug you have not fixed yet belongs in CI too. Mark its scenario `expect_fail:`, and the reproduction runs on every commit instead of rotting in a directory CI never runs.
+
+![A scenario marked expect_fail: a failure is XFAIL and keeps the run green, a pass is XPASS and turns the run red, an execution error stays an error](/img/diagrams/expect-fail.svg)
+
+When the bug is fixed, the scenario passes, which is XPASS, and the run turns red so you remember to remove `expect_fail:`. An execution error is still an error, so a spec that stops running is not mistaken for a bug that is still there.
 
 ```shell
 atago run --ci ./specs                 # an XPASS fails the build: promote the spec
 atago run --ci --allow-xpass ./specs   # the warning without the red build
 ```
 
-In `--report junit` an XFAIL is a `<skipped>` testcase and an XPASS a `<failure>`; in `--report tap` both carry the standard `# TODO` directive; in `--report gha` they are a notice and an error annotation; in `--report json` the scenario carries `status: "xfail"` / `"xpass"` and an `expect_fail` object, and an XFAIL is kept out of `failures[]`. With `--allow-xpass` every failure-level signal follows the exit code (no `<failure>`, no `::error`, nothing in `failures[]`), so a green build never shows a failed test.
+| | junit | tap | gha | json |
+|---|---|---|---|---|
+| XFAIL | `<skipped>` | `# TODO` | a notice | `status: "xfail"`, not in `failures[]` |
+| XPASS | `<failure>` | `# TODO` | an error annotation | `status: "xpass"` |
+
+Both carry an `expect_fail` object in json. With `--allow-xpass` every failure-level signal follows the exit code (no `<failure>`, no `::error`, nothing in `failures[]`), so a green build never shows a failed test.
+
+## Install atago in CI
 
 [setup-atago](https://github.com/nao1215/setup-atago) installs a released binary:
 
@@ -35,9 +57,7 @@ jobs:
       - run: atago run --ci --report gha ./specs
 ```
 
-On GitLab CI (or any CI that starts from a container image), use the published
-GHCR image. Its entrypoint is `atago` itself, so clear it for the CI runner to start
-its shell:
+On GitLab CI, or any CI that starts from a container image, use the published GHCR image. Its entrypoint is `atago` itself, so clear it for the CI runner to start its shell:
 
 ```yaml
 image:
@@ -56,9 +76,9 @@ behavior-specs:
       junit: junit.xml
 ```
 
-The image contains `atago` and `ca-certificates`; if your scenarios drive `git`,
-`jq`, a browser, or your own CLI binary, build FROM `ghcr.io/nao1215/atago:latest`
-and layer those tools on top.
+The image contains only `atago` and `ca-certificates`. If your scenarios drive `git`, `jq`, a browser, or your own CLI binary, build `FROM ghcr.io/nao1215/atago:latest` and add those tools on top.
+
+## Reports and flags
 
 - `--report json|junit|gha|tap` picks the report format; the JSON shape is stable and versioned ([sample JSON](/samples/report.json), [JUnit](/samples/report.junit.xml), [TAP](/samples/report.tap)).
 - A spec file that fails to load runs no scenario, so every format names it rather than leaving the document green: junit gets a testsuite whose `load` testcase is an `<error>`, tap a `not ok` point counted in the plan, gha an `::error` annotation, and json a `load_failures` array carrying the path and the diagnostic (omitted when there are none). A pipeline that judges the run from the report file, not from the exit code, sees the dropped file.

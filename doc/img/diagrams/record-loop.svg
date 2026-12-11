@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 160" width="820" height="160" role="img" aria-label="Recording a spec: atago record writes a spec from a real run, you tighten its checks, and atago run replays it">
+<title>Recording a spec: atago record writes a spec from a real run, you tighten its checks, and atago run replays it</title>
+<style>
+text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2328; }
+text.small { font-size: 12px; fill: #59636e; }
+text.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+rect.n { fill: #f6f8fa; stroke: #d1d9e0; }
+rect.a { fill: #f3effe; stroke: #7c3aed; }
+rect.ok { fill: #dafbe1; stroke: #1a7f37; }
+rect.ng { fill: #ffebe9; stroke: #cf222e; }
+path.e, line.e { fill: none; stroke: #59636e; stroke-width: 1.5; }
+line.life { stroke: #d1d9e0; stroke-width: 1.5; stroke-dasharray: 4 4; }
+polygon.h { fill: #59636e; }
+@media (prefers-color-scheme: dark) {
+  text { fill: #e6edf3; }
+  text.small { fill: #9198a1; }
+  rect.n { fill: #161b22; stroke: #30363d; }
+  rect.a { fill: #231a3a; stroke: #a78bfa; }
+  rect.ok { fill: #0f2a19; stroke: #3fb950; }
+  rect.ng { fill: #3a1418; stroke: #f85149; }
+  path.e, line.e { stroke: #9198a1; }
+  line.life { stroke: #30363d; }
+  polygon.h { fill: #9198a1; }
+}
+</style>
+<rect class="a" x="10" y="15" width="210" height="56" rx="8"/>
+<text class="mono" x="115.0" y="39.0" text-anchor="middle">atago record -- mytool</text>
+<text class="small" x="115.0" y="57.0" text-anchor="middle">runs it once</text>
+<rect class="n" x="260" y="15" width="170" height="56" rx="8"/>
+<text class="mono" x="345.0" y="39.0" text-anchor="middle">mytool.atago.yaml</text>
+<text class="small" x="345.0" y="57.0" text-anchor="middle">exit code, output, files</text>
+<rect class="n" x="470" y="15" width="150" height="56" rx="8"/>
+<text x="545.0" y="39.0" text-anchor="middle">tighten the checks</text>
+<text class="small" x="545.0" y="57.0" text-anchor="middle">by hand</text>
+<rect class="a" x="660" y="15" width="150" height="56" rx="8"/>
+<text class="mono" x="735.0" y="39.0" text-anchor="middle">atago run</text>
+<text class="small" x="735.0" y="57.0" text-anchor="middle">replays it as a test</text>
+<path class="e" d="M220 43.0 L260 43.0"/>
+<polygon class="h" points="260,43.0 252,38.0 252,48.0"/>
+<path class="e" d="M430 43.0 L470 43.0"/>
+<polygon class="h" points="470,43.0 462,38.0 462,48.0"/>
+<path class="e" d="M620 43.0 L660 43.0"/>
+<polygon class="h" points="660,43.0 652,38.0 652,48.0"/>
+<path class="e" d="M735 71 L735 120 L545 120 L545 71"/>
+<polygon class="h" points="545,71 540,79 550,79"/>
+<text class="small" x="640" y="142" text-anchor="middle">output changed on purpose: update the spec or its snapshot</text>
+</svg>

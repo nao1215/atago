@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Regenerate the diagrams under doc/img/diagrams/ as plain SVG.
+
+The website loads no third-party script, so a diagram cannot be Mermaid
+rendered in the browser; it is drawn here instead and committed, like the
+GIFs under doc/img. Hugo mounts doc/img at /img, so a page embeds
+/img/diagrams/<name>.svg. Each SVG follows the reader's light or dark theme
+through its own prefers-color-scheme rule. Refresh from the repository root:
+
+    python3 website/tools/gen-diagrams.py
+"""
+
+from __future__ import annotations
+
+import html
+import pathlib
+
+OUT = pathlib.Path(__file__).resolve().parents[2] / "doc" / "img" / "diagrams"
+
+STYLE = """
+text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2328; }
+text.small { font-size: 12px; fill: #59636e; }
+text.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+rect.n { fill: #f6f8fa; stroke: #d1d9e0; }
+rect.a { fill: #f3effe; stroke: #7c3aed; }
+rect.ok { fill: #dafbe1; stroke: #1a7f37; }
+rect.ng { fill: #ffebe9; stroke: #cf222e; }
+path.e, line.e { fill: none; stroke: #59636e; stroke-width: 1.5; }
+line.life { stroke: #d1d9e0; stroke-width: 1.5; stroke-dasharray: 4 4; }
+polygon.h { fill: #59636e; }
+@media (prefers-color-scheme: dark) {
+  text { fill: #e6edf3; }
+  text.small { fill: #9198a1; }
+  rect.n { fill: #161b22; stroke: #30363d; }
+  rect.a { fill: #231a3a; stroke: #a78bfa; }
+  rect.ok { fill: #0f2a19; stroke: #3fb950; }
+  rect.ng { fill: #3a1418; stroke: #f85149; }
+  path.e, line.e { stroke: #9198a1; }
+  line.life { stroke: #30363d; }
+  polygon.h { fill: #9198a1; }
+}
+"""
+
+
+class Svg:
+    def __init__(self, w: int, h: int, title: str):
+        self.w, self.h, self.title = w, h, title
+        self.parts: list[str] = []
+
+    def box(self, x, y, w, h, lines, kind="n", mono=False):
+        self.parts.append(f'<rect class="{kind}" x="{x}" y="{y}" width="{w}" height="{h}" rx="8"/>')
+        step = 18
+        top = y + h / 2 - (len(lines) - 1) * step / 2 + 5
+        for i, line in enumerate(lines):
+            small = line.startswith("~")
+            text = line[1:] if small else line
+            cls = "small" if small else ("mono" if mono and i == 0 else "")
+            attr = f' class="{cls}"' if cls else ""
+            self.parts.append(
+                f'<text{attr} x="{x + w / 2}" y="{top + i * step}" text-anchor="middle">{html.escape(text)}</text>'
+            )
+
+    def arrow(self, points, label=None, label_at=None, anchor="middle"):
+        d = "M" + " L".join(f"{px} {py}" for px, py in points)
+        self.parts.append(f'<path class="e" d="{d}"/>')
+        (x1, y1), (x2, y2) = points[-2], points[-1]
+        if x2 > x1:
+            head = f"{x2},{y2} {x2 - 8},{y2 - 5} {x2 - 8},{y2 + 5}"
+        elif x2 < x1:
+            head = f"{x2},{y2} {x2 + 8},{y2 - 5} {x2 + 8},{y2 + 5}"
+        elif y2 > y1:
+            head = f"{x2},{y2} {x2 - 5},{y2 - 8} {x2 + 5},{y2 - 8}"
+        else:
+            head = f"{x2},{y2} {x2 - 5},{y2 + 8} {x2 + 5},{y2 + 8}"
+        self.parts.append(f'<polygon class="h" points="{head}"/>')
+        if label:
+            lx, ly = label_at
+            self.parts.append(
+                f'<text class="small" x="{lx}" y="{ly}" text-anchor="{anchor}">{html.escape(label)}</text>'
+            )
+
+    def text(self, x, y, s, cls="", anchor="middle"):
+        attr = f' class="{cls}"' if cls else ""
+        self.parts.append(f'<text{attr} x="{x}" y="{y}" text-anchor="{anchor}">{html.escape(s)}</text>')
+
+    def line(self, x1, y1, x2, y2, cls="life"):
+        self.parts.append(f'<line class="{cls}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"/>')
+
+    def render(self) -> str:
+        body = "\n".join(self.parts)
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" '
+            f'width="{self.w}" height="{self.h}" role="img" aria-label="{html.escape(self.title)}">\n'
+            f"<title>{html.escape(self.title)}</title>\n<style>{STYLE}</style>\n{body}\n</svg>\n"
+        )
+
+
+def run_flow() -> Svg:
+    s = Svg(856, 110, "How atago runs a spec: the spec file, one temporary directory per scenario, your binary, the checks, and the report")
+    boxes = [
+        (["spec.atago.yaml"], "n", True),
+        (["atago run"], "a", True),
+        (["one temp dir", "~per scenario"], "n", False),
+        (["your binary", "~run, pty, services"], "n", False),
+        (["checks", "~exit code, output,", "~files, screen"], "n", False),
+        (["report", "~console, junit,", "~json, gha, tap"], "n", False),
+    ]
+    w, gap, y, h = 126, 16, 15, 80
+    for i, (lines, kind, mono) in enumerate(boxes):
+        x = 10 + i * (w + gap)
+        s.box(x, y, w, h, lines, kind, mono)
+        if i:
+            s.arrow([(x - gap, y + h / 2), (x, y + h / 2)])
+    return s
+
+
+def record_loop() -> Svg:
+    s = Svg(820, 160, "Recording a spec: atago record writes a spec from a real run, you tighten its checks, and atago run replays it")
+    y, h = 15, 56
+    s.box(10, y, 210, h, ["atago record -- mytool", "~runs it once"], "a", True)
+    s.box(260, y, 170, h, ["mytool.atago.yaml", "~exit code, output, files"], "n", True)
+    s.box(470, y, 150, h, ["tighten the checks", "~by hand"], "n")
+    s.box(660, y, 150, h, ["atago run", "~replays it as a test"], "a", True)
+    mid = y + h / 2
+    s.arrow([(220, mid), (260, mid)])
+    s.arrow([(430, mid), (470, mid)])
+    s.arrow([(620, mid), (660, mid)])
+    s.arrow([(735, y + h), (735, 120), (545, 120), (545, y + h)],
+            "output changed on purpose: update the spec or its snapshot", (640, 142))
+    return s
+
+
+def expect_fail() -> Svg:
+    s = Svg(820, 250, "A scenario marked expect_fail: a failure is XFAIL and keeps the run green, a pass is XPASS and turns the run red, an execution error stays an error")
+    s.box(10, 95, 190, 60, ["scenario with", "expect_fail:"], "a")
+    rows = [
+        (25, "it fails", ["XFAIL", "~the run stays green"], "ok", None),
+        (105, "it passes", ["XPASS", "~the run turns red"], "ng", ["remove expect_fail:", "~it now guards the fix"]),
+        (185, "execution error", ["ERROR", "~the run turns red"], "ng", None),
+    ]
+    for y, label, lines, kind, extra in rows:
+        cy = y + 25
+        s.arrow([(200, 125), (230, 125), (230, cy), (360, cy)], label, (238, cy - 6), "start")
+        s.box(360, y, 180, 50, lines, kind)
+        if extra:
+            s.arrow([(540, cy), (590, cy)])
+            s.box(590, y, 220, 50, extra, "n")
+    return s
+
+
+def retry() -> Svg:
+    s = Svg(960, 200, "Retries: --retry-failed runs a failed scenario again; one that passes only on a retry is FLAKY and fails the run unless --allow-flaky is given")
+    s.box(10, 70, 150, 56, ["a scenario fails"], "n")
+    s.box(200, 70, 200, 56, ["--retry-failed N", "~runs it again in a fresh dir"], "a", True)
+    s.arrow([(160, 98), (200, 98)])
+    s.box(530, 20, 150, 50, ["FLAKY", "~passed on a retry"], "n")
+    s.box(530, 130, 150, 50, ["FAILED", "~failed every time"], "ng")
+    s.arrow([(400, 98), (425, 98), (425, 45), (530, 45)], "passes", (433, 38), "start")
+    s.arrow([(400, 98), (425, 98), (425, 155), (530, 155)], "still fails", (433, 148), "start")
+    s.box(740, 0, 210, 40, ["the run fails"], "ng")
+    s.box(740, 50, 210, 40, ["--allow-flaky: the run passes"], "ok")
+    s.arrow([(680, 45), (710, 45), (710, 20), (740, 20)])
+    s.arrow([(710, 45), (710, 70), (740, 70)])
+    s.arrow([(680, 155), (740, 155)])
+    s.box(740, 135, 210, 40, ["the run fails"], "ng")
+    return s
+
+
+def pty_session() -> Svg:
+    s = Svg(720, 330, "A pty step: atago waits for the prompt with expect, types with send, and checks the screen after the program exits")
+    left, right = 180, 560
+    s.box(left - 90, 10, 180, 40, ["atago"], "a")
+    s.box(right - 110, 10, 220, 40, ["mytool init", "~in a pseudo-terminal"], "n", True)
+    s.line(left, 50, left, 320)
+    s.line(right, 50, right, 320)
+    steps = [
+        ("r", 'prints "Project name:"', "expect: \"Project name:\""),
+        ("l", 'types "demo" and Enter', "send: \"demo\\n\""),
+        ("r", 'prints "created demo/"', "expect: \"created demo/\""),
+        ("r", "exits with code 0", "assert: exit_code: 0"),
+    ]
+    y = 90
+    for side, msg, yaml in steps:
+        if side == "r":
+            s.arrow([(right, y), (left, y)], msg, ((left + right) / 2, y - 8))
+        else:
+            s.arrow([(left, y), (right, y)], msg, ((left + right) / 2, y - 8))
+        s.text(left - 12, y + 4, yaml, "mono", "end")
+        y += 60
+    return s
+
+
+DIAGRAMS = {
+    "run-flow": run_flow,
+    "record-loop": record_loop,
+    "expect-fail": expect_fail,
+    "retry": retry,
+    "pty-session": pty_session,
+}
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, build in DIAGRAMS.items():
+        (OUT / f"{name}.svg").write_text(build().render(), encoding="utf-8")
+        print(f"wrote {OUT / name}.svg")
+
+
+if __name__ == "__main__":
+    main()

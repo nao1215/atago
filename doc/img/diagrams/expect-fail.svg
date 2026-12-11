@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 250" width="820" height="250" role="img" aria-label="A scenario marked expect_fail: a failure is XFAIL and keeps the run green, a pass is XPASS and turns the run red, an execution error stays an error">
+<title>A scenario marked expect_fail: a failure is XFAIL and keeps the run green, a pass is XPASS and turns the run red, an execution error stays an error</title>
+<style>
+text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2328; }
+text.small { font-size: 12px; fill: #59636e; }
+text.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+rect.n { fill: #f6f8fa; stroke: #d1d9e0; }
+rect.a { fill: #f3effe; stroke: #7c3aed; }
+rect.ok { fill: #dafbe1; stroke: #1a7f37; }
+rect.ng { fill: #ffebe9; stroke: #cf222e; }
+path.e, line.e { fill: none; stroke: #59636e; stroke-width: 1.5; }
+line.life { stroke: #d1d9e0; stroke-width: 1.5; stroke-dasharray: 4 4; }
+polygon.h { fill: #59636e; }
+@media (prefers-color-scheme: dark) {
+  text { fill: #e6edf3; }
+  text.small { fill: #9198a1; }
+  rect.n { fill: #161b22; stroke: #30363d; }
+  rect.a { fill: #231a3a; stroke: #a78bfa; }
+  rect.ok { fill: #0f2a19; stroke: #3fb950; }
+  rect.ng { fill: #3a1418; stroke: #f85149; }
+  path.e, line.e { stroke: #9198a1; }
+  line.life { stroke: #30363d; }
+  polygon.h { fill: #9198a1; }
+}
+</style>
+<rect class="a" x="10" y="95" width="190" height="60" rx="8"/>
+<text x="105.0" y="121.0" text-anchor="middle">scenario with</text>
+<text x="105.0" y="139.0" text-anchor="middle">expect_fail:</text>
+<path class="e" d="M200 125 L230 125 L230 50 L360 50"/>
+<polygon class="h" points="360,50 352,45 352,55"/>
+<text class="small" x="238" y="44" text-anchor="start">it fails</text>
+<rect class="ok" x="360" y="25" width="180" height="50" rx="8"/>
+<text x="450.0" y="46.0" text-anchor="middle">XFAIL</text>
+<text class="small" x="450.0" y="64.0" text-anchor="middle">the run stays green</text>
+<path class="e" d="M200 125 L230 125 L230 130 L360 130"/>
+<polygon class="h" points="360,130 352,125 352,135"/>
+<text class="small" x="238" y="124" text-anchor="start">it passes</text>
+<rect class="ng" x="360" y="105" width="180" height="50" rx="8"/>
+<text x="450.0" y="126.0" text-anchor="middle">XPASS</text>
+<text class="small" x="450.0" y="144.0" text-anchor="middle">the run turns red</text>
+<path class="e" d="M540 130 L590 130"/>
+<polygon class="h" points="590,130 582,125 582,135"/>
+<rect class="n" x="590" y="105" width="220" height="50" rx="8"/>
+<text x="700.0" y="126.0" text-anchor="middle">remove expect_fail:</text>
+<text class="small" x="700.0" y="144.0" text-anchor="middle">it now guards the fix</text>
+<path class="e" d="M200 125 L230 125 L230 210 L360 210"/>
+<polygon class="h" points="360,210 352,205 352,215"/>
+<text class="small" x="238" y="204" text-anchor="start">execution error</text>
+<rect class="ng" x="360" y="185" width="180" height="50" rx="8"/>
+<text x="450.0" y="206.0" text-anchor="middle">ERROR</text>
+<text class="small" x="450.0" y="224.0" text-anchor="middle">the run turns red</text>
+</svg>

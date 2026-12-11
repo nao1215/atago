@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 856 110" width="856" height="110" role="img" aria-label="How atago runs a spec: the spec file, one temporary directory per scenario, your binary, the checks, and the report">
+<title>How atago runs a spec: the spec file, one temporary directory per scenario, your binary, the checks, and the report</title>
+<style>
+text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2328; }
+text.small { font-size: 12px; fill: #59636e; }
+text.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+rect.n { fill: #f6f8fa; stroke: #d1d9e0; }
+rect.a { fill: #f3effe; stroke: #7c3aed; }
+rect.ok { fill: #dafbe1; stroke: #1a7f37; }
+rect.ng { fill: #ffebe9; stroke: #cf222e; }
+path.e, line.e { fill: none; stroke: #59636e; stroke-width: 1.5; }
+line.life { stroke: #d1d9e0; stroke-width: 1.5; stroke-dasharray: 4 4; }
+polygon.h { fill: #59636e; }
+@media (prefers-color-scheme: dark) {
+  text { fill: #e6edf3; }
+  text.small { fill: #9198a1; }
+  rect.n { fill: #161b22; stroke: #30363d; }
+  rect.a { fill: #231a3a; stroke: #a78bfa; }
+  rect.ok { fill: #0f2a19; stroke: #3fb950; }
+  rect.ng { fill: #3a1418; stroke: #f85149; }
+  path.e, line.e { stroke: #9198a1; }
+  line.life { stroke: #30363d; }
+  polygon.h { fill: #9198a1; }
+}
+</style>
+<rect class="n" x="10" y="15" width="126" height="80" rx="8"/>
+<text class="mono" x="73.0" y="60.0" text-anchor="middle">spec.atago.yaml</text>
+<rect class="a" x="152" y="15" width="126" height="80" rx="8"/>
+<text class="mono" x="215.0" y="60.0" text-anchor="middle">atago run</text>
+<path class="e" d="M136 55.0 L152 55.0"/>
+<polygon class="h" points="152,55.0 144,50.0 144,60.0"/>
+<rect class="n" x="294" y="15" width="126" height="80" rx="8"/>
+<text x="357.0" y="51.0" text-anchor="middle">one temp dir</text>
+<text class="small" x="357.0" y="69.0" text-anchor="middle">per scenario</text>
+<path class="e" d="M278 55.0 L294 55.0"/>
+<polygon class="h" points="294,55.0 286,50.0 286,60.0"/>
+<rect class="n" x="436" y="15" width="126" height="80" rx="8"/>
+<text x="499.0" y="51.0" text-anchor="middle">your binary</text>
+<text class="small" x="499.0" y="69.0" text-anchor="middle">run, pty, services</text>
+<path class="e" d="M420 55.0 L436 55.0"/>
+<polygon class="h" points="436,55.0 428,50.0 428,60.0"/>
+<rect class="n" x="578" y="15" width="126" height="80" rx="8"/>
+<text x="641.0" y="42.0" text-anchor="middle">checks</text>
+<text class="small" x="641.0" y="60.0" text-anchor="middle">exit code, output,</text>
+<text class="small" x="641.0" y="78.0" text-anchor="middle">files, screen</text>
+<path class="e" d="M562 55.0 L578 55.0"/>
+<polygon class="h" points="578,55.0 570,50.0 570,60.0"/>
+<rect class="n" x="720" y="15" width="126" height="80" rx="8"/>
+<text x="783.0" y="42.0" text-anchor="middle">report</text>
+<text class="small" x="783.0" y="60.0" text-anchor="middle">console, junit,</text>
+<text class="small" x="783.0" y="78.0" text-anchor="middle">json, gha, tap</text>
+<path class="e" d="M704 55.0 L720 55.0"/>
+<polygon class="h" points="720,55.0 712,50.0 712,60.0"/>
+</svg>

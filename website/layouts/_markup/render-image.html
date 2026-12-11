@@ -8,6 +8,10 @@
 {{- if hasPrefix $u "/img/" -}}
   {{- $img = resources.Get (printf "imgsrc/%s" (strings.TrimPrefix "/img/" $u)) -}}
 {{- end -}}
+{{- /* An SVG has no intrinsic pixel size to read; its viewBox sizes the box. */ -}}
+{{- if and $img (eq $img.MediaType.SubType "svg") -}}
+  {{- $img = "" -}}
+{{- end -}}
 {{- if $img -}}
 <img src="{{ $img.RelPermalink }}" alt="{{ .Text }}"{{ with .Title }} title="{{ . }}"{{ end }} width="{{ $img.Width }}" height="{{ $img.Height }}" loading="lazy">
 {{- else -}}

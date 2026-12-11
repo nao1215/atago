@@ -88,14 +88,7 @@ The [install page](https://nao1215.github.io/atago/install/) explains each of th
 
 A spec is a YAML file of scenarios. atago runs each scenario in its own temporary directory, runs your binary there, and checks what it left behind:
 
-```mermaid
-flowchart LR
-  spec["spec.atago.yaml"] --> run["atago run"]
-  run --> dir["one temp dir<br/>per scenario"]
-  dir --> cmd["your binary<br/>(run, pty, services)"]
-  cmd --> checks["checks<br/>exit code, output,<br/>files, snapshots, screen"]
-  checks --> report["report<br/>console, junit, json, gha, tap"]
-```
+![How atago runs a spec: the spec file, one temporary directory per scenario, your binary, the checks, and the report](./doc/img/diagrams/run-flow.svg)
 
 ### Exit code, stdout, and stderr
 
