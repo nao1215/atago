@@ -28,6 +28,7 @@ rect.ng { fill: #ffebe9; stroke: #cf222e; }
 path.e, line.e { fill: none; stroke: #59636e; stroke-width: 1.5; }
 line.life { stroke: #d1d9e0; stroke-width: 1.5; stroke-dasharray: 4 4; }
 polygon.h { fill: #59636e; }
+g.actor circle, g.actor path { fill: none; stroke: #1f2328; stroke-width: 1.6; }
 @media (prefers-color-scheme: dark) {
   text { fill: #e6edf3; }
   text.small { fill: #9198a1; }
@@ -38,6 +39,7 @@ polygon.h { fill: #59636e; }
   path.e, line.e { stroke: #9198a1; }
   line.life { stroke: #30363d; }
   polygon.h { fill: #9198a1; }
+  g.actor circle, g.actor path { stroke: #e6edf3; }
 }
 """
 
@@ -83,6 +85,15 @@ class Svg:
         attr = f' class="{cls}"' if cls else ""
         self.parts.append(f'<text{attr} x="{x}" y="{y}" text-anchor="{anchor}">{html.escape(s)}</text>')
 
+    def person(self, x, y, label):
+        """A UML actor: a stick figure with its name beside it."""
+        self.parts.append(
+            f'<g class="actor"><circle cx="{x}" cy="{y + 7}" r="6"/>'
+            f'<path d="M{x} {y + 13} L{x} {y + 30} M{x - 11} {y + 19} L{x + 11} {y + 19} '
+            f'M{x} {y + 30} L{x - 9} {y + 44} M{x} {y + 30} L{x + 9} {y + 44}"/></g>'
+        )
+        self.text(x + 18, y + 30, label, "", "start")
+
     def line(self, x1, y1, x2, y2, cls="life"):
         self.parts.append(f'<line class="{cls}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"/>')
 
@@ -109,7 +120,10 @@ def sequence(title, actors, messages, width=820) -> Svg:
     xs = {name: margin + i * (width - 2 * margin) / (n - 1) for i, (name, *_rest) in enumerate(actors)}
     for name, lines, kind, mono in actors:
         x = xs[name]
-        s.box(x - 85, 10, 170, 44, lines, kind, mono)
+        if kind == "person":
+            s.person(x, 6, lines[0])
+        else:
+            s.box(x - 85, 10, 170, 44, lines, kind, mono)
         s.line(x, 54, x, height - 10)
     y = top + 25
     for src, dst, label in messages:
@@ -126,9 +140,9 @@ def sequence(title, actors, messages, width=820) -> Svg:
 
 def run_flow() -> Svg:
     return sequence(
-        "How a run works: you start atago run, atago runs your binary in a temporary directory per scenario, checks what it did, and reports",
+        "How a run works: a user starts atago run, atago runs your binary in a temporary directory per scenario, checks what it did, and reports",
         [
-            ("you", ["you"], "n", False),
+            ("you", ["User"], "person", False),
             ("atago", ["atago"], "a", False),
             ("bin", ["your binary"], "n", False),
         ],
@@ -145,9 +159,9 @@ def run_flow() -> Svg:
 
 def record_loop() -> Svg:
     return sequence(
-        "Recording a spec: atago record runs your tool once and writes a spec, you tighten its checks, and atago run replays it as a test",
+        "Recording a spec: a user runs atago record, which runs the tool once and writes a spec; the user tightens its checks, and atago run replays it as a test",
         [
-            ("you", ["you"], "n", False),
+            ("you", ["User"], "person", False),
             ("atago", ["atago"], "a", False),
             ("tool", ["mytool"], "n", True),
         ],

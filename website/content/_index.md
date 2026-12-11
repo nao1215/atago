@@ -35,7 +35,7 @@ atago run --report junit specs/                                   # or run a who
 
 A spec is a YAML file of scenarios. atago runs each scenario in its own temporary directory, runs your binary there, checks what it did, and writes a report.
 
-![How a run works: you start atago run, atago runs your binary in a temporary directory per scenario, checks what it did, and reports](/img/diagrams/run-flow.svg)
+![How a run works: a user starts atago run, atago runs your binary in a temporary directory per scenario, checks what it did, and reports](/img/diagrams/run-flow.svg)
 
 ## Why atago?
 

@@ -11,6 +11,7 @@ rect.ng { fill: #ffebe9; stroke: #cf222e; }
 path.e, line.e { fill: none; stroke: #59636e; stroke-width: 1.5; }
 line.life { stroke: #d1d9e0; stroke-width: 1.5; stroke-dasharray: 4 4; }
 polygon.h { fill: #59636e; }
+g.actor circle, g.actor path { fill: none; stroke: #1f2328; stroke-width: 1.6; }
 @media (prefers-color-scheme: dark) {
   text { fill: #e6edf3; }
   text.small { fill: #9198a1; }
@@ -21,6 +22,7 @@ polygon.h { fill: #59636e; }
   path.e, line.e { stroke: #9198a1; }
   line.life { stroke: #30363d; }
   polygon.h { fill: #9198a1; }
+  g.actor circle, g.actor path { stroke: #e6edf3; }
 }
 </style>
 <rect class="n" x="10" y="70" width="150" height="56" rx="8"/>
