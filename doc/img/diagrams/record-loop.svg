@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 500" width="820" height="500" role="img" aria-label="Recording a spec: a user runs atago record, which runs the CLI under test once and writes a spec; the user tightens its checks, and atago run replays it as a test">
+<title>Recording a spec: a user runs atago record, which runs the CLI under test once and writes a spec; the user tightens its checks, and atago run replays it as a test</title>
+<style>
+text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2328; }
+text.small { font-size: 12px; fill: #59636e; }
+text.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+rect.n { fill: #f6f8fa; stroke: #d1d9e0; }
+rect.a { fill: #f3effe; stroke: #7c3aed; }
+rect.ok { fill: #dafbe1; stroke: #1a7f37; }
+rect.ng { fill: #ffebe9; stroke: #cf222e; }
+path.e, line.e { fill: none; stroke: #59636e; stroke-width: 1.5; }
+line.life { stroke: #d1d9e0; stroke-width: 1.5; stroke-dasharray: 4 4; }
+polygon.h { fill: #59636e; }
+g.actor circle, g.actor path { fill: none; stroke: #1f2328; stroke-width: 1.6; }
+@media (prefers-color-scheme: dark) {
+  text { fill: #e6edf3; }
+  text.small { fill: #9198a1; }
+  rect.n { fill: #161b22; stroke: #30363d; }
+  rect.a { fill: #231a3a; stroke: #a78bfa; }
+  rect.ok { fill: #0f2a19; stroke: #3fb950; }
+  rect.ng { fill: #3a1418; stroke: #f85149; }
+  path.e, line.e { stroke: #9198a1; }
+  line.life { stroke: #30363d; }
+  polygon.h { fill: #9198a1; }
+  g.actor circle, g.actor path { stroke: #e6edf3; }
+}
+</style>
+<g class="actor"><circle cx="110.0" cy="13" r="6"/><path d="M110.0 19 L110.0 36 M99.0 25 L121.0 25 M110.0 36 L101.0 50 M110.0 36 L119.0 50"/></g>
+<text x="128.0" y="36" text-anchor="start">User</text>
+<line class="life" x1="110.0" y1="54" x2="110.0" y2="490"/>
+<rect class="a" x="325.0" y="10" width="170" height="44" rx="8"/>
+<text x="410.0" y="37.0" text-anchor="middle">atago</text>
+<line class="life" x1="410.0" y1="54" x2="410.0" y2="490"/>
+<rect class="n" x="625.0" y="10" width="170" height="44" rx="8"/>
+<text x="710.0" y="37.0" text-anchor="middle">CLI under test</text>
+<line class="life" x1="710.0" y1="54" x2="710.0" y2="490"/>
+<path class="e" d="M110.0 95 L410.0 95"/>
+<polygon class="h" points="410.0,95 402.0,90 402.0,100"/>
+<text class="small" x="260.0" y="87" text-anchor="middle">atago record -- mytool convert input.txt</text>
+<path class="e" d="M410.0 145 L710.0 145"/>
+<polygon class="h" points="710.0,145 702.0,140 702.0,150"/>
+<text class="small" x="560.0" y="137" text-anchor="middle">runs it once</text>
+<path class="e" d="M710.0 195 L410.0 195"/>
+<polygon class="h" points="410.0,195 418.0,190 418.0,200"/>
+<text class="small" x="560.0" y="187" text-anchor="middle">exit code, output, files</text>
+<path class="e" d="M410.0 245 L110.0 245"/>
+<polygon class="h" points="110.0,245 118.0,240 118.0,250"/>
+<text class="small" x="260.0" y="237" text-anchor="middle">writes mytool.atago.yaml</text>
+<rect class="n" x="30.0" y="279" width="160" height="30" rx="8"/>
+<text x="110.0" y="299.0" text-anchor="middle">tighten the checks</text>
+<path class="e" d="M110.0 345 L410.0 345"/>
+<polygon class="h" points="410.0,345 402.0,340 402.0,350"/>
+<text class="small" x="260.0" y="337" text-anchor="middle">atago run mytool.atago.yaml</text>
+<path class="e" d="M410.0 395 L710.0 395"/>
+<polygon class="h" points="710.0,395 702.0,390 702.0,400"/>
+<text class="small" x="560.0" y="387" text-anchor="middle">runs it again</text>
+<path class="e" d="M410.0 445 L110.0 445"/>
+<polygon class="h" points="110.0,445 118.0,440 118.0,450"/>
+<text class="small" x="260.0" y="437" text-anchor="middle">PASSED, or FAILED with a diff</text>
+</svg>

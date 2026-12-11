@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Install atago with go install, Homebrew, the AUR, Scoop, prebuilt binaries for Linux/macOS/Windows, or the setup-atago GitHub Action, and verify what you download.
+description: Install atago with go install, Homebrew, the AUR, Scoop, aqua, mise, prebuilt binaries for Linux/macOS/Windows, or the setup-atago GitHub Action, and verify what you download.
 ---
 
 ```shell

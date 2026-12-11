@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" role="img" aria-label="How a run works: a user starts atago run, atago runs the CLI under test in a temporary directory per scenario, checks what it did, and reports">
+<title>How a run works: a user starts atago run, atago runs the CLI under test in a temporary directory per scenario, checks what it did, and reports</title>
+<style>
+text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2328; }
+text.small { font-size: 12px; fill: #59636e; }
+text.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+rect.n { fill: #f6f8fa; stroke: #d1d9e0; }
+rect.a { fill: #f3effe; stroke: #7c3aed; }
+rect.ok { fill: #dafbe1; stroke: #1a7f37; }
+rect.ng { fill: #ffebe9; stroke: #cf222e; }
+path.e, line.e { fill: none; stroke: #59636e; stroke-width: 1.5; }
+line.life { stroke: #d1d9e0; stroke-width: 1.5; stroke-dasharray: 4 4; }
+polygon.h { fill: #59636e; }
+g.actor circle, g.actor path { fill: none; stroke: #1f2328; stroke-width: 1.6; }
+@media (prefers-color-scheme: dark) {
+  text { fill: #e6edf3; }
+  text.small { fill: #9198a1; }
+  rect.n { fill: #161b22; stroke: #30363d; }
+  rect.a { fill: #231a3a; stroke: #a78bfa; }
+  rect.ok { fill: #0f2a19; stroke: #3fb950; }
+  rect.ng { fill: #3a1418; stroke: #f85149; }
+  path.e, line.e { stroke: #9198a1; }
+  line.life { stroke: #30363d; }
+  polygon.h { fill: #9198a1; }
+  g.actor circle, g.actor path { stroke: #e6edf3; }
+}
+</style>
+<g class="actor"><circle cx="110.0" cy="13" r="6"/><path d="M110.0 19 L110.0 36 M99.0 25 L121.0 25 M110.0 36 L101.0 50 M110.0 36 L119.0 50"/></g>
+<text x="128.0" y="36" text-anchor="start">User</text>
+<line class="life" x1="110.0" y1="54" x2="110.0" y2="390"/>
+<rect class="a" x="325.0" y="10" width="170" height="44" rx="8"/>
+<text x="410.0" y="37.0" text-anchor="middle">atago</text>
+<line class="life" x1="410.0" y1="54" x2="410.0" y2="390"/>
+<rect class="n" x="625.0" y="10" width="170" height="44" rx="8"/>
+<text x="710.0" y="37.0" text-anchor="middle">CLI under test</text>
+<line class="life" x1="710.0" y1="54" x2="710.0" y2="390"/>
+<path class="e" d="M110.0 95 L410.0 95"/>
+<polygon class="h" points="410.0,95 402.0,90 402.0,100"/>
+<text class="small" x="260.0" y="87" text-anchor="middle">atago run ./specs</text>
+<rect class="n" x="237.0" y="129" width="346" height="30" rx="8"/>
+<text x="410.0" y="149.0" text-anchor="middle">reads the specs, makes a temp dir per scenario</text>
+<path class="e" d="M410.0 195 L710.0 195"/>
+<polygon class="h" points="710.0,195 702.0,190 702.0,200"/>
+<text class="small" x="560.0" y="187" text-anchor="middle">runs it there (run, pty, services)</text>
+<path class="e" d="M710.0 245 L410.0 245"/>
+<polygon class="h" points="410.0,245 418.0,240 418.0,250"/>
+<text class="small" x="560.0" y="237" text-anchor="middle">exit code, output, files, screen</text>
+<rect class="n" x="300.0" y="279" width="220" height="30" rx="8"/>
+<text x="410.0" y="299.0" text-anchor="middle">checks them against the spec</text>
+<path class="e" d="M410.0 345 L110.0 345"/>
+<polygon class="h" points="110.0,345 118.0,340 118.0,350"/>
+<text class="small" x="260.0" y="337" text-anchor="middle">report (console, junit, json, gha, tap) and exit code</text>
+</svg>

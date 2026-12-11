@@ -49,7 +49,9 @@ A tool that writes a diagnostic to stderr gets that first line anchored instead 
 
 ## Start from a real run
 
-`atago record -- <command>` runs your command once and writes a spec from what it observed (exit code, output, created files):
+`atago record -- <command>` runs your command once and writes a spec from what it observed (exit code, output, created files). You then tighten the checks and keep the spec as a test:
+
+![Recording a spec: a user runs atago record, which runs the CLI under test once and writes a spec; the user tightens its checks, and atago run replays it as a test](/img/diagrams/record-loop.svg)
 
 ```shell
 $ atago record --out mytool.atago.yaml -- mytool convert input.txt
@@ -168,7 +170,9 @@ The manifest can also build the binary under test. `subject:` says how to build 
 
 ## 3. Drive interactive prompts and TUIs
 
-A `pty` step runs the command in a real pseudo-terminal and drives it with an expect/send session, for wizards, REPLs, and TTY-detection branches:
+A `pty` step runs the command in a real pseudo-terminal. atago waits for text with `expect` and types with `send`, which covers wizards, REPLs, and code that behaves differently in a terminal:
+
+![A pty step: atago waits for the prompt with expect, types with send, and checks the screen after the program exits](/img/diagrams/pty-session.svg)
 
 ```yaml
 scenarios:

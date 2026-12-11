@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" role="img" aria-label="A pty step: atago waits for the prompt with expect, types with send, and checks the screen after the program exits">
+<title>A pty step: atago waits for the prompt with expect, types with send, and checks the screen after the program exits</title>
+<style>
+text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2328; }
+text.small { font-size: 12px; fill: #59636e; }
+text.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+rect.n { fill: #f6f8fa; stroke: #d1d9e0; }
+rect.a { fill: #f3effe; stroke: #7c3aed; }
+rect.ok { fill: #dafbe1; stroke: #1a7f37; }
+rect.ng { fill: #ffebe9; stroke: #cf222e; }
+path.e, line.e { fill: none; stroke: #59636e; stroke-width: 1.5; }
+line.life { stroke: #d1d9e0; stroke-width: 1.5; stroke-dasharray: 4 4; }
+polygon.h { fill: #59636e; }
+g.actor circle, g.actor path { fill: none; stroke: #1f2328; stroke-width: 1.6; }
+@media (prefers-color-scheme: dark) {
+  text { fill: #e6edf3; }
+  text.small { fill: #9198a1; }
+  rect.n { fill: #161b22; stroke: #30363d; }
+  rect.a { fill: #231a3a; stroke: #a78bfa; }
+  rect.ok { fill: #0f2a19; stroke: #3fb950; }
+  rect.ng { fill: #3a1418; stroke: #f85149; }
+  path.e, line.e { stroke: #9198a1; }
+  line.life { stroke: #30363d; }
+  polygon.h { fill: #9198a1; }
+  g.actor circle, g.actor path { stroke: #e6edf3; }
+}
+</style>
+<rect class="a" x="90" y="10" width="180" height="40" rx="8"/>
+<text x="180.0" y="35.0" text-anchor="middle">atago</text>
+<rect class="n" x="450" y="10" width="220" height="40" rx="8"/>
+<text class="mono" x="560.0" y="26.0" text-anchor="middle">mytool init</text>
+<text class="small" x="560.0" y="44.0" text-anchor="middle">in a pseudo-terminal</text>
+<line class="life" x1="180" y1="50" x2="180" y2="320"/>
+<line class="life" x1="560" y1="50" x2="560" y2="320"/>
+<path class="e" d="M560 90 L180 90"/>
+<polygon class="h" points="180,90 188,85 188,95"/>
+<text class="small" x="370.0" y="82" text-anchor="middle">prints &quot;Project name:&quot;</text>
+<text class="mono" x="168" y="94" text-anchor="end">expect: &quot;Project name:&quot;</text>
+<path class="e" d="M180 150 L560 150"/>
+<polygon class="h" points="560,150 552,145 552,155"/>
+<text class="small" x="370.0" y="142" text-anchor="middle">types &quot;demo&quot; and Enter</text>
+<text class="mono" x="168" y="154" text-anchor="end">send: &quot;demo\n&quot;</text>
+<path class="e" d="M560 210 L180 210"/>
+<polygon class="h" points="180,210 188,205 188,215"/>
+<text class="small" x="370.0" y="202" text-anchor="middle">prints &quot;created demo/&quot;</text>
+<text class="mono" x="168" y="214" text-anchor="end">expect: &quot;created demo/&quot;</text>
+<path class="e" d="M560 270 L180 270"/>
+<polygon class="h" points="180,270 188,265 188,275"/>
+<text class="small" x="370.0" y="262" text-anchor="middle">exits with code 0</text>
+<text class="mono" x="168" y="274" text-anchor="end">assert: exit_code: 0</text>
+</svg>

@@ -66,40 +66,29 @@ atago run --report junit specs/                                   # or run a who
 
 The [comparison](https://nao1215.github.io/atago/comparison/) goes feature by feature, and the [migration guide](https://nao1215.github.io/atago/migrate/) maps Bats and ShellSpec constructs to atago one to one.
 
+## Real CLIs tested with atago
+
+atago tests itself, the author's Go tools, and unmodified third-party binaries from git and jq to fzf, htop, yazi, redis, terraform, openssl, and ffmpeg. The [real-world index](https://nao1215.github.io/atago/real-world/) has their specs and generated behavior docs.
+
 ## Install
 
 ```shell
-go install github.com/nao1215/atago@latest
-```
-
-```shell
-brew install --cask nao1215/tap/atago
-```
-
-```shell
-yay -S atago-bin   # or: paru -S atago-bin
-```
-
-```shell
+go install github.com/nao1215/atago@latest      # Go
+brew install --cask nao1215/tap/atago           # Homebrew
+yay -S atago-bin                                # AUR (or paru -S atago-bin)
 scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
+scoop install atago                             # Scoop
+aqua g -i nao1215/atago && aqua i               # aqua
+mise use -g aqua:nao1215/atago                  # mise
 ```
 
-```shell
-scoop install atago
-```
-
-```shell
-aqua g -i nao1215/atago
-aqua i
-```
-
-```shell
-mise use -g aqua:nao1215/atago
-```
-
-The [install page](https://nao1215.github.io/atago/install/) covers each of these, release verification, and the prebuilt archives and `.deb`/`.rpm`/`.apk` packages on the [release page](https://github.com/nao1215/atago/releases). Building from source requires Go 1.26.12 or later. CI runs atago on Linux, macOS, and Windows.
+The [install page](https://nao1215.github.io/atago/install/) explains each of these and how to verify a release. The [release page](https://github.com/nao1215/atago/releases) also has prebuilt archives and `.deb`, `.rpm`, and `.apk` packages. Building from source needs Go 1.26.12 or later. CI runs atago on Linux, macOS, and Windows.
 
 ## Writing specs
+
+A spec is a YAML file of scenarios. atago runs each scenario in its own temporary directory, runs your binary there, and checks what it left behind:
+
+![How a run works: a user starts atago run, atago runs the CLI under test in a temporary directory per scenario, checks what it did, and reports](./doc/img/diagrams/run-flow.svg)
 
 ### Exit code, stdout, and stderr
 
@@ -121,7 +110,7 @@ scenarios:
             empty: true
 ```
 
-`atago run` takes spec files and directories, searched recursively for `*.atago.yaml`. Each scenario runs concurrently in its own temporary directory:
+`atago run` takes spec files and directories, and searches directories recursively for `*.atago.yaml`. Scenarios run concurrently:
 
 ```shell
 $ atago run ./specs
@@ -158,7 +147,7 @@ FAILED  1 scenario: 0 passed, 1 failed, 0 errored, 0 skipped (3ms)
 
 ### Generated files and snapshots
 
-`fixture:` writes input files into the workdir from `content:` (inline text), `base64:`, `from:` (an existing file), or `symlink:`. `file:` and `dir:` assertions check what the command produced, and `snapshot:` pins output to a committed golden file:
+`file:` and `dir:` check what the command wrote, and `snapshot:` compares output with a golden file you commit:
 
 ```yaml
 scenarios:
@@ -178,19 +167,13 @@ scenarios:
 
 ![snapshot](./doc/img/snapshot.gif)
 
-Snapshots normalize ANSI colors, temp paths, UUIDs, timestamps, ports, and CRLF, and spec-wide `scrub:` rules handle your own volatile values. `atago snapshot update` re-records them.
+Before comparing, atago removes ANSI colors and replaces temp paths, UUIDs, timestamps, ports, and CRLF, so a snapshot does not change from run to run. Add `scrub:` rules for values of your own that change. `atago snapshot update` records the snapshots again.
 
-Other checks have a runnable example each: [count_and_size](examples/count_and_size.atago.yaml) (how often a match occurs, file sizes), [deterministic](examples/deterministic.atago.yaml) (byte-identical output across runs), [expect_fail](examples/expect_fail.atago.yaml) (a known bug kept in CI as XFAIL), [project_manifest](examples/project_manifest.atago.yaml) (shared settings and building the binary under test), and [forall](examples/forall.atago.yaml) (generated inputs, seeded from the spec so every machine tests the same ones).
-
-Terminal-client suites can use [JSON Lines contracts](examples/json_lines.atago.yaml), [bounded PTY repeats](examples/pty_repeat.atago.yaml), [image regions and distinct frames](examples/terminal_images.atago.yaml), [peak RSS budgets](examples/peak_rss.atago.yaml), and [step and screen-wait timings](examples/step_timing.atago.yaml); the [cookbook](doc/cookbook.md) defines their semantics and platform limits.
-
-[JSON Lines page contracts](examples/json_lines_pages.atago.yaml) use `json_lines.from` for captured pages, `ordered.path` for a separate sort key, and `set.json_lines` for captured reference sets. [Per-post image checks](examples/screen_image_regions.atago.yaml) use `images.regions: [{after: '^Post', before: '^Footer', min_count: 1}]`, including kitty Unicode placeholder images (`U=1`). Placeholder cells supply each visible copy's footprint for regions and opt-in `images.visible: true` checks; default image counts and pixel comparisons retain transmitted images, including after alternate-screen exit. Placeholder foreground colors retain the exact image ID, with source coordinates from diacritics or contiguous runs. [Screen geometry](examples/screen_geometry.atago.yaml) compares `column`, `end_column`, or `width` with `geometry: [{left: {matches: '漢', measure: width}, op: eq, right: {value: 2}}]`.
-
-Live API suites can [expand duration bounds from captured headers](examples/duration_variables.atago.yaml) and [observe requests forwarded to a live upstream](examples/observing_proxy.atago.yaml) with existing mock assertions.
+A `fixture:` step writes input files into the scenario's directory first, from `content:` (inline text), `base64:`, `from:` (an existing file), or `symlink:`.
 
 ### Interactive prompts and TUIs
 
-A `pty` step runs the command in a real pseudo-terminal (a ConPTY on Windows) and drives it with expect/send pairs:
+A `pty` step runs the command in a real pseudo-terminal (a ConPTY on Windows). It waits for text with `expect` and types with `send`:
 
 ```yaml
 scenarios:
@@ -206,7 +189,7 @@ scenarios:
           exit_code: 0
 ```
 
-For full-screen TUIs, `expect_screen:` waits on the rendered frame while the program runs, and `screen:` asserts the final frame after exit:
+For a full-screen TUI, `expect_screen:` waits until the rendered screen shows something, and `screen:` checks the last screen after the program exits:
 
 ```yaml
       - pty:
@@ -221,15 +204,35 @@ For full-screen TUIs, `expect_screen:` waits on the rendered frame while the pro
             contains: "Summary"
 ```
 
-Named keys, control-byte aliases, and the Windows notes are in [getting started](https://nao1215.github.io/atago/getting-started/) and the [pty](examples/pty.atago.yaml) and [pty_portable](examples/pty_portable.atago.yaml) examples.
+[Getting started](https://nao1215.github.io/atago/getting-started/) lists the named keys and the Windows notes, and [pty](examples/pty.atago.yaml) and [pty_portable](examples/pty_portable.atago.yaml) are runnable examples.
+
+### More checks
+
+Each of these has a runnable example. The [cookbook](doc/cookbook.md) explains the details and the limits on each platform.
+
+| To check | Example |
+|---|---|
+| How often a match occurs, and file sizes | [count_and_size](examples/count_and_size.atago.yaml) |
+| That output is byte for byte the same on every run | [deterministic](examples/deterministic.atago.yaml) |
+| A known bug, kept in CI as an expected failure | [expect_fail](examples/expect_fail.atago.yaml) |
+| Shared settings, and building the binary under test | [project_manifest](examples/project_manifest.atago.yaml) |
+| Generated inputs, the same on every machine | [forall](examples/forall.atago.yaml) |
+| JSON Lines output, also across several pages | [json_lines](examples/json_lines.atago.yaml), [json_lines_pages](examples/json_lines_pages.atago.yaml) |
+| A PTY step repeated a bounded number of times | [pty_repeat](examples/pty_repeat.atago.yaml) |
+| Pictures drawn in the terminal | [terminal_images](examples/terminal_images.atago.yaml), [screen_image_regions](examples/screen_image_regions.atago.yaml) |
+| Where text sits on the screen, and how wide it is | [screen_geometry](examples/screen_geometry.atago.yaml) |
+| Peak memory (RSS) | [peak_rss](examples/peak_rss.atago.yaml) |
+| How long a step or a screen wait took | [step_timing](examples/step_timing.atago.yaml) |
+| Time limits taken from HTTP response headers | [duration_variables](examples/duration_variables.atago.yaml) |
+| Requests your CLI sent through to a live server | [observing_proxy](examples/observing_proxy.atago.yaml) |
 
 ### When your CLI talks to a server
 
-The same YAML drives HTTP, database, SSH, gRPC, headless browser, and offline mock server peers as dependencies of the CLI under test:
+The same YAML can call the servers your CLI depends on (HTTP, gRPC, SSH, a database, a headless browser) and can start a mock server or a background service for the CLI to talk to.
 
 ```shell
 $ atago init --list-templates
-browser   drive a headless Chrome; emulate viewports and assert page content (needs Chrome on PATH)
+browser   drive a headless Chrome; assert page content (needs Chrome on PATH)
 cli       run a command; assert exit code/stdout/stderr (runs as-is)
 db        run SQL; assert on rows via bundled SQLite (runs as-is)
 grpc      call a unary gRPC method via server reflection (edit target first)
@@ -241,7 +244,7 @@ ssh       run a command on a remote host over SSH (edit host/user first)
 Scaffold one with: atago init --template <name>
 ```
 
-Every feature has a commented, runnable spec under [examples/](examples/), tested in CI on Linux, macOS, and Windows, and the [cookbook](https://nao1215.github.io/atago/cookbook/) has 50+ recipes indexed by task.
+Every feature has a commented, runnable spec under [examples/](examples/), and CI runs them on Linux, macOS, and Windows. The [cookbook](https://nao1215.github.io/atago/cookbook/) has more than 90 recipes, indexed by task.
 
 ## Use it in CI
 
@@ -257,7 +260,9 @@ jobs:
       - run: atago run --ci --report gha ./specs
 ```
 
-[setup-atago](https://github.com/nao1215/setup-atago) installs a released binary; other CI systems can use the `ghcr.io/nao1215/atago` image. `--report` writes `json`, `junit`, `gha`, or `tap`. `--retry-failed N` reports a scenario that passed on retry as flaky and still fails the run unless `--allow-flaky` is passed, and `--repeat N` hunts for flakiness:
+[setup-atago](https://github.com/nao1215/setup-atago) installs a released binary, and other CI systems can use the `ghcr.io/nao1215/atago` image. `--report` writes `json`, `junit`, `gha`, or `tap`.
+
+`--retry-failed N` runs a failed scenario again. A scenario that passes only on a retry is reported as flaky, and the run still fails unless you pass `--allow-flaky`. `--repeat N` runs each scenario N times to find flaky ones before CI does:
 
 ```shell
 atago run --ci --retry-failed 2 ./specs          # retry, report instability loudly, still fail
@@ -265,20 +270,20 @@ atago run --ci --retry-failed 2 --allow-flaky ./specs  # ...and keep CI green wh
 atago run --repeat 20 --filter "race prone" ./specs   # flake detection
 ```
 
-`--filter`, `--tag`, `--skip-tag`, `--fail-fast`, and `--rerun-failed` select what runs; with `--ci`, a selection that matches nothing fails the run. The [CI page](https://nao1215.github.io/atago/ci/) covers these, GitLab, `--artifacts-dir`, and secret masking.
+`--filter`, `--tag`, `--skip-tag`, and `--rerun-failed` choose which scenarios run, and `--fail-fast` stops at the first failure. With `--ci`, a selection that matches nothing fails the run, so a typo in a tag cannot skip the whole suite. The [CI page](https://nao1215.github.io/atago/ci/) covers these flags, GitLab, `--artifacts-dir`, and secret masking.
 
 ## Review specs without running them
 
 ![review](./doc/img/review.gif)
 
 ```shell
-atago explain spec.atago.yaml
-atago doc --out docs/specs.md ./specs
-atago manifest ./specs
-atago list ./specs
+atago explain spec.atago.yaml            # what a spec does, in words
+atago doc --out docs/specs.md ./specs    # Markdown documentation of a suite
+atago manifest ./specs                   # a stable JSON summary for tools
+atago list ./specs                       # suites, scenarios, and tags
 ```
 
-Each validates the spec first and exits 2 on a schema error, so any of them works as a lint step. Spec errors carry a code such as `ATG2201`, explained in the [error reference](https://nao1215.github.io/atago/errors/).
+Each one validates the specs first and exits 2 on a schema error, so any of them works as a lint step. Spec errors carry a code such as `ATG2201`, explained in the [error reference](https://nao1215.github.io/atago/errors/).
 
 ## More
 
@@ -294,14 +299,10 @@ Each validates the spec first and exits 2 on a schema error, so any of them work
 | `0`  | all scenarios passed      |
 | `1`  | one or more failed        |
 | `2`  | spec error (YAML syntax or schema/semantic validation) |
-| `3`  | CLI-invocation error (unknown subcommand, bad flag, or no matching spec files) |
+| `3`  | CLI-invocation error (unknown subcommand, bad flag, no matching spec files, or, with `--ci`, a selection that matches no scenario) |
 | `4`  | execution error           |
 | `5`  | internal error            |
 | `6`  | security policy violation |
-
-## Real CLIs tested with atago
-
-atago tests itself, the author's Go tools, and unmodified third-party binaries from git and jq to fzf, htop, yazi, redis, terraform, openssl, and ffmpeg. The [real-world index](https://nao1215.github.io/atago/real-world/) has their specs and generated behavior docs.
 
 ## The name
 
@@ -316,7 +317,7 @@ atago (愛宕) is named for Mount Atago in Kyoto, whose shrine enshrines a deity
 | [Third-party E2E](doc/testing.md#third-party-e2e) | Spec features that break on real programs |
 | [Snapshots](doc/testing.md#snapshots) | Unreviewed changes to rendered output |
 | [Differential migrations](doc/testing.md#differential-migrations) | Drift from what Bats and ShellSpec do |
-| [Generated properties](doc/testing.md#generated-properties) | Report formats that disagree, miscount, or let a name forge structure |
+| [Generated properties](doc/testing.md#generated-properties) | Report formats that disagree, miscount, or break on names with markup or control characters |
 | [Fuzzing](doc/testing.md#fuzzing) | Panics and broken invariants on malformed specs and output |
 | [Mutation testing](doc/testing.md#mutation-testing) | Logic no assertion looks at |
 | [Benchmarks](doc/testing.md#benchmarks) | Slowdowns between the base and the head |
@@ -325,9 +326,9 @@ atago (愛宕) is named for Mount Atago in Kyoto, whose shrine enshrines a deity
 
 Issues and pull requests are welcome; see [CONTRIBUTING.md](./CONTRIBUTING.md). A GitHub Star also motivates development.
 
-## LICENSE
+## License
 
-The atago project is licensed under the terms of [MIT LICENSE](./LICENSE).
+atago is licensed under the [MIT License](./LICENSE).
 
 ## Contributors ✨
 
