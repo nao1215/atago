@@ -88,7 +88,7 @@ The [install page](https://nao1215.github.io/atago/install/) explains each of th
 
 A spec is a YAML file of scenarios. atago runs each scenario in its own temporary directory, runs your binary there, and checks what it left behind:
 
-![How a run works: a user starts atago run, atago runs your binary in a temporary directory per scenario, checks what it did, and reports](./doc/img/diagrams/run-flow.svg)
+![How a run works: a user starts atago run, atago runs the CLI under test in a temporary directory per scenario, checks what it did, and reports](./doc/img/diagrams/run-flow.svg)
 
 ### Exit code, stdout, and stderr
 

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 500" width="820" height="500" role="img" aria-label="Recording a spec: a user runs atago record, which runs the tool once and writes a spec; the user tightens its checks, and atago run replays it as a test">
-<title>Recording a spec: a user runs atago record, which runs the tool once and writes a spec; the user tightens its checks, and atago run replays it as a test</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 500" width="820" height="500" role="img" aria-label="Recording a spec: a user runs atago record, which runs the CLI under test once and writes a spec; the user tightens its checks, and atago run replays it as a test">
+<title>Recording a spec: a user runs atago record, which runs the CLI under test once and writes a spec; the user tightens its checks, and atago run replays it as a test</title>
 <style>
 text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1f2328; }
 text.small { font-size: 12px; fill: #59636e; }
@@ -32,7 +32,7 @@ g.actor circle, g.actor path { fill: none; stroke: #1f2328; stroke-width: 1.6; }
 <text x="410.0" y="37.0" text-anchor="middle">atago</text>
 <line class="life" x1="410.0" y1="54" x2="410.0" y2="490"/>
 <rect class="n" x="625.0" y="10" width="170" height="44" rx="8"/>
-<text class="mono" x="710.0" y="37.0" text-anchor="middle">mytool</text>
+<text x="710.0" y="37.0" text-anchor="middle">CLI under test</text>
 <line class="life" x1="710.0" y1="54" x2="710.0" y2="490"/>
 <path class="e" d="M110.0 95 L410.0 95"/>
 <polygon class="h" points="410.0,95 402.0,90 402.0,100"/>

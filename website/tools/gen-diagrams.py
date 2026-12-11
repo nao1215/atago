@@ -140,11 +140,11 @@ def sequence(title, actors, messages, width=820) -> Svg:
 
 def run_flow() -> Svg:
     return sequence(
-        "How a run works: a user starts atago run, atago runs your binary in a temporary directory per scenario, checks what it did, and reports",
+        "How a run works: a user starts atago run, atago runs the CLI under test in a temporary directory per scenario, checks what it did, and reports",
         [
             ("you", ["User"], "person", False),
             ("atago", ["atago"], "a", False),
-            ("bin", ["your binary"], "n", False),
+            ("bin", ["CLI under test"], "n", False),
         ],
         [
             ("you", "atago", "atago run ./specs"),
@@ -159,11 +159,11 @@ def run_flow() -> Svg:
 
 def record_loop() -> Svg:
     return sequence(
-        "Recording a spec: a user runs atago record, which runs the tool once and writes a spec; the user tightens its checks, and atago run replays it as a test",
+        "Recording a spec: a user runs atago record, which runs the CLI under test once and writes a spec; the user tightens its checks, and atago run replays it as a test",
         [
             ("you", ["User"], "person", False),
             ("atago", ["atago"], "a", False),
-            ("tool", ["mytool"], "n", True),
+            ("tool", ["CLI under test"], "n", False),
         ],
         [
             ("you", "atago", "atago record -- mytool convert input.txt"),
