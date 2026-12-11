@@ -91,8 +91,11 @@ func TestWait_HoldsOnlyAGroupWithALiveMember(t *testing.T) {
 	if len(out) != 1 || !out[0].Terminated || out[0].Killed {
 		t.Fatalf("StopAll() = %+v, want one group terminated by SIGTERM", out)
 	}
-	if groupExists(left) {
-		t.Fatal("the group still exists after StopAll")
+	// StopAll waits until no member runs; the stopped sleep can still be a
+	// zombie until launchd or init reaps it, which kill(-pgid, 0) counts
+	// (macOS runner, atago#869), so check what StopAll promises.
+	if groupAlive(left, 0) {
+		t.Fatal("the group still has a running member after StopAll")
 	}
 	if again := r.StopAll(); again != nil {
 		t.Errorf("a second StopAll() = %+v, want nothing", again)
