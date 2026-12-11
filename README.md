@@ -16,6 +16,7 @@
 [![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/nao1215/atago/total)](https://github.com/nao1215/atago/releases)
 [![License](https://img.shields.io/github/license/nao1215/atago)](./LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nao1215/atago/badge)](https://scorecard.dev/viewer/?uri=github.com/nao1215/atago)
+[![Mentioned in Awesome Go](https://awesome.re/mentioned-badge.svg)](https://github.com/avelino/awesome-go)
 
 <p align="center">
   <img src="./doc/img/atago-logo.jpg" alt="atago logo" width="400" />
