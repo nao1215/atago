@@ -148,12 +148,12 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 	elapsed := time.Since(start)
 
 	// Wait no longer implies the output is fully read: os/exec waits for pipes it
-	// created, and these are atago's. Join the drains under one shared deadline —
+	// created, and these are atago's. Join the drains under a deadline —
 	// WaitDelay's force-close does not apply here, so a grandchild holding the
-	// pipe would otherwise block forever.
-	deadline := exitedAt.Add(captureDrainGrace)
-	drained := stdout.waitUntil(deadline)
-	drained = stderr.waitUntil(deadline) && drained
+	// pipe would otherwise block forever. awaitDrains decides how long, and why
+	// it gave up.
+	drainErr := awaitDrains(ctx, start, exitedAt, stdout, stderr)
+	drained := drainErr == nil
 	if !drained {
 		// End the loops so their buffers are ours to read, then join: reading a
 		// buffer a live goroutine is still appending to would be a data race.
@@ -177,7 +177,7 @@ func (r *Runner) Run(ctx context.Context, run *spec.Run, workdir string) (*runne
 		var captureErr *exec.ExitError
 		switch {
 		case !drained:
-			return nil, captureFailure(run.Command, cmd.ProcessState.ExitCode(), errDrainDeadline)
+			return nil, captureFailure(run.Command, cmd.ProcessState.ExitCode(), drainErr)
 		case stdout.err != nil:
 			return nil, captureFailure(run.Command, cmd.ProcessState.ExitCode(), stdout.err)
 		case stderr.err != nil:
@@ -272,11 +272,14 @@ func timedOutBeforeStart(ctx context.Context, run *spec.Run, start time.Time, wo
 // and os/exec force-closes them after WaitDelay rather than waiting forever.
 func captureFailure(command string, exitCode int, err error) error {
 	hint := ""
-	// errDrainDeadline is atago's own equivalent of exec.ErrWaitDelay now that it
+	// A drainError is atago's own equivalent of exec.ErrWaitDelay now that it
 	// owns the capture pipes: os/exec's force-close applies only to pipes it
-	// created, so this condition is detected by the drain deadline instead. Same
-	// cause, same advice, same message.
-	if errors.Is(err, exec.ErrWaitDelay) || errors.Is(err, errDrainDeadline) {
+	// created, so this condition is detected by the drain deadline instead. The
+	// advice applies only while a process of the step may be what holds the
+	// pipe; when the job showed none was running, it would send the reader
+	// looking for a process that did not exist.
+	var de *drainError
+	if errors.Is(err, exec.ErrWaitDelay) || (errors.As(err, &de) && de.held) {
 		hint = "; a process it started outlived it and kept the pipes open — declare a long-running program with a `service:` step instead of backgrounding it inside a run step"
 	}
 	return diag.CaptureFailed.Errorf("run %q exited with code %d but its output could not be captured: %w%s", command, exitCode, err, hint)

@@ -174,7 +174,7 @@ var (
 	// CaptureFailed is output that could not be collected.
 	CaptureFailed = register(4403, "CaptureFailed", Entry{
 		Summary: "the step's output could not be captured",
-		Detail:  "The program ran but atago could not collect what it wrote. The usual cause is a program that leaves a child process holding the output pipe open after it exits: atago waits briefly and then reports this rather than blocking forever on a pipe nobody will close. Assertions on the output cannot be trusted when this happens, so the step errors instead of failing.",
+		Detail:  "The program ran but atago could not collect what it wrote. The usual cause is a program that leaves a child process holding the output pipe open after it exits: atago waits 2s and then reports this rather than blocking forever on a pipe nobody will close. On Windows atago first looks in the scenario's job: it names the processes created in the job since the step began that are still running, and when none is, it waits up to 10s for the pipe to close before reporting that it did not. Assertions on the output cannot be trusted when this happens, so the step errors instead of failing.",
 		Fix:     "Check for a background process the command leaves behind. Redirecting the child's output inside the command, or waiting for it before exiting, closes the pipe.",
 		Since:   execSince,
 	})

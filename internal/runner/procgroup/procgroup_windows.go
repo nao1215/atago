@@ -4,8 +4,10 @@ package procgroup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"time"
@@ -188,3 +190,74 @@ func (j *job) stop() []Outcome {
 	}
 	return []Outcome{out}
 }
+
+// running lists the job's processes created at or after since. It answers
+// known=false rather than a partial list: a holder missing from the list would
+// make the caller wait longer and then say no process was running.
+func (j *job) running(since time.Time) ([]Proc, bool) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.h == 0 {
+		return nil, false
+	}
+	ids, ok := jobIDs(func(buf []uintptr) (uint32, uint32, error) { return queryJobIDs(j.h, buf) })
+	if !ok {
+		return nil, false
+	}
+	return collectLive(ids, func(pid uint32) (Proc, procState) { return inspect(pid, since) })
+}
+
+// queryJobIDs fills buf with a JOBOBJECT_BASIC_PROCESS_ID_LIST, which x/sys
+// does not declare: two ULONGs (assigned, in list) and then ULONG_PTR ids.
+// The ids land in buf[jobListHeader:]; it returns the two counts.
+func queryJobIDs(h windows.Handle, buf []uintptr) (assigned, inList uint32, err error) {
+	err = windows.QueryInformationJobObject(h, windows.JobObjectBasicProcessIdList,
+		uintptr(unsafe.Pointer(&buf[0])),                     // #nosec G103 -- see SetInformationJobObject above
+		uint32(uintptr(len(buf))*unsafe.Sizeof(buf[0])), nil) // #nosec G115 -- the buffer is far below 4GiB
+	head := (*[2]uint32)(unsafe.Pointer(&buf[0])) // #nosec G103 -- the list's two leading ULONGs
+	if errors.Is(err, windows.ERROR_MORE_DATA) {
+		err = errMoreData
+	}
+	return head[0], head[1], err
+}
+
+// inspect classifies one process of the job. Only a process that is certainly
+// gone, or certainly older than since, is left out; any other failure makes
+// the answer unknown. The image name is optional.
+func inspect(pid uint32, since time.Time) (Proc, procState) {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		// A pid that no longer names a process is refused as an invalid
+		// parameter; access denied and the like say nothing about liveness.
+		if errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
+			return Proc{}, procSkip
+		}
+		return Proc{}, procUnknown
+	}
+	defer windows.CloseHandle(h)
+	var code uint32
+	if err := windows.GetExitCodeProcess(h, &code); err != nil {
+		return Proc{}, procUnknown
+	}
+	if code != stillActive {
+		return Proc{}, procSkip
+	}
+	var created, exited, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &created, &exited, &kernel, &user); err != nil {
+		return Proc{}, procUnknown
+	}
+	if time.Unix(0, created.Nanoseconds()).Before(since) {
+		return Proc{}, procSkip
+	}
+	p := Proc{PID: int(pid)}
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+	size := uint32(len(buf)) // #nosec G115 -- MAX_LONG_PATH fits a uint32
+	if err := windows.QueryFullProcessImageName(h, 0, &buf[0], &size); err == nil {
+		p.Image = filepath.Base(windows.UTF16ToString(buf[:size]))
+	}
+	return p, procLive
+}
+
+// stillActive is STILL_ACTIVE, the exit code GetExitCodeProcess reports for a
+// process that has not exited.
+const stillActive = 259

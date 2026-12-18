@@ -249,6 +249,30 @@ func (r *Registry) StopAll() []Outcome {
 	return out
 }
 
+// Proc is a process found still running in a registry's job.
+type Proc struct {
+	// PID is the process id.
+	PID int
+	// Image is the base name of the process's executable, or "" when Windows
+	// would not say.
+	Image string
+}
+
+// LeftRunning lists the processes in the job of the registry ctx carries that
+// were created at or after since and are still running. A run step passes its
+// own start, which leaves out what earlier steps left in the scenario's job.
+//
+// known is false when atago cannot tell: there is no registry, the platform has
+// no job (POSIX), or Windows refused the query. An empty list with known true
+// means the job holds no process the step could have started.
+func LeftRunning(ctx context.Context, since time.Time) (procs []Proc, known bool) {
+	r := registryFrom(ctx)
+	if r == nil {
+		return nil, false
+	}
+	return r.job.running(since)
+}
+
 type registryKey struct{}
 
 // WithRegistry returns ctx carrying r, which the runners hand what their
