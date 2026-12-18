@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- On Windows, a run step whose output pipe is still open 2s after the command exited no longer fails with ATG4403 just because the goroutine reading the pipe was scheduled late on a loaded machine. atago now looks in the scenario's job: when a process the step started is still running, ATG4403 names it by pid and image name; when none is, atago waits up to 10s for the pipe to close, and only then reports ATG4403 with a message that says no process of the step was running instead of claiming one outlived the command. Other platforms keep the 2s limit and the previous message.
+
 ## [0.33.3] - 2026-12-11
 
 ### Bug Fixes

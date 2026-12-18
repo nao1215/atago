@@ -1,7 +1,9 @@
 package cmd
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -9,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nao1215/atago/internal/diag"
+	"github.com/nao1215/atago/internal/runner/procgroup"
 )
 
 // captureDrainGrace bounds how long Run waits for a capture pipe to reach EOF
@@ -34,13 +37,104 @@ const captureDrainGrace = 2 * time.Second
 // is worse than saying nothing.
 const earlyEOFMargin = 50 * time.Millisecond
 
+// captureIdleGrace bounds the longer wait for EOF when the job shows that no
+// process of the step is alive any more (Windows only; see awaitDrains).
+//
+// With nothing left to hold the pipe, it closes as soon as the last process
+// exits, so a drain still running at captureDrainGrace is a drain goroutine
+// that has not been scheduled yet: on a loaded runner a process exit and the
+// read that observes it can land seconds apart. Failing there reported a
+// lingering process that did not exist. 10s is far past any scheduling delay
+// seen on CI, and still bounded, so a pipe that truly never closes is reported
+// rather than waited on forever.
+const captureIdleGrace = 10 * time.Second
+
+// drainError is a capture pipe that was still open after the command exited.
+type drainError struct {
+	msg string
+	// held is true when a process the command started may still be holding the
+	// pipe, which is what the `service:` advice in captureFailure is about.
+	held bool
+}
+
+func (e *drainError) Error() string { return diag.CaptureFailed.Annotate(e.msg) }
+
 // errDrainDeadline reports that a capture pipe was still open captureDrainGrace
-// after the command exited, which happens when something the command started
-// inherited the pipe and outlived it. It stands in for exec.ErrWaitDelay, which
-// os/exec no longer produces for these streams now that atago owns them: the
-// condition and the advice are identical, so captureFailure treats them alike
-// and the message a user sees is unchanged.
-var errDrainDeadline = diag.CaptureFailed.Errorf("the capture pipe was still open 2s after the command exited")
+// after the command exited, where atago cannot look for what holds it (POSIX,
+// or no job). The usual cause is something the command started that inherited
+// the pipe and outlived it. It stands in for exec.ErrWaitDelay, which os/exec no
+// longer produces for these streams now that atago owns them: the condition and
+// the advice are identical, so captureFailure treats them alike and the message
+// a user sees is unchanged.
+var errDrainDeadline error = &drainError{msg: "the capture pipe was still open 2s after the command exited", held: true}
+
+// errDrainNoHolder reports a pipe that stayed open through captureIdleGrace
+// while the job held no process of the step. atago verified only those two
+// facts, so the message claims nothing about what kept the pipe open.
+var errDrainNoHolder error = &drainError{msg: fmt.Sprintf("the capture pipe was still open %s after the command exited, although no process the step started was still running in its job", captureIdleGrace)}
+
+// drainHeld reports a pipe still open captureDrainGrace after the command
+// exited, naming the processes the step started that are still running.
+func drainHeld(procs []procgroup.Proc) error {
+	names := make([]string, len(procs))
+	for i, p := range procs {
+		names[i] = fmt.Sprintf("pid %d", p.PID)
+		if p.Image != "" {
+			names[i] += " (" + p.Image + ")"
+		}
+	}
+	return &drainError{
+		msg:  "the capture pipe was still open 2s after the command exited; still running from this step: " + strings.Join(names, ", "),
+		held: true,
+	}
+}
+
+// awaitDrains waits for every stream to reach EOF after the command exited at
+// exitedAt, and returns nil once they have, or the error describing why one did
+// not. since is when the step started: what the job holds from before that
+// belongs to earlier steps.
+//
+// It waits captureDrainGrace first. On Windows the scenario's job then tells
+// whether a process of the step is still running: if one is, it is the likely
+// holder and is named; if none is, the pipe has nothing left to hold it and the
+// drain is only late, so it waits up to captureIdleGrace. Where the job cannot
+// be read it fails at captureDrainGrace, as it always has.
+func awaitDrains(ctx context.Context, since, exitedAt time.Time, streams ...*capture) error {
+	if allDrained(nil, exitedAt.Add(captureDrainGrace), streams) {
+		return nil
+	}
+	procs, known := procgroup.LeftRunning(ctx, since)
+	switch {
+	case !known:
+		return errDrainDeadline
+	case len(procs) > 0:
+		return drainHeld(procs)
+	}
+	if allDrained(ctx.Done(), exitedAt.Add(captureIdleGrace), streams) {
+		return nil
+	}
+	if ctx.Err() != nil {
+		// Canceled while waiting: the caller reports the cancel, not this.
+		return errDrainDeadline
+	}
+	return errDrainNoHolder
+}
+
+// allDrained reports whether every stream finished before deadline. A receive
+// on stop ends the wait early with false.
+func allDrained(stop <-chan struct{}, deadline time.Time, streams []*capture) bool {
+	for _, c := range streams {
+		if !c.waitUntil(stop, deadline) {
+			return false
+		}
+	}
+	return true
+}
+
+// drainStartHook, when set, runs at the start of every drain goroutine. Tests
+// use it to hold a drain back the way a loaded scheduler can; it is nil in
+// production.
+var drainStartHook func()
 
 // capture owns one of the command's output streams end to end: the pipe handed
 // to the child, the goroutine draining it, and the bytes it collected.
@@ -89,6 +183,9 @@ func (c *capture) releaseWriter() {
 func (c *capture) drain() {
 	go func() {
 		defer close(c.done)
+		if drainStartHook != nil {
+			drainStartHook()
+		}
 		err := c.readAll()
 		c.endedAt = time.Now()
 		// io.Copy reports EOF as a nil error. Anything else means the loop ended
@@ -125,12 +222,22 @@ func (c *capture) readAll() error {
 	}
 }
 
-// waitUntil reports whether the drain finished before deadline.
-func (c *capture) waitUntil(deadline time.Time) bool {
+// waitUntil reports whether the drain finished before deadline. A receive on
+// stop (nil never fires) ends the wait early.
+func (c *capture) waitUntil(stop <-chan struct{}, deadline time.Time) bool {
+	t := time.NewTimer(time.Until(deadline))
+	defer t.Stop()
 	select {
 	case <-c.done:
 		return true
-	case <-time.After(time.Until(deadline)):
+	case <-t.C:
+	case <-stop:
+	}
+	// A drain that finished as the wait ended still counts.
+	select {
+	case <-c.done:
+		return true
+	default:
 		return false
 	}
 }

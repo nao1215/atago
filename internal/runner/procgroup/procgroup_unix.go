@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"runtime"
 	"syscall"
+	"time"
 )
 
 const (
@@ -193,3 +194,6 @@ func (r *Registry) record(out []Outcome) {
 type job struct{}
 
 func (job) stop() []Outcome { return nil }
+
+// running cannot tell on POSIX, which has no job: see LeftRunning.
+func (job) running(time.Time) ([]Proc, bool) { return nil, false }

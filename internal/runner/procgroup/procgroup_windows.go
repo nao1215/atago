@@ -4,8 +4,10 @@ package procgroup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"time"
@@ -188,3 +190,71 @@ func (j *job) stop() []Outcome {
 	}
 	return []Outcome{out}
 }
+
+// jobProcessIDs is JOBOBJECT_BASIC_PROCESS_ID_LIST with room for ids, which
+// x/sys does not declare. The list is ULONG_PTR-sized entries after two ULONGs.
+type jobProcessIDs struct {
+	Assigned uint32
+	InList   uint32
+	IDs      [256]uintptr
+}
+
+// running lists the job's processes created at or after since. A process that
+// exits between the query and the open is simply left out: it can no longer
+// hold anything.
+func (j *job) running(since time.Time) ([]Proc, bool) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.h == 0 {
+		return nil, false
+	}
+	var list jobProcessIDs
+	err := windows.QueryInformationJobObject(j.h, windows.JobObjectBasicProcessIdList,
+		uintptr(unsafe.Pointer(&list)), // #nosec G103 -- see SetInformationJobObject above
+		uint32(unsafe.Sizeof(list)), nil)
+	// ERROR_MORE_DATA still fills the list as far as it goes. A step that left
+	// more than 256 processes running is reported by the ones that fit.
+	if err != nil && !errors.Is(err, windows.ERROR_MORE_DATA) {
+		return nil, false
+	}
+	n := min(int(list.InList), len(list.IDs))
+	var out []Proc
+	for _, id := range list.IDs[:n] {
+		if p, ok := liveSince(uint32(id), since); ok { // #nosec G115 -- a Windows pid fits a uint32
+			out = append(out, p)
+		}
+	}
+	return out, true
+}
+
+// liveSince reports the process pid as a Proc when it is still running and was
+// created at or after since.
+func liveSince(pid uint32, since time.Time) (Proc, bool) {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return Proc{}, false
+	}
+	defer windows.CloseHandle(h)
+	var code uint32
+	if err := windows.GetExitCodeProcess(h, &code); err != nil || code != stillActive {
+		return Proc{}, false
+	}
+	var created, exited, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &created, &exited, &kernel, &user); err != nil {
+		return Proc{}, false
+	}
+	if time.Unix(0, created.Nanoseconds()).Before(since) {
+		return Proc{}, false
+	}
+	p := Proc{PID: int(pid)}
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+	size := uint32(len(buf)) // #nosec G115 -- MAX_LONG_PATH fits a uint32
+	if err := windows.QueryFullProcessImageName(h, 0, &buf[0], &size); err == nil {
+		p.Image = filepath.Base(windows.UTF16ToString(buf[:size]))
+	}
+	return p, true
+}
+
+// stillActive is STILL_ACTIVE, the exit code GetExitCodeProcess reports for a
+// process that has not exited.
+const stillActive = 259

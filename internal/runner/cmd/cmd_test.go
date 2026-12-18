@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -932,6 +933,24 @@ func TestHelperProcess(t *testing.T) {
 	switch os.Getenv("ATAGO_CMD_HELPER") {
 	case "holder":
 		time.Sleep(10 * time.Second)
+	case "short-holder":
+		time.Sleep(3 * time.Second)
+	case "lingering-writer-pid":
+		// lingering-writer with a grandchild that outlives the 2s drain grace by
+		// only a second, and whose pid is written to ATAGO_CMD_HELPER_PIDFILE so
+		// a test can check the diagnostic names it.
+		fmt.Println("produced")
+		child := exec.CommandContext(context.Background(), os.Args[0], "-test.run=TestHelperProcess")
+		child.Env = append(os.Environ(), "ATAGO_CMD_HELPER=short-holder")
+		child.Dir = os.TempDir()
+		child.Stdout = os.Stdout
+		child.Stderr = os.Stderr
+		if err := child.Start(); err != nil {
+			t.Fatalf("helper could not start its grandchild: %v", err)
+		}
+		if err := os.WriteFile(os.Getenv("ATAGO_CMD_HELPER_PIDFILE"), []byte(strconv.Itoa(child.Process.Pid)), 0o600); err != nil {
+			t.Fatalf("helper could not write the grandchild pid: %v", err)
+		}
 	case "close-stdout-early":
 		// Legal behavior a daemonizing tool exhibits: close stdout, keep
 		// running, exit 0. The read side then sees EOF a full beat before the
