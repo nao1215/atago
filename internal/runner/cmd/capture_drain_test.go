@@ -23,10 +23,10 @@ func TestCaptureFailure_DrainWording(t *testing.T) {
 		{
 			"named holders",
 			drainHeld([]procgroup.Proc{{PID: 42, Image: "sleeper.exe"}, {PID: 7}}),
-			[]string{"still running from this step: pid 42 (sleeper.exe), pid 7"},
+			[]string{"created since the step began: pid 42 (sleeper.exe), pid 7"},
 			true,
 		},
-		{"no holder", errDrainNoHolder, []string{"still open 10s after the command exited", "no process the step started was still running"}, false},
+		{"no holder", errDrainNoHolder, []string{"still open 10s after the command exited", "no process created in the scenario's job since the step began was still running"}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -71,10 +71,11 @@ var errDrainDeadline error = &drainError{msg: "the capture pipe was still open 2
 // errDrainNoHolder reports a pipe that stayed open through captureIdleGrace
 // while the job held no process of the step. atago verified only those two
 // facts, so the message claims nothing about what kept the pipe open.
-var errDrainNoHolder error = &drainError{msg: fmt.Sprintf("the capture pipe was still open %s after the command exited, although no process the step started was still running in its job", captureIdleGrace)}
+var errDrainNoHolder error = &drainError{msg: fmt.Sprintf("the capture pipe was still open %s after the command exited, although no process created in the scenario's job since the step began was still running", captureIdleGrace)}
 
 // drainHeld reports a pipe still open captureDrainGrace after the command
-// exited, naming the processes the step started that are still running.
+// exited, naming the processes created in the job since the step began that
+// are still running. Creation time does not prove the step started them.
 func drainHeld(procs []procgroup.Proc) error {
 	names := make([]string, len(procs))
 	for i, p := range procs {
@@ -84,7 +85,7 @@ func drainHeld(procs []procgroup.Proc) error {
 		}
 	}
 	return &drainError{
-		msg:  "the capture pipe was still open 2s after the command exited; still running from this step: " + strings.Join(names, ", "),
+		msg:  "the capture pipe was still open 2s after the command exited; still running in the scenario's job, created since the step began: " + strings.Join(names, ", "),
 		held: true,
 	}
 }

@@ -933,15 +933,14 @@ func TestHelperProcess(t *testing.T) {
 	switch os.Getenv("ATAGO_CMD_HELPER") {
 	case "holder":
 		time.Sleep(10 * time.Second)
-	case "short-holder":
-		time.Sleep(3 * time.Second)
 	case "lingering-writer-pid":
-		// lingering-writer with a grandchild that outlives the 2s drain grace by
-		// only a second, and whose pid is written to ATAGO_CMD_HELPER_PIDFILE so
-		// a test can check the diagnostic names it.
+		// lingering-writer whose grandchild's pid is written to
+		// ATAGO_CMD_HELPER_PIDFILE, so a test can check the diagnostic names it.
+		// The grandchild is a "holder": it outlasts the 2s drain grace however
+		// slowly this process exits, and the test's job teardown ends it.
 		fmt.Println("produced")
 		child := exec.CommandContext(context.Background(), os.Args[0], "-test.run=TestHelperProcess")
-		child.Env = append(os.Environ(), "ATAGO_CMD_HELPER=short-holder")
+		child.Env = append(os.Environ(), "ATAGO_CMD_HELPER=holder")
 		child.Dir = os.TempDir()
 		child.Stdout = os.Stdout
 		child.Stderr = os.Stderr
