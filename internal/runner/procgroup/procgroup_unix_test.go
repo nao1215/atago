@@ -194,6 +194,12 @@ func TestStopLeftovers_StopsTheGroupOfAnUnreapedLeader(t *testing.T) {
 	if len(out) != 1 || !out[0].Terminated || out[0].Killed {
 		t.Fatalf("StopAll() = %+v, want the leftovers recorded as terminated", out)
 	}
+	// The stopped member is reaped by init, not by atago, and its zombie answers
+	// signal 0 until then.
+	deadline := time.Now().Add(5 * time.Second)
+	for groupExists(pid) && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if groupExists(pid) {
 		t.Error("a member of the session's group survived")
 	}

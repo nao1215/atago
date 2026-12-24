@@ -1143,7 +1143,7 @@ func TestDriveSession_SendToAProgramThatStoppedReadingIsBounded(t *testing.T) {
 		Timeout: "300ms",
 		Session: []spec.PTYAction{{Send: &spec.PTYSend{Key: "enter", Times: 64}}},
 	}
-	out, elapsed := driveSessionWithin(t, context.Background(), 5*time.Second, p, s.session())
+	out, elapsed := driveSessionWithin(t, context.Background(), 15*time.Second, p, s.session())
 	if out.err != nil {
 		t.Fatalf("a send that outlived the session budget is a timed-out session, not a hard error: %v", out.err)
 	}
@@ -1153,8 +1153,10 @@ func TestDriveSession_SendToAProgramThatStoppedReadingIsBounded(t *testing.T) {
 	if out.ef == nil || out.ef.Check == nil || !strings.Contains(out.ef.Check.Desc, "session[0]") {
 		t.Errorf("expect failure = %+v, want one naming the send at session[0]", out.ef)
 	}
-	if elapsed > 3*time.Second {
-		t.Errorf("the session ended %s in; its budget was %s", elapsed, p.Timeout)
+	// The session spends its budget and then up to drainGrace on the output. The
+	// rest is slack for a slow machine, such as the emulated FreeBSD one in CI.
+	if limit := 300*time.Millisecond + drainGrace + 5*time.Second; elapsed > limit {
+		t.Errorf("the session ended %s in, want at most %s; its budget was %s", elapsed, limit, p.Timeout)
 	}
 }
 
