@@ -74,3 +74,7 @@ You can still help a lot even if you are not writing code:
 - Open issues with clear reproduction steps
 - Review pull requests
 - Sponsor the project
+
+## AI assistants
+
+You may use an LLM to write a contribution. Do not add a `Co-authored-by:` trailer or a "Generated with" line for an AI tool. A pull request that has one is closed, because it shows this file was not read.
