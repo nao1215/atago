@@ -55,6 +55,7 @@ func TestRun_NoShellFastExitOutputNotLost(t *testing.T) {
 
 	for i := range 200 {
 		p := &spec.PTY{Command: "echo done"}
+		start := time.Now()
 		res, ef, err := Run(context.Background(), p, t.TempDir(), nil)
 		if err != nil {
 			t.Fatalf("iteration %d: unexpected error: %v", i, err)
@@ -66,7 +67,8 @@ func TestRun_NoShellFastExitOutputNotLost(t *testing.T) {
 			t.Fatalf("iteration %d: exit code = %d, want 0 (stdout %q)", i, res.ExitCode, res.Stdout)
 		}
 		if !strings.Contains(string(res.Stdout), "done") {
-			t.Fatalf("iteration %d: transcript lost the child's output: %q", i, res.Stdout)
+			// A run of about drainGrace means the reader never saw the terminal end.
+			t.Fatalf("iteration %d: transcript lost the child's output: %q after %s", i, res.Stdout, time.Since(start))
 		}
 	}
 }

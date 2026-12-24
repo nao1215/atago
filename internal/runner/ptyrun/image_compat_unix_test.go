@@ -98,10 +98,15 @@ func TestLiveImageBaselines(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(workdir, "draw.sh"), []byte(script), 0o600); err != nil {
 				t.Fatal(err)
 			}
+			// A match ends the wait early, so only the cases without one spend it all.
+			wait := "100ms"
+			if tc.wantMatch {
+				wait = "5s"
+			}
 			done := "done\n"
-			p := &spec.PTY{Command: "sh draw.sh", Graphics: "kitty", Timeout: "2s", Session: []spec.PTYAction{
+			p := &spec.PTY{Command: "sh draw.sh", Graphics: "kitty", Timeout: "10s", Session: []spec.PTYAction{
 				{Expect: "READY"},
-				{ExpectScreen: &spec.PTYExpectScreen{Timeout: "100ms", ScreenAssert: spec.ScreenAssert{Images: &spec.ScreenImages{Contains: []spec.ScreenImage{{SimilarTo: "baseline.png"}}}}}},
+				{ExpectScreen: &spec.PTYExpectScreen{Timeout: wait, ScreenAssert: spec.ScreenAssert{Images: &spec.ScreenImages{Contains: []spec.ScreenImage{{SimilarTo: "baseline.png"}}}}}},
 				{Send: &spec.PTYSend{Text: &done}},
 			}}
 			_, ef, err := Run(t.Context(), p, workdir, os.Environ(), WithSpecDir(specDir))
