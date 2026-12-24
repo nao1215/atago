@@ -46,7 +46,7 @@ tests. The README demos are recorded with
 When you change a spec under `test/e2e/`, regenerate the committed behavior
 docs with `make docs` (guarded by `TestDocs_E2EDocsInSync`) and the site with
 `make site`. The specs under `examples/` are linked from the README and tested
-by `examples_test.go`: a new example must be registered there as hermetic
+by `drift_test.go`: a new example must be registered there as hermetic
 (executed in CI) or validate-only.
 
 ### 4. Install developer tools
@@ -74,3 +74,7 @@ You can still help a lot even if you are not writing code:
 - Open issues with clear reproduction steps
 - Review pull requests
 - Sponsor the project
+
+## AI assistants
+
+You may use an LLM to write a contribution. Do not add a `Co-authored-by:` trailer or a "Generated with" line for an AI tool. A pull request that has one is closed, because it shows this file was not read.
