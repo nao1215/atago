@@ -31,7 +31,11 @@ func loginServer(t *testing.T) *httptest.Server {
 	mux.HandleFunc("/me", func(w http.ResponseWriter, r *http.Request) {
 		auth := r.Header.Get("Authorization")
 		w.Header().Set("Content-Type", "application/json")
-		body, _ := json.Marshal(map[string]string{"authorization": auth})
+		body, err := json.Marshal(map[string]string{"authorization": auth})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 		_, _ = w.Write(body)
 	})
 	srv := httptest.NewServer(mux)
