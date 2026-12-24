@@ -46,7 +46,7 @@ tests. The README demos are recorded with
 When you change a spec under `test/e2e/`, regenerate the committed behavior
 docs with `make docs` (guarded by `TestDocs_E2EDocsInSync`) and the site with
 `make site`. The specs under `examples/` are linked from the README and tested
-by `examples_test.go`: a new example must be registered there as hermetic
+by `drift_test.go`: a new example must be registered there as hermetic
 (executed in CI) or validate-only.
 
 ### 4. Install developer tools
