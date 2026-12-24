@@ -177,7 +177,8 @@ func asInt(v any) (int, bool) {
 		}
 		return int(n), true
 	case float64:
-		if n != math.Trunc(n) || n < float64(math.MinInt) || n >= -float64(math.MinInt) {
+		// Above 1<<53 a float no longer names one integer.
+		if n != math.Trunc(n) || n < float64(math.MinInt) || n > 1<<53 {
 			return 0, false
 		}
 		return asInt(int64(n))
