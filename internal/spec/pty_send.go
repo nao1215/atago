@@ -180,7 +180,7 @@ func asInt(v any) (int, bool) {
 		if n != math.Trunc(n) || n < float64(math.MinInt) || n >= -float64(math.MinInt) {
 			return 0, false
 		}
-		return int(n), true
+		return asInt(int64(n))
 	default:
 		return 0, false
 	}
