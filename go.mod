@@ -3,26 +3,26 @@ module github.com/nao1215/atago
 go 1.26.12
 
 require (
-	github.com/bmatcuk/doublestar/v4 v4.10.7
+	github.com/bmatcuk/doublestar/v4 v4.10.9
 	github.com/charmbracelet/ultraviolet v0.0.0-20261125122737-8ed499892fb4
-	github.com/charmbracelet/x/ansi v0.12.0
+	github.com/charmbracelet/x/ansi v0.12.4
 	github.com/charmbracelet/x/vt v0.1.2
-	github.com/chromedp/cdproto v0.161.2
-	github.com/chromedp/chromedp v0.24.6
-	github.com/creack/pty v1.1.24
+	github.com/chromedp/cdproto v0.162.8
+	github.com/chromedp/chromedp v0.25.0
+	github.com/creack/pty v1.1.25
 	github.com/gliderlabs/ssh v0.3.8
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/hinshun/vt10x v0.0.0-20220301184237-5011da428d02
 	github.com/jhump/protoreflect/v2 v2.0.1
 	github.com/k1LoW/grpcstub v0.26.6
 	github.com/lib/pq v1.12.3
-	github.com/mattn/go-runewidth v0.0.31
-	github.com/mattn/go-shellwords v1.0.17
+	github.com/mattn/go-runewidth v0.0.34
+	github.com/mattn/go-shellwords v1.0.18
 	github.com/ohler55/ojg v1.28.10
 	github.com/rivo/uniseg v0.4.7
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
-	golang.org/x/crypto v0.61.0
-	golang.org/x/image v0.48.0
+	golang.org/x/crypto v0.62.0
+	golang.org/x/image v0.49.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
 	google.golang.org/grpc v1.85.0
@@ -36,7 +36,7 @@ require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/IGLOU-EU/go-wildcard/v2 v2.1.1 // indirect
 	github.com/anmitsu/go-shlex v0.0.0-20200514113438-38f4b401e2be // indirect
-	github.com/bits-and-blooms/bitset v1.24.6 // indirect
+	github.com/bits-and-blooms/bitset v1.30.1 // indirect
 	github.com/bufbuild/protocompile v0.14.1 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/x/exp/ordered v0.1.0 // indirect
@@ -51,7 +51,7 @@ require (
 	github.com/jaswdr/faker v1.19.1 // indirect
 	github.com/k1LoW/bufresolv v0.7.10 // indirect
 	github.com/k1LoW/protoresolv v0.1.8 // indirect
-	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
+	github.com/lucasb-eyer/go-colorful v1.5.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
